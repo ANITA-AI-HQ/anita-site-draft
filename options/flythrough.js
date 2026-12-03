@@ -252,7 +252,7 @@ let sides = [];
 // as you have come, like the white line.
 function drawBorder(top, bot, t, tip) {
   const s = 62, A = 21, start = SECTIONS[1].row, end = talk.row, al = smooth(0.3, 0.8, t);
-  if (al < .01) return;
+  if (al < .01 || window.__wide) return;   // phones: no border, the road alone (Dee, 4 Dec)
   for (const side of [-1, 1]) {
     const ex = mid + side * (half + 40);
     const r0 = Math.max(start, Math.floor((top - start) / s) * s + start), r1 = Math.min(end, bot, tip);
@@ -329,7 +329,7 @@ function measure() {
   for (; r < SECTIONS[NS - 1].row; r += 22) path.push([lx, r, r]);
   // kolams on the ground beside each part, its own design, left and right in turn; a tall part gets one on each side
   { const size = clamp(W * 0.15, 200, 330), X = (left) => left ? mid - half - 70 - size / 2 : mid + half + 340 + size / 2; sides = []; let left = true;
-    for (const s of SECTIONS) { const n = SIDE[s.el]; if (!n) continue; const tall = s.end - s.row > H * 1.6, dot = s.rgb.map((v) => mix(v, 1, .55));
+    for (const s of (window.__wide ? [] : SECTIONS)) { const n = SIDE[s.el]; if (!n) continue; const tall = s.end - s.row > H * 1.6, dot = s.rgb.map((v) => mix(v, 1, .55));
       sides.push({ n, size, dot, row: s.row + Math.min(H * 0.5, (s.end - s.row) * 0.35), x: X(left) });
       if (tall) sides.push({ n, size, dot, row: s.row + (s.end - s.row) * 0.78, x: X(!left) });
       left = !left; } }
@@ -473,7 +473,7 @@ function draw(t, now) {
     gl.uniform1f(word.u('uShade'), 0); gl.uniform1f(word.u('uN'), shells); gl.uniform1f(word.u('uLift'), deep); gl.uniform3f(word.u('uO'), w.x, y0, z0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shells); }
   // a fine line from the menu to the first card of the part you are over
   const here = lay.here, r = here && here.a.getBoundingClientRect();
-  if (r && here.s) for (const p of plates) { if (!p.see || p.row < here.s.row || p.row > here.s.end) continue; const bx = p.box || { x: 0, y: 0 }, e = vec(p, bx.x, bx.y, p.box ? (p.whole ? 0 : p.lift * t) : 0), s = scr(...e); if (s[2] < .1 || s[1] < 40 || s[1] > H * 0.98) continue;
+  if (r && here.s && !window.__wide) for (const p of plates) { if (!p.see || p.row < here.s.row || p.row > here.s.end) continue; const bx = p.box || { x: 0, y: 0 }, e = vec(p, bx.x, bx.y, p.box ? (p.whole ? 0 : p.lift * t) : 0), s = scr(...e); if (s[2] < .1 || s[1] < 40 || s[1] > H * 0.98) continue;
     const x0 = r.right + 10, y0 = (r.top + r.bottom) / 2, x1 = s[0], y1 = s[1]; let m = null; for (let i = 0; i <= 26; i++) { const k = i / 26, j = 1 - k, X = j * j * j * x0 + 3 * j * j * k * (x0 + 110) + 3 * j * k * k * (x1 - 130) + k * k * k * x1, Y = j * j * j * y0 + 3 * j * j * k * y0 + 3 * j * k * k * y1 + k * k * k * y1, b = [X, Y, 0]; if (m) seg(m, b, 1, ...INK, .42 * t); m = b; } seg([x1, y1, 0], [x1 + .1, y1, 0], 5, ...INK, .9 * t); break; }
   // the labels beside the road, with their lines
   for (const g of tags) { const q = loops.find((l) => l.s === g.s), p = on(q.x, q.row, 3), s = scr(...p), e = scr(...on(mid + half, q.row, 3)), ok = s[2] > .2 && s[1] > 60 && s[1] < H * 0.86 && e[0] + 30 < W - 190, k = 1 / Math.max(s[2], .2), f = ok ? t * smooth(0.36, 0.5, k) * smooth(40, 120, s[1]) : 0;

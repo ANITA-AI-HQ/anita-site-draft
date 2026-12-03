@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* phones and tablets: show the same desktop page, 3D included, shrunk to the screen (Dee, 4 Dec: "no changes in design") */
-(function(){var w=Math.min(screen.width,screen.height);if(w<1081){window.__wide=1200;document.querySelector('meta[name=viewport]').setAttribute('content','width=1200, viewport-fit=cover');}})();</script>
+(function(){var w=Math.min(screen.width,screen.height);if(w<1081){window.__wide=1120;document.documentElement.classList.add('phone');document.querySelector('meta[name=viewport]').setAttribute('content','width=1120, viewport-fit=cover');}})();</script>
 <title>ANITA, the 3D flythrough (a sketch)</title>
 <meta name="description" content="Thoughtful AI, made in Chennai: Curl, a companion who remembers you; Nenai: your life, remembered; Agentic OS for the office; engineering AI; robots that run the factory floor; and research in plain words.">
 <meta name="robots" content="noindex"><!-- a private draft: remove before going live -->
 <meta name="theme-color" content="#0A0A0C">
 <link rel="stylesheet" href="../look.css">
-<link rel="stylesheet" href="flythrough.css?v=90">
+<link rel="stylesheet" href="flythrough.css?v=92">
 </head>
 <body>
 <!-- The ANITA home page in the look of Nenai's own home page (Dee, 25 Nov 2026: "I like this website"). Styles: look.css;
      the line drawing: img/anita-scene.svg, made by tools/anita-scene.py. Earlier versions: options/. -->
+<button class="ph-menu" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
 <aside class="side">
   <a class="mark" href="#top" aria-label="ANITA, home"><img class="wm" src="../img/wordmark.svg" alt="" width="1034" height="221"></a>
   <nav aria-label="Main">
@@ -325,7 +326,7 @@
   }
 </script>
 <script src="flythrough-solid.js?v=87"></script>
-<script src="flythrough.js?v=103"></script>
+<script src="flythrough.js?v=105"></script>
 <script>
 (function () {
   var el = document.querySelector('[data-team-dots]'); if (!el) return;
@@ -335,5 +336,8 @@
   io.observe(el);
 })();
 </script>
+<script>/* phone: the menu opens from the button at the top left */
+(function(){var h=document.documentElement,b=document.querySelector('.ph-menu');if(!b)return;function set(o){h.classList.toggle('menu-open',o);b.setAttribute('aria-expanded',o)}
+b.addEventListener('click',function(){set(!h.classList.contains('menu-open'))});document.querySelectorAll('.side nav a').forEach(function(a){a.addEventListener('click',function(){set(false)})});})();</script>
 </body>
 </html>

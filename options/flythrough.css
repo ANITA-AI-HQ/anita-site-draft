@@ -390,3 +390,21 @@ html.fly.tilted #about .tm{background:rgba(9,9,12,.85)}
 #about .tm figcaption b{display:block;font-weight:600;color:var(--ink,#F2F0EA)}
 #about .tm figcaption span{color:var(--soft);font-size:.92rem}
 
+
+/* phones (4 Dec, Dee): the road in the middle, no side column; the menu behind a button at the top left */
+html.phone{--side:48px}
+html.phone .side{display:none}
+html.phone .ph-menu{position:fixed;top:40px;left:40px;z-index:9;width:110px;height:110px;border:0;border-radius:50%;display:grid;place-items:center;color:#F2F0EA;background:rgba(20,20,26,.82);box-shadow:0 0 0 2px #34343F;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html.phone .ph-menu svg{width:56px;height:56px}
+html.phone.menu-open .ph-menu{background:#F2F0EA;color:#0A0A0C}
+html.phone.menu-open .side{display:flex;inset:0;width:auto;padding:220px 0 0 80px;background:rgba(10,10,12,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:8}
+html.phone.menu-open .side .mark img{height:52px}
+html.phone.menu-open .side nav{margin-top:70px;gap:28px}
+html.phone.menu-open .side nav a{font-size:3.4rem;color:#B9B7C4}
+html.phone.menu-open .side nav a.here{color:#fff}
+html.phone.menu-open .side .foot{display:none}
+html.phone .theme-sw{top:40px;right:40px;width:110px;height:110px}
+html.phone .theme-sw svg{width:48px;height:48px}
+html.phone .fly-sw{left:40px;bottom:60px;transform:scale(2.4);transform-origin:0 100%}
+.ph-menu{display:none}
+html.phone main{padding-top:150px}
