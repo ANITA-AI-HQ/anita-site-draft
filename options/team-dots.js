@@ -93,7 +93,7 @@ window.NENAI_TEAM=[{"w":960,"n":79430,"b":"URV6AEE56RVzABknABZyAEk7SBZyADEycRZ1A
     var gl = s.gl; gl.bindBuffer(gl.ARRAY_BUFFER, s.ob); gl.bufferSubData(gl.ARRAY_BUFFER, 0, o);
   }
   function draw(s, t) {
-    var gl = s.gl, px = Math.round(s.cv.clientWidth * Math.max(window.devicePixelRatio || 1, 2));
+    var gl = s.gl, px = Math.round(s.cv.clientWidth * (window.__wide ? Math.max(1, screen.width * (window.devicePixelRatio || 1) / innerWidth) * 1.5 : Math.max(window.devicePixelRatio || 1, 2)));
     if (!px) return;
     if (s.cv.width !== px) { s.cv.width = px; s.cv.height = px; }
     step(s);

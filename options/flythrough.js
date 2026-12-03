@@ -303,7 +303,7 @@ function measure() {
   html.classList.remove('fly', 'tilted'); document.body.style.minHeight = '';
   for (const p of plates) { p.el.style.transform = ''; p.el.style.visibility = ''; p.see = undefined; }
   cv.style.display = on3d ? '' : 'none';
-  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); if (window.__wide) dpr = Math.min(dpr, Math.max(1, screen.width * (devicePixelRatio || 1) / innerWidth));   // a shrunk page on a phone: no bigger picture than the screen shows
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const sy = scrollY; docH = html.scrollHeight;
   for (const p of plates) {
@@ -502,4 +502,4 @@ window.__fly = { set(y) { fly = null; scrollTo(0, y); cur = y; wake(); }, go: (i
 })();
 
 // opening the page at a part's link (#about, #nenai…) flies there in 3D too (4 Dec)
-addEventListener('load', () => setTimeout(() => { if (!on3d || !location.hash) return; const a = document.querySelector('.side nav a[href="' + location.hash + '"]'); if (a) a.click(); }, 700));
+addEventListener('load', () => setTimeout(() => { if (!document.documentElement.classList.contains('fly') || !location.hash) return; const a = document.querySelector('.side nav a[href="' + location.hash + '"]'); if (a) a.click(); }, 700));

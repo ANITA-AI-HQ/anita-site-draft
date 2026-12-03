@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* phones and tablets: show the same desktop page, 3D included, shrunk to the screen (Dee, 4 Dec: "no changes in design") */
+(function(){var w=Math.min(screen.width,screen.height);if(w<1081){window.__wide=1200;document.querySelector('meta[name=viewport]').setAttribute('content','width=1200, viewport-fit=cover');}})();</script>
 <title>ANITA, the 3D flythrough (a sketch)</title>
 <meta name="description" content="Thoughtful AI, made in Chennai: Curl, a companion who remembers you; Nenai: your life, remembered; Agentic OS for the office; engineering AI; robots that run the factory floor; and research in plain words.">
 <meta name="robots" content="noindex"><!-- a private draft: remove before going live -->
@@ -323,11 +325,11 @@
   }
 </script>
 <script src="flythrough-solid.js?v=87"></script>
-<script src="flythrough.js?v=101"></script>
+<script src="flythrough.js?v=103"></script>
 <script>
 (function () {
   var el = document.querySelector('[data-team-dots]'); if (!el) return;
-  function go() { var t = document.createElement('script'); t.src = 'team-dots.js?v=8'; t.async = true; document.body.appendChild(t); }
+  function go() { var t = document.createElement('script'); t.src = 'team-dots.js?v=9'; t.async = true; document.body.appendChild(t); }
   if (!('IntersectionObserver' in window)) { go(); return; }
   var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } }, {rootMargin: '600px'});
   io.observe(el);
