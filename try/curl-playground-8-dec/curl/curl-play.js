@@ -133,7 +133,7 @@ async function alive() {
     document.fonts.load("850 100px Archivo").catch(() => null),           // her name's letters are measured below
   ]);
   if (REDUCE.matches) return still();                                     // turned on while she loaded
-  const c = new Companion(gltf, info, faces, marks, null, FOLDER);          // no sounds on her site
+  const c = new Companion(gltf, info, faces, marks, null, FOLDER);          // (her sounds are given to her below: "sound")
   c.kept = "happy";                                                         // the face she keeps while nothing else is on it (the loving one)
   if (tada && tada.animations[0]) bind(c, tada.animations[0], "tada", [[0, "joy"]]);
 
@@ -154,6 +154,208 @@ async function alive() {
     const r = el.getBoundingClientRect();
     return { left: r.left + scrollX, top: r.top + scrollY, right: r.right + scrollX, bottom: r.bottom + scrollY, width: r.width, height: r.height };
   };
+
+  // ---------------------------------------------------------------- sound
+  // Divya, 8 Dec: "for the Curl character's car entry make some sound effects ... add relevant sound effects to Curl's
+  // website wherever it is needed". Two kinds:
+  // - her own little noises, J's (sounds/*.mp3, from his curl-site/curl/sounds/, unchanged: his moves say when each is
+  //   made, companion.json): her hello, her giggle, a boing, a gasp ... for Curl, her friends and the ones who pop up;
+  // - the things on her name, made here by the browser (no files): the car's hum, the magnet's clink, a letter's
+  //   thud, the r's slide, the balloon's pop.
+  // A browser lets a page make sound only after a tap, a click or a key: until then the page is silent (so her name's
+  // first arrival is, unless the visitor has clicked; "play it again" is heard). The round button at the top right
+  // turns it off and on (kept while the tab is open). Not for visitors who turn motion off (nothing moves for them).
+  const sound = { on: true, ctx: null, out: null, bytes: new Map(), buffers: new Map(), mouths: {}, mouthFps: 12, fetched: false, hiss: null, car: null, wokeAt: -1e9 };
+  try { if (sessionStorage.getItem("curl-sound") === "off") sound.on = false; } catch (e) { /* no storage: on */ }
+  const soundBtn = document.querySelector(".sound-btn");
+  if (Q.has("debug")) window.__sound = sound;                             // (for checking)
+  const heard = () => sound.on && !!sound.ctx && sound.ctx.state === "running";
+  function soundShow() { if (soundBtn) soundBtn.setAttribute("aria-pressed", heard() ? "true" : "false"); }
+  function soundDecode(name) {
+    if (!sound.ctx || sound.buffers.has(name) || !sound.bytes.has(name)) return;
+    const b = sound.bytes.get(name);
+    sound.bytes.delete(name);
+    sound.ctx.decodeAudioData(b).then((buf) => sound.buffers.set(name, buf)).catch(() => {});
+  }
+  function soundFetch() {                                                  // her noises, fetched ahead (half a megabyte in all)
+    if (sound.fetched) return;
+    sound.fetched = true;
+    fetch("./sounds/mouths.json").then((r) => r.json()).then((m) => { sound.mouths = m.lines || {}; sound.mouthFps = m.fps || 12; }).catch(() => {});
+    for (const name of info.sounds || []) {
+      fetch("./sounds/" + name + ".mp3").then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); })
+        .then((b) => { sound.bytes.set(name, b); soundDecode(name); }).catch(() => {});
+    }
+  }
+  function soundWake() {                                                   // on a tap or a key
+    if (!sound.on) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!sound.ctx) {
+      sound.ctx = new Ctx();
+      sound.out = sound.ctx.createGain();
+      sound.out.gain.value = 0.8;
+      sound.out.connect(sound.ctx.destination);
+      sound.ctx.onstatechange = soundShow;
+      soundFetch();
+      for (const name of [...sound.bytes.keys()]) soundDecode(name);
+    }
+    if (sound.ctx.state !== "running") { sound.wokeAt = performance.now(); sound.ctx.resume().then(soundShow, () => {}); }
+  }
+  for (const type of ["pointerdown", "keydown"]) addEventListener(type, soundWake, { passive: true, signal: bye.signal });
+  // one of her own noises
+  function sfx(name, gain = 1) {
+    const buffer = sound.buffers.get(name);
+    if (!heard() || !buffer) return null;
+    const source = sound.ctx.createBufferSource(), volume = sound.ctx.createGain();
+    source.buffer = buffer;
+    volume.gain.value = gain;
+    source.connect(volume).connect(sound.out);
+    source.start();
+    return { source, volume, name, began: sound.ctx.currentTime, ends: sound.ctx.currentTime + buffer.duration };
+  }
+  // Her voices (her hello, her giggle, a gasp ...) against the small noises of things (a step, a pat, a ping). Divya,
+  // 8 Dec: "while the letters are brought the sound is fine, but after that it is hi, hi, hi, repeated, and sounds
+  // overlapping". So: never two voices at once; and once her name is whole, a breath between one voice and the next,
+  // the same one not again for a quarter of a minute (her hello: half a minute); her friends on the letters are heard
+  // only when you click them, and the ones who pop up not at all.
+  const NOISES = new Set(["pat", "step", "pop_1", "pop_2", "pop_3", "ping_1", "ping_2", "ping_3", "pip_1", "pip_2", "plip", "plop", "servo_up", "servo_down", "servo_tick",
+    "sparkle_1", "sparkle_2", "sparkle_3", "sparkle_4", "ding", "boing", "boop", "zip", "wind_up", "wind_down", "tweet"]);
+  const spoken = { until: 0, last: -1e9, at: new Map() };
+  const arriving = () => { try { return introOn; } catch (e) { return false; } };   // her name is on its way in
+  function mayVoice(name) {
+    if (NOISES.has(name)) return true;
+    const now = performance.now();
+    if (now < spoken.until) return false;
+    if (!arriving() && (now - spoken.last < 1500 || now - (spoken.at.get(name) || -1e9) < (name === "hello" ? 30000 : 15000))) return false;
+    return true;
+  }
+  // what one of them hears with (her model asks it for the noises of her moves): quieter for her friends, without
+  // the noises in `skip` (four of them at once would be a din), and none at all while `quiet()` says so
+  function voice(gain = 1, skip = [], quiet = null) {
+    const mine = new Set();
+    let said = null;
+    return {
+      get ctx() { return sound.ctx; },
+      play(name, g = 1) {
+        if (skip.includes(name) || (quiet && quiet()) || !mayVoice(name)) return null;
+        const one = sfx(name, g * gain);
+        if (!one) return null;
+        if (!NOISES.has(name)) { const now = performance.now(); spoken.until = now + Math.min(one.ends - one.began, 2.5) * 900; spoken.last = now; spoken.at.set(name, now); }
+        mine.add(one);
+        one.source.onended = () => mine.delete(one);
+        if (name in sound.mouths) said = one;
+        return one;
+      },
+      mouth(lead = 0.04) {                                                 // how open her mouth is with what she says (as J's)
+        if (!said || !mine.has(said)) return null;
+        const track = sound.mouths[said.name], i = Math.floor((sound.ctx.currentTime - said.began + lead) * sound.mouthFps);
+        return i < track.length ? track[i] : null;
+      },
+      hush(longerThan = 0.5, seconds = 0.15) {                             // a new move: the long noises of the old one die away
+        if (!sound.ctx) return;
+        const now = sound.ctx.currentTime;
+        for (const one of mine) {
+          if (one.ends - now <= longerThan) continue;
+          one.volume.gain.setValueAtTime(one.volume.gain.value, now);
+          one.volume.gain.linearRampToValueAtTime(0, now + seconds);
+          one.source.stop(now + seconds + 0.02);
+          mine.delete(one);
+        }
+      },
+    };
+  }
+  c.sounds = voice(1, ["servo_up", "servo_down", "servo_tick"]);              // (without the little motor noises of her looking about: they came again and again)
+  // the made ones: a note that slides and dies away; a breath of noise through a filter that slides
+  function tone(from, to, dur, gain, type = "sine") {
+    if (!heard()) return;
+    const t = sound.ctx.currentTime, o = sound.ctx.createOscillator(), g = sound.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + dur);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g).connect(sound.out);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  }
+  function hissBuffer() {
+    if (!sound.hiss) {
+      sound.hiss = sound.ctx.createBuffer(1, sound.ctx.sampleRate, sound.ctx.sampleRate);
+      const d = sound.hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return sound.hiss;
+  }
+  function breath(dur, gain, from, to, q = 1, kind = "bandpass", swell = false) {
+    if (!heard()) return;
+    const t = sound.ctx.currentTime, n = sound.ctx.createBufferSource(), f = sound.ctx.createBiquadFilter(), g = sound.ctx.createGain();
+    n.buffer = hissBuffer();
+    n.loop = true;
+    f.type = kind;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    if (swell) { g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.4); }
+    else g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    n.connect(f).connect(g).connect(sound.out);
+    n.start(t);
+    n.stop(t + dur + 0.03);
+  }
+  const thud = (k = 1) => { tone(125, 40, 0.24, 0.55 * k); breath(0.13, 0.3 * k, 420, 110, 0.7, "lowpass"); };   // a letter lands
+  const clink = () => { tone(2140, 2090, 0.34, 0.11); tone(3210, 3150, 0.24, 0.06); tone(5300, 5200, 0.1, 0.03); breath(0.03, 0.12, 4200, 3000, 2); };   // the magnet lets go
+  const whoosh = (dur = 0.5, k = 1) => breath(dur, 0.2 * k, 420, 2300, 1.1, "bandpass", true);   // something goes by
+  const snap = () => { breath(0.06, 0.55, 3400, 900, 0.6); tone(520, 90, 0.09, 0.25, "triangle"); };   // a balloon pops
+  // the car: a low electric hum that rises with its speed, and its tyres on the floor; from the side it is on
+  function carSound(v, x = 0.5) {
+    if (!heard() || v <= 0) {
+      const k = sound.car;
+      if (k) {
+        sound.car = null;
+        try { const t = k.ctx.currentTime; k.g.gain.setTargetAtTime(0, t, 0.12); for (const n of k.nodes) n.stop(t + 0.7); } catch (e) { /* gone already */ }
+      }
+      return;
+    }
+    const t = sound.ctx.currentTime;
+    if (!sound.car) {
+      const ctx = sound.ctx, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(),
+        ng = ctx.createGain(), g = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      o1.type = "sawtooth"; o2.type = "triangle";
+      lp.type = "lowpass"; lp.Q.value = 0.8;
+      n.buffer = hissBuffer(); n.loop = true;
+      bp.type = "bandpass"; bp.Q.value = 0.6;
+      g.gain.value = 0; ng.gain.value = 0;
+      o1.connect(lp); o2.connect(lp); lp.connect(g);
+      n.connect(bp).connect(ng).connect(g);
+      if (pan) g.connect(pan).connect(sound.out); else g.connect(sound.out);
+      o1.start(); o2.start(); n.start();
+      sound.car = { ctx, o1, o2, lp, bp, ng, g, pan, nodes: [o1, o2, n] };
+    }
+    const k = sound.car, u = Math.min(v, 1.2);
+    k.o1.frequency.setTargetAtTime(46 + 58 * u, t, 0.08);
+    k.o2.frequency.setTargetAtTime((46 + 58 * u) * 2.01, t, 0.08);
+    k.lp.frequency.setTargetAtTime(260 + 700 * u, t, 0.08);
+    k.bp.frequency.setTargetAtTime(700 + 900 * u, t, 0.08);
+    k.ng.gain.setTargetAtTime(0.25 + 0.5 * u, t, 0.08);
+    k.g.gain.setTargetAtTime(0.05 + 0.075 * u, t, 0.1);
+    if (k.pan) k.pan.pan.setTargetAtTime(clamp(x * 2 - 1, -0.9, 0.9), t, 0.1);
+  }
+  if (soundBtn) {
+    soundBtn.hidden = false;
+    soundBtn.addEventListener("click", () => {
+      const justWoken = performance.now() - sound.wokeAt < 900;            // this very click woke it: it stays on
+      if (sound.on && (heard() || !justWoken) && sound.ctx) { sound.on = false; carSound(0); for (const who2 of [c]) if (who2.sounds) who2.sounds.hush(0, 0.08); }
+      else { sound.on = true; soundWake(); }
+      try { sessionStorage.setItem("curl-sound", sound.on ? "on" : "off"); } catch (e) { /* no storage */ }
+      soundShow();
+      setTimeout(() => { soundShow(); sfx("plip", 0.7); }, 160);
+    }, on);
+    soundShow();
+  }
+  for (const [sel, name, gain] of [[".theme-btn", "plip", 0.6], [".menu-btn", "pip_1", 0.6], [".again", "ding", 0.6]]) {
+    const el = document.querySelector(sel);
+    if (el) el.addEventListener("click", () => sfx(name, gain), on);
+  }
 
   // her stage: her own framing on a square canvas, with room above her (for a balloon and her marks), where her height
   // is SPAN of the canvas; the canvas is made as big as she is where she stands, its buffer never over CAP pixels a
@@ -199,6 +401,30 @@ async function alive() {
   const pops = { ready: false, anchors: [], who: {}, cur: null, want: null, wantAt: 0, state: "hidden", t0: 0, k: 0, from: 0, next: 0,
     S: 0, SPAN: 0.66, FX: 0.5, FY: 0.8, tall: 120, x: 0, edge: 0, look: { x: 0, y: 0 }, yaw: 0, cv: null, st: null, layer: null, ext: null,
     room: POP_ROOMY, top: false, ratio: 0, fine: 1, frames: 0, late: 0, lastT: 0, busy: false, failed: false, go: false };   // her friends down the page
+  // Her curl by day. Her light is turned to a deep blue by day by turning her whole drawing's colours (play.css),
+  // but the end of her curl is so bright that it stayed a pale neon whatever its colour (Divya, 8 Dec: "for each
+  // Curl character the head curl is in neon: change that as well"). So by day her model's own light is made deeper
+  // and its curl less bright (the numbers her pearl is drawn with: companion.js, pearlMaterial), for all of them;
+  // at night they are J's again.
+  function lookOf(m) {
+    const p = m && m.pearl;
+    if (!p || !p.uGlow) return;
+    const glass = m.screen && m.screen.material;                           // her face: its light too (denim is not a bright colour)
+    if (!p.night) p.night = { glow: p.uGlow.value.clone(), tint: p.uTint.value.clone(), tip: p.uTip.value.y, star: p.uStar.value.clone(), face: glass ? glass.emissiveIntensity : 1 };
+    if (glass) glass.emissiveIntensity = p.night.face * (root.dataset.theme === "day" ? 0.8 : 1);
+    if (root.dataset.theme === "day") {
+      p.uGlow.value.setRGB(0.0, 0.72, 0.8);                                // (a sea green here: the page turns it to the deep blue: play.css)
+      p.uTint.value.setRGB(0.0, 0.5, 0.58);
+      p.uStar.value.setRGB(0.1, 0.8, 0.9);
+      p.uTip.value.y = p.night.tip * 0.42;
+    } else {
+      p.uGlow.value.copy(p.night.glow); p.uTint.value.copy(p.night.tint); p.uStar.value.copy(p.night.star); p.uTip.value.y = p.night.tip;
+    }
+  }
+  const themeWatch = new MutationObserver(() => { for (const m of [c, ...cast.members.map((q) => q.c), ...Object.values(pops.who).map((q) => q.c)]) lookOf(m); });
+  themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  bye.signal.addEventListener("abort", () => themeWatch.disconnect());
+  lookOf(c);
   let KX = 1;                                                              // how much wider each letter is drawn than its font has it
   const ghosts = letters.map((el) => {                                     // the letters' outlines, where each will land (play.css)
     const g = document.createElement("span");
@@ -561,7 +787,8 @@ async function alive() {
       cam.updateMatrixWorld();
     };
     const gltf = await loader.parseAsync(buf.slice(0), FOLDER);
-    const m2 = new Companion(gltf, info, faces, marks, null, FOLDER);     // no sounds, as for her
+    const ear = { loudUntil: 0 };                                          // once her name is whole she is heard only for a moment after a click on her
+    const m2 = new Companion(gltf, info, faces, marks, voice(0.6, ["dance", "servo_up", "servo_down", "servo_tick", "snore"], () => !arriving() && performance.now() > ear.loudUntil), FOLDER);   // her noises, quieter, and no tune
     m2.face.cache = c.face.cache;                                          // her faces, drawn once for all of them
     if (tada && tada.animations[0]) bind(m2, tada.animations[0].clone(), "tada", [[0, "joy"]]);
     if (F.id === "zip" && moves.huff) bind(m2, moves.huff.clone(), "huff", [[0, "focused"]]);
@@ -581,9 +808,10 @@ async function alive() {
     m2.kept = F.mood;                                                      // the face she keeps while nothing else is on it: her own
     // tx, ty, rot: where her canvas is, from her place on her name (page pixels; a turn about her middle);
     // on: she stands on her letter (and goes with it when it gives); door: a line below which she is hidden (the car's)
-    const m = { ...F, c: m2, w, cv, st, holder, turn, blob, shown: false, on: false, tx: 0, ty: 0, rot: 0, door: null, cut: -1, z: "",
+    const m = { ...F, c: m2, w, cv, st, holder, turn, blob, ear, shown: false, on: false, tx: 0, ty: 0, rot: 0, door: null, cut: -1, z: "",
       squash: 0, squashV: 0, spin: 0, popAt: 0, popT: 1, nextIdle: 0, look: { x: 0, y: 0 }, yaw: 0, watch: null, timers: [],
       home: { x: 0, y: 0 }, face: { x: 0, y: 0 }, w2: 0, h2: 0, fx: 0, fy: 0, dt: 0 };
+    lookOf(m2);
     cast.members.push(m);
     who[F.id] = m;
     return m;
@@ -774,14 +1002,14 @@ async function alive() {
   // in the page (so it scrolls with the words, never a frame behind them), on a layer under the pictures; four of her
   // in it, one seen at a time: Curl herself and the three looks of her friends on her name.
   const POPS = [
-    { sel: "#day .feature figure img", look: "bucket", at: 0.64, does: ["excited", 1.6] },
+    { sel: "#day .feature figure img", look: "merch", at: 0.64, does: ["excited", 1.6] },      // (it was the one in the bucket hat and the blue tee: taken out, Divya, 8 Dec)
     { sel: "#map .feature figure img", look: "hoodie", at: 0.38, does: ["look_around", 3] },
-    { sel: "#life .feature figure img", look: "merch", at: 0.38, does: ["look_around", 2.6] },
+    { sel: "#life .feature figure img", look: "hoodie", at: 0.38, does: ["look_around", 2.6] },
   ];
   // The three who pop up, here and at the top, in J's everyday pieces (Divya, 7 Dec: "pick three ... something good,
   // like a hoodie Curl"; not the raincoat, the bedtime or the holiday one): a sage hoodie; J's Curl cap and Curl tee;
   // a mustard bucket hat and a blue tee. Down the page each has one place.
-  const LOOKS = { hoodie: [{ id: "hoodie_down" }], merch: [{ id: "hat_capcurl" }, { id: "top_merch" }], bucket: [{ id: "hat_bucket" }, { id: "top_tee" }] };
+  const LOOKS = { plain: [], hoodie: [{ id: "hoodie_down" }], merch: [{ id: "hat_capcurl" }, { id: "top_merch" }] };   // (plain: Curl as she is, in nothing)   // (two now: the third, in a bucket hat and a blue tee, was taken out)
   async function popLoad() {
     try {
       const anchors = POPS.map((p) => ({ ...p, el: document.querySelector(p.sel), r: null })).filter((p) => p.el);
@@ -818,7 +1046,7 @@ async function alive() {
         if (dead) return;
         pops.busy = true;
         const gltf = await loader.parseAsync(buf.slice(0), FOLDER);
-        const m = new Companion(gltf, info, faces, marks, null, FOLDER);
+        const m = new Companion(gltf, info, faces, marks, voice(0.8, [], () => true), FOLDER);   // (the ones who pop up are not heard: only the air as they come)
         m.face.cache = c.face.cache;
         const first = !Object.keys(pops.who).length;
         if (first) { st.add(m); st.floor.visible = false; }
@@ -831,8 +1059,9 @@ async function alive() {
         st.scene.add(turn);
         turn.add(m.root);
         const w = new Wardrobe(m, "./wear/");
-        await w.show(LOOKS[name]);
+        if (LOOKS[name].length) await w.show(LOOKS[name]);
         pops.who[name] = { c: m, w, turn };
+        lookOf(m);
         if (first) {                                                       // the canvas at its size, before anything is drawn on it
           st.camera.updateMatrixWorld();
           const f = new THREE.Vector3(0, 0, 0).project(st.camera), h = new THREE.Vector3(0, H, 0).project(st.camera);
@@ -911,10 +1140,14 @@ async function alive() {
   // her is seen, not a close-up (Divya: "very zoomed in, it does not look good": her charm is her whole small self,
   // her clothes and her curl, not her face alone)
   const guestTall = () => clamp(Math.min(T * 2, innerHeight * 0.4, innerWidth * 0.26), 140, 360);
+  // and how tall the one on the left is, who comes close: her face about a third of the window's height (Divya, 8 Dec:
+  // "I want the pop-up on the left to be big, focusing on the eyes")
+  const peekBase = () => Math.min(innerHeight, innerWidth * 1.3);          // what the ones who peek in are sized by
+  const closeTall = () => clamp(peekBase() * 1.28, 300, 1500);   // (at most: in the corner she is as big as fits under her name)
   function popTop(on) {
     pops.top = on;
     popFrame(POP_ROOMY);
-    popSize(on ? guestTall() : pops.tall);
+    popSize(on ? Math.max(guestTall(), closeTall()) : pops.tall);
   }
   // a guest at the top, placed by the show (leaning in from the edge of the window, popping up from its corner): the
   // same canvas, at the front
@@ -1216,6 +1449,8 @@ async function alive() {
     const b = balloon;
     if (!b || b.popped) return;
     b.popped = performance.now();
+    snap();
+    sfx("pop_1", 0.9);
     b.ball.visible = b.knot.visible = b.line.visible = false;
     for (let i = 0; i < 14; i++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.016 * H, 8, 6), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x8ff2ff : 0xffffff }));
@@ -1520,6 +1755,8 @@ async function alive() {
       moveCar(car.x - car.v * dt, dt);
       if (car.x + car.back < -T) return parkCar();
     }
+    if (tick % 3 === 0) carSound(clamp(Math.abs(car.x - (car.heardX ?? car.x)) / Math.max(dt * 3, 0.016) / (car.ppu * 5), 0.12, 1.2), car.x / innerWidth);
+    if (tick % 3 === 0) car.heardX = car.x;
     car.pitchV += (-60 * car.pitch - 7 * car.pitchV) * dt;                 // J's spring for its rock
     car.pitch += car.pitchV * dt;
     if (car.body) car.body.rotation.z = -car.pitch * 0.05;
@@ -1534,7 +1771,8 @@ async function alive() {
     if (!seen) car.cv.style.opacity = "1";
   }
   function parkCar() {                                                     // out of sight, and kept (her name may be brought in again)
-    Object.assign(car, { live: false, away: false, v: 0, slowTo: 0 });
+    Object.assign(car, { live: false, away: false, v: 0, slowTo: 0, heardX: undefined });
+    carSound(0);
     car.cv.style.opacity = "0";
   }
   function putAway(k) {
@@ -1637,6 +1875,7 @@ async function alive() {
       }, tok, Td - before);
       leap.catch(() => {});                                                // (it is waited for below)
       await anim(Td, (k, now, dt) => { moveCar(carAt(k * Td), dt); tow(now); }, tok);
+      clink();
       car.away = true;                                                     // the magnet lets go of the C: the car slows down and rolls on out,
       car.v = v * slow;
       car.slowTo = v * 0.2;
@@ -1652,6 +1891,7 @@ async function alive() {
       }, tok);
       Object.assign(sp, { carried: false, cx: 0, cy: 0, rot: 0 });
       kick(0, 0.9, 2.2, 0.35);                                             // down with a thud
+      thud(1);
       await leap;                                                          // Dash lands on it
       m.cv.style.zIndex = "";
       Object.assign(m, { tx: 0, ty: 0, rot: 0, on: true, squash: 0.95, squashV: 0 });
@@ -1688,6 +1928,10 @@ async function alive() {
       m.c.play("hop");
       await anim(120, (k) => { m.rot = lerp(0.3, -0.38, k); m.tx = bx + T * lerp(0.12, -0.2, k); }, tok);   // and kicks
       Object.assign(m, { squash: 0.5, squashV: 0 });
+      thud(0.7);                                                           // her kick,
+      sfx("boing", 0.8);
+      whoosh(0.5, 0.7);
+      let turn = Math.floor((2 * turns * Math.PI) / (Math.PI / 2));
       m.c.setFace("joy");
       anim(380, (k) => { m.rot = -0.38 * (1 - ease(k)); m.tx = bx - T * 0.2 * (1 - ease(k)); }, tok).catch(() => {});   // (she straightens)
       await anim(1800, (k) => {
@@ -1697,9 +1941,12 @@ async function alive() {
         sp.rot = 2 * Math.PI * turns * (1 - e);
         // it is not round: turning about its middle, it is lifted by as much as its corners would go through the floor
         sp.cy = -Math.sin(Math.PI * air) * fs * 0.2 - (Math.abs(half * Math.sin(sp.rot)) + Math.abs(tall * Math.cos(sp.rot)) - tall);
+        const q = Math.floor(sp.rot / (Math.PI / 2));                      // each corner it comes down on, once it is rolling
+        if (q !== turn) { turn = q; if (air >= 1) thud(0.4); }
       }, tok);
       Object.assign(sp, { carried: false, cx: 0, cy: 0, rot: 0 });
       kick(1, 0.3, 0.5, -0.8);                                             // it rocks to a stop
+      thud(0.6);
       m.rot = 0;
       m.c.setFace(null);
       // she hops after it, along the floor, and up onto the u's left side
@@ -1722,6 +1969,7 @@ async function alive() {
       m.c.setFace("joy");
       letterDraw(sp);                                                      // (where it starts from, before it is seen: no flash in its own place)
       sp.el.style.opacity = "1";
+      breath(2.0, 0.13, 2600, 500, 0.9, "bandpass", true);                 // its slide over the floor
       await anim(2100, (k) => {
         const e = 1 - Math.pow(1 - k, 2.6);                                // a glide, easing to a stop
         sp.cx = D * (1 - e);
@@ -1731,6 +1979,7 @@ async function alive() {
       }, tok);
       Object.assign(sp, { carried: false, cx: 0, cy: 0, rot: 0 });
       kick(2, 0, 0.12, -0.12);                                             // it comes to rest beside the u, softly
+      thud(0.3);
       m.rot = 0;
       m.c.setFace(null);
       m.c.aside("excited", 0.8);                                           // (no huff: it was no work)
@@ -1767,6 +2016,7 @@ async function alive() {
       await anim(270, (k) => { sp.cy = -hang * (1 - k * k); sp.cx = cx0 * (1 - k); sp.rot = 0; }, tok);   // down it drops, into its place
       Object.assign(sp, { carried: false, cx: 0, cy: 0, rot: 0 });
       kick(3, 0.75, 1.9);
+      thud(1);
       kick(2, 0, 0.2, 0.3);                                                // (the r feels it, and Zip on it)
       castReact("thud");
       c.setFace(null);
@@ -1868,11 +2118,12 @@ async function alive() {
   // Who comes by, and how each says hi: her own way (Divya: "I should feel each Curl is a different person, each with
   // her own expression and actions"). A list of [what, seconds]: a move of hers, or a face (":name").
   const HI = {
-    hoodie: { small: [["hello", 1.5]], big: [["hello", 1.5], ["giggle", 0.7]] },                       // easy: a wave, a giggle
-    merch: { small: [["nod", 0.8], [":wink", 0.7]], big: [["excited", 0.9], ["hello", 1.4]] },         // proud of her cap: a nod and a wink; all excited
-    bucket: { small: [["boing", 1.2]], big: [["love", 2.0]] },                                         // sunny: a boing; hearts
+    plain: { small: [["hello", 1.5]], big: [["hello", 1.5]], close: [[":happy", 0.8], [":wink", 0.9], [":joy", 0.8]], chill: [[":content", 0.9], [":wink", 1.0], [":happy", 0.9]] },   // Curl as she is: a look, a wink, a smile
+    hoodie: { small: [["hello", 1.5]], big: [["hello", 1.5], ["giggle", 0.7]], close: [[":surprised", 0.6], ["giggle", 1.3]] },   // easy: a wave, a giggle
+    merch: { small: [["nod", 0.8], [":wink", 0.7]], big: [["excited", 0.9], ["hello", 1.4]], close: [[":happy", 0.7], [":wink", 0.9], ["giggle", 0.9]], chill: [[":pleased", 1.0], [":happy", 0.9], [":wink", 0.9]] },   // proud of her cap: a nod and a wink; all excited; close: her eyes on you, a wink
+    bucket: { small: [["boing", 1.2]], big: [["love", 2.0]], close: [[":surprised", 0.6], [":joy", 0.8], ["love", 1.6]] },   // sunny: a boing; hearts; close: wide eyes, then hearts
   };
-  const VISITORS = ["hoodie", "merch", "bucket"];
+  const VISITORS = ["plain", "merch"];                                     // right, then left                                    // right, then left (Divya, 8 Dec: "remove the third pop-up character, the blue-dressed Curl")
   let visit = 0;
   // she says hi: each step a move of hers for its seconds (a one-off move is played faster to fit them), or a face
   async function sayHi(m, list, tok) {
@@ -1906,22 +2157,51 @@ async function alive() {
     // ?act=edge and ?act=big play one kind only.
     async guest(tok, part = "") {
       if (!pops.ready || pops.ext || pops.state !== "hidden") { await wait(0.3, tok); return; }
-      const have = VISITORS.filter((k) => pops.who[k]), look = have[visit % Math.max(1, have.length)];
+      const have = VISITORS.filter((k) => pops.who[k]), want = VISITORS[visit % VISITORS.length], look = pops.who[want] ? want : have[visit % Math.max(1, have.length)];
       if (!look) { await wait(0.3, tok); return; }
       const m = pops.who[look].c;
-      let kind = part || (visit % 2 ? "big" : "edge");
-      const left = kind === "edge" ? (visit >> 1) % 2 === 0 : (visit >> 1) % 2 === 1;   // the side one, then the far corner
+      // Divya, 8 Dec: "only three pop-ups: right, left, left", and "the pop-up on the left big, focusing on the eyes":
+      // the first leans in whole at the right of her name; the second comes close from the left edge, her face at
+      // the middle of the window's height; the third comes up close from the bottom left, her eyes over its edge.
+      // (?act=edge: the first kind; ?act=big: the two close ones, in turn.)
+      const n = part === "edge" ? 0 : part === "big" ? 1 + (visit % 2) : visit % 3;
+      // Then (Divya, 8 Dec: "the pop-up Curl is not nice: align it", and of four ways she chose the bottom corners):
+      // all three rise from the bottom of the window in the free corners, touching neither her name nor the words:
+      // the first beside the l, in the right corner; the two on the left in the left corner, under the round of the
+      // C, bigger, as far as their eyes over the window's edge ("corner", below).
+      // And then (Divya, 8 Dec, with a picture: Curl's curl and one eye, huge, coming in at the window's edge): "this
+      // kind of pop-up: I want Curl's head curl and eyes, popping in at a little different size, angle and costume on
+      // both sides". So three peek in, close, each her own (PEEK: who, which side, how tall in window heights, how
+      // far her middle is inside the window's edge and how far down her curl's tip is, how much she leans in and
+      // turns, and whether she comes from the side or from below): Curl as she is from the right, biggest, her curl
+      // and one eye; the Curl cap from the left, both eyes; the hoodie from the bottom left, tilted most. They
+      // stand in front of her name for the moment they are there.
+      const PEEK = [
+        { look: "plain", left: false, tall: 1.2, inside: 0.03, top: 0.1, lean: 0.2, yaw: 0.45, from: "side" },
+        { look: "merch", left: true, tall: 0.98, inside: 0.02, top: 0.2, lean: 0.13, yaw: 0.34, from: "side" },
+        { look: "hoodie", left: true, tall: 0.9, inside: 0.22, top: 0.4, lean: 0.3, yaw: 0.2, from: "below" },
+      ];
+      const P = PEEK[n];
+      // And last (Divya, 8 Dec: "the right pop-up hides the letter l, and the left one is not too good: make the
+      // pop-up Curl cool, cute, chill, professional"): two now, one from each bottom corner of the window, like her
+      // picture: a big head round the corner, her curl up along the window's side and one eye on you. Each is as big
+      // as its corner lets her be without touching her name or the words (NOOK: who, how far she leans to the
+      // middle, how big at most in window heights). She glides in and out, with no bounce, and keeps a calm face.
+      const NOOK = [{ look: "plain", left: false, lean: 0.3, most: 0.8 }, { look: "merch", left: true, lean: 0.24, most: 0.9, wide: 0.31 }];   // (wide: her cap is wider than her head)
+      const N = NOOK[visit % NOOK.length];
+      let kind = part === "edge" ? "edge" : part === "big" ? "peekin" : "nook";
+      const left = kind === "nook" ? N.left : kind === "peekin" ? P.left : false;
       const side = left ? -1 : 1, mid = -side;                              // (mid: the way to the middle of the page)
       const [wordsL, wordsR, wordsB] = topWords(), room = left ? wordsL : innerWidth - wordsR;   // the corner beside the words
       let big = guestTall();
-      const small = clamp(T * 1.6, 120, 300);                               // (the one at the side)
+      const small = clamp(T * 1.9, 130, 340);                               // (the one at the side: a little bigger, Divya, 8 Dec)
       const beside = G.length ? (left ? G[0].left - scrollX : innerWidth - (G[G.length - 1].right - scrollX)) : 0;   // the room beside her name
       const under = innerHeight - wordsB >= big * 0.8 + 14;                // all of the bottom is free under the words (a phone)
       const bottomOK = under || room >= 190;
       // A narrow window (a phone): at the side she would stand on a letter, so she comes from the bottom, under the
       // words, instead. A bottom corner too narrow for her: smaller, or from the side.
-      if (kind === "edge" && !part && beside < small * 0.3 && bottomOK) kind = "big";
-      else if (kind === "big" && !bottomOK) kind = "edge";
+      if (kind === "corner" && under) kind = "big";                         // (a phone: all the bottom is free under the words)
+      const close = closeTall();
       if (kind === "big" && !under && room < big * 1.12) big = room / 1.12;
       const face = Math.atan2(pops.st.view.x, pops.st.view.z);              // turned this far she faces you
       const go = (to, dur, how) => { const e = pops.ext; e.anim = { t0: performance.now(), dur, ease: how, from: { x: e.x, y: e.y, lean: e.lean }, to: { x: e.x, y: e.y, lean: e.lean, ...to } }; };
@@ -1936,11 +2216,13 @@ async function alive() {
           // from the side, standing at the foot of her name: just inside the window, all of her, her head leaned in
           // (with her feet at its very edge half her face was cut off)
           const tall = small, y = base + fs * 0.04;
-          const out = left ? -tall * 0.75 : innerWidth + tall * 0.75, in1 = left ? tall * 0.36 : innerWidth - tall * 0.36;
+          const inset = clamp(beside - tall * 0.4, tall * 0.12, tall * 0.36);     // her middle, from the window's edge: her side clear of her name's last letter
+          const out = left ? -tall * 0.75 : innerWidth + tall * 0.75, in1 = left ? inset : innerWidth - inset;
           Object.assign(pops.ext, { x: out, y, tall, lean: 0, yaw: face + 0.32 * mid, big: false });
           await wait(0.05, tok);                                           // (drawn once unseen)
           pops.cv.style.opacity = "1";
-          go({ x: in1, lean: -0.24 * mid }, 280, backOut);                 // in she leans,
+          whoosh(0.28, 0.6);
+          go({ x: in1, lean: -0.1 * mid }, 280, backOut);                  // in she leans (a little: her head stays off the letter beside her),
           castReact("peek", { x: in1 + tall * 0.2 * mid, y: y - scrollY - tall * 0.6 }, 2200);
           if (home()) { yawWant = 0.6 * side; yawHold = true; wait(0.45, tok).then(() => { if (home()) c.play("hello"); }, () => {}); }   // Curl waves back
           await wait(0.15, tok);
@@ -1948,6 +2230,126 @@ async function alive() {
           yawHold = false;
           go({ x: out, lean: 0 }, 230, easeIn);                            // and is gone
           await wait(0.26, tok);
+        } else if (kind === "nook") {
+          // Her head as a ball (27 % of her height across its half, its middle half way up her), its middle just
+          // inside the window's corner; her curl's tip half her height above it, along her lean. The biggest she can
+          // be: the ball clear of every letter (boxes; the C as the round it is) and of the words, and her curl's
+          // tip clear of them too.
+          const sx = scrollX, sy = scrollY, th = N.lean;
+          let hx = 0, hy = 0;                                              // her head's middle: a tenth of her height in from the window's side, a little more up from its foot (her eye is in)
+          const inked = (x, y, pad) => G.some((g, i) => {                    // is this point of the window on her name (within pad)?
+            if (i === 0) { const a = (g.right - g.left) / 2 + pad, b = (base - g.top) / 2 + pad; return ((x + sx - g.cx) / a) ** 2 + ((y + sy - (g.top + base) / 2) / b) ** 2 < 1; }
+            return x > g.left - sx - pad && x < g.right - sx + pad && y > g.top - sy - pad && y < base - sy + pad;
+          }) || (x > wordsL - pad && x < wordsR + pad && y > base - sy + 4 && y < wordsB + pad);
+          let tall = Math.min(N.most * innerHeight, innerWidth * 1.5);
+          for (; tall > 150; tall -= 10) {
+            hx = left ? tall * 0.1 : innerWidth - tall * 0.1; hy = innerHeight - tall * 0.15;
+            const R = tall * (N.wide || 0.27), tip = { x: hx + mid * Math.sin(th) * tall * 0.5, y: hy - Math.cos(th) * tall * 0.5 };
+            let hit = inked(tip.x, tip.y, tall * 0.07);
+            for (let a = 0; a < 24 && !hit; a++) hit = inked(hx + Math.cos((a / 24) * Math.PI * 2) * R, hy + Math.sin((a / 24) * Math.PI * 2) * R, 12);
+            if (!hit) break;
+          }
+          const x = hx - mid * Math.sin(th) * tall * 0.5, y = sy + hy + Math.cos(th) * tall * 0.5;   // her feet, from her head's middle
+          const off = tall * 0.62, out = { x: x - mid * off * 0.75, y: y + off * 0.75 };              // out of the corner, the way she came
+          const again = document.querySelector(".top .again");
+          Object.assign(pops.ext, { ...out, tall, lean: -th * mid, yaw: face + 0.34 * mid, anim: null, big: true });
+          if (left && again) again.style.visibility = "hidden";            // (the round button in that corner would show through her)
+          await wait(0.05, tok);
+          pops.cv.style.opacity = "1";
+          whoosh(0.5, 0.45);
+          go({ x, y }, 720, easeOut);                                      // she glides in round the corner,
+          castReact("peek", { x: hx, y: hy - tall * 0.2 }, 3200);
+          if (home()) { yawWant = 0.5 * side; yawHold = true; wait(0.6, tok).then(() => { if (home()) c.play("hello"); }, () => {}); }   // Curl waves
+          await wait(0.75, tok);
+          await sayHi(m, HI[look].chill, tok);                             // looks at you, calm,
+          yawHold = false;
+          go({ ...out }, 620, ease);                                       // and glides out again
+          await wait(0.66, tok);
+        } else if (kind === "peekin") {
+          const tall = P.tall * peekBase(), again = document.querySelector(".top .again");
+          const x = left ? P.inside * tall : innerWidth - P.inside * tall, y = scrollY + P.top * innerHeight + tall;   // her middle; her feet
+          const out = P.from === "below" ? { x, y: y + innerHeight * (1 - P.top) + tall * 0.12 } : { x: left ? -tall * 0.75 : innerWidth + tall * 0.75, y };
+          Object.assign(pops.ext, { ...out, tall, lean: 0, yaw: face + P.yaw * mid, anim: null, big: true });
+          if (left && again) again.style.visibility = "hidden";            // (the round button in that corner would show through her)
+          await wait(0.05, tok);
+          pops.cv.style.opacity = "1";
+          whoosh(0.36, 0.9);
+          go({ x, y, lean: -P.lean * mid }, 380, backOut);                 // in she peeks,
+          castReact("big", { x: left ? tall * 0.25 : innerWidth - tall * 0.25, y: innerHeight * 0.55 }, 2800);
+          if (home()) { yawWant = 0.5 * side; yawHold = true; c.play("surprised"); }
+          await wait(0.25, tok);
+          await sayHi(m, HI[look].close || HI[look].big, tok);             // her eyes on you, a hi of her own,
+          yawHold = false;
+          go({ ...out, lean: 0 }, 300, easeIn);                            // and out again
+          await wait(0.32, tok);
+        } else if (kind === "corner") {
+          // The lowest ink of her name over a stretch of the page (letters as boxes, the C as the round it is): she
+          // stays under it. On the left: as big as fits with her eyes over the edge (her middle three tenths of her
+          // height from the window's side). On the right: beside the l, all of her but her feet.
+          const foot = (xa, xb) => {
+            let y = -Infinity;
+            G.forEach((g, i) => {
+              if (xb < g.left - scrollX || xa > g.right - scrollX) return;
+              if (i > 0) { y = Math.max(y, base); return; }
+              const cx = g.cx - scrollX, a = (g.right - g.left) / 2, b = (base - g.top) / 2, xi = clamp(cx, Math.max(xa, g.left - scrollX), Math.min(xb, g.right - scrollX));
+              y = Math.max(y, (g.top + base) / 2 + b * Math.sqrt(Math.max(0, 1 - ((xi - cx) / a) ** 2)));
+            });
+            return y - scrollY;                                            // (in the window; -Infinity: nothing of her name is over it)
+          };
+          // (on the left 66 % of her is up: her eyes and her smile; her middle 0.3 of her height from the window's
+          // side. On the right 80 %; her arms count, so her middle is 0.34 from it)
+          const show = left ? 0.66 : 0.8, half = left ? 0.26 : 0.33, lo = guestTall() * 0.7, again = document.querySelector(".top .again");
+          let tall = left ? close : guestTall() * 1.1, x = 0;
+          for (; ; tall -= 6) {
+            x = left ? tall * 0.3 : innerWidth - tall * 0.34 - 4;
+            const fits = innerHeight - show * tall >= foot(x - tall * half, x + tall * half) + 6 && (left ? x + tall * 0.3 <= wordsL : x - tall * 0.3 >= wordsR);
+            if (fits || tall <= lo) break;
+          }
+          if (left && again) again.style.visibility = "hidden";            // (the round button in that corner would show through her)
+          const y0 = scrollY + innerHeight + tall * 1.12, y1 = scrollY + innerHeight + tall * (1 - show);
+          Object.assign(pops.ext, { x, y: y0, tall, lean: 0, yaw: face + 0.26 * mid, anim: null, big: true });
+          await wait(0.05, tok);
+          pops.cv.style.opacity = "1";
+          whoosh(0.32, 0.8);
+          go({ y: y1, lean: -0.07 * mid }, 340, backOut);                  // up she comes,
+          castReact("big", { x, y: innerHeight - tall * 0.4 }, 2600);
+          if (home()) { yawWant = 0.5 * side; yawHold = true; c.play(left ? "surprised" : "hello"); }
+          await wait(0.18, tok);
+          await sayHi(m, left ? HI[look].close || HI[look].big : HI[look].big, tok);   // says hi (the ones on the left: their eyes on you),
+          yawHold = false;
+          go({ y: y0, lean: 0 }, 270, easeIn);                             // and down again
+          await wait(0.29, tok);
+          if (again) again.style.visibility = "";
+        } else if (kind === "eyes") {
+          // close, from the left edge: her face at the middle of the window's height, both eyes in, on you
+          const tall = close, y = scrollY + innerHeight * 0.5 + tall * 0.56, out = -tall * 0.62, in1 = tall * 0.07;
+          Object.assign(pops.ext, { x: out, y, tall, lean: 0, yaw: face + 0.4 * mid, anim: null, big: true });
+          await wait(0.05, tok);
+          pops.cv.style.opacity = "1";
+          whoosh(0.32, 0.8);
+          go({ x: in1, lean: -0.15 * mid }, 340, backOut);                 // in she leans,
+          castReact("big", { x: in1 + tall * 0.2, y: innerHeight * 0.5 }, 2600);
+          if (home()) { yawWant = 0.5 * side; yawHold = true; c.play("surprised"); }
+          await wait(0.2, tok);
+          await sayHi(m, HI[look].close || HI[look].big, tok);             // looks at you, says hi,
+          yawHold = false;
+          go({ x: out, lean: 0 }, 260, easeIn);                            // and is gone
+          await wait(0.28, tok);
+        } else if (kind === "peek") {
+          // close, up from the bottom left: as far as her eyes (and her smile) over the window's edge
+          const tall = close, x = Math.min(tall * 0.33, innerWidth * 0.3), y0 = scrollY + innerHeight + tall * 1.1, y1 = scrollY + innerHeight + tall * 0.4;
+          Object.assign(pops.ext, { x, y: y0, tall, lean: 0, yaw: face + 0.3 * mid, anim: null, big: true });
+          await wait(0.05, tok);
+          pops.cv.style.opacity = "1";
+          whoosh(0.32, 0.8);
+          go({ y: y1, lean: -0.1 * mid }, 360, backOut);                   // up she comes,
+          castReact("big", { x, y: innerHeight - tall * 0.3 }, 2600);
+          if (home()) { yawWant = 0.5 * side; yawHold = true; c.play("surprised"); }
+          await wait(0.2, tok);
+          await sayHi(m, HI[look].close || HI[look].big, tok);             // looks at you, says hi,
+          yawHold = false;
+          go({ y: y0, lean: 0 }, 280, easeIn);                             // and down again
+          await wait(0.3, tok);
         } else {
           // up from the bottom of the window, in the free corner: all of her but her feet
           const tall = big, again = document.querySelector(".top .again");
@@ -1973,6 +2375,7 @@ async function alive() {
       } finally {
         visit++;
         yawHold = false;
+        { const again = document.querySelector(".top .again"); if (again) again.style.visibility = ""; }
         for (const k of Object.keys(pops.who)) for (const a of Object.values(pops.who[k].c.actions)) if (a.timeScale !== 1) a.timeScale = 1;
         endExt();
         if (popEase() && pops.top) popTop(true);                           // (the frames came late: less finely, for the next visit)
@@ -2018,9 +2421,12 @@ async function alive() {
   const SMALL = { love: 1.4, hi: 1.2, shy: 1.1, think: 0.7, nap: 0.3 };    // Curl's small ones, on her letter, and how often each (the loving one)
   function nextAct() {
     if (ORDER.length) return ORDER[orderI++ % ORDER.length];
-    if (acts++ % 3 !== 2) return "guest";                                  // one of the three comes by (the first as soon as her name is whole), and another;
+    // three come by, once each (Divya, 8 Dec: "only three pop-ups"): the first as soon as her name is whole, the
+    // second straight after, the third after something small of Curl's; from then on only Curl's own small things
+    if (visit < VISITORS.length && acts++ % 3 !== 2) return "guest";
     if (Math.random() < 0.3) return "rest";                                // then a quiet moment: nothing at all,
-    const names = Object.keys(SMALL).filter((a) => !recent.includes(a));   // or something small of Curl's, on her letter
+    // (not thinking while her balloon is over her head: Divya, 8 Dec; once it is popped she may)
+    const names = Object.keys(SMALL).filter((a) => !recent.includes(a) && !(a === "think" && balloon && !balloon.popped));   // or something small of Curl's, on her letter
     let r = Math.random() * names.reduce((sum, a) => sum + SMALL[a], 0);
     for (const a of names) { r -= SMALL[a]; if (r <= 0) return a; }
     return names[0];
@@ -2104,7 +2510,7 @@ async function alive() {
     if (scrollY > 4) scrollTo({ top: 0, behavior: "instant" });
     for (const sp of springs) { Object.assign(sp, { y: 0, vy: 0, s: 0, vs: 0, r: 0, vr: 0, on: false }); sp.el.style.transform = ""; sp.el.style.opacity = "0"; }
     for (const m of cast.members) Object.assign(m, { shown: false, on: false, tx: 0, ty: 0, rot: 0 });
-    if (car) { car.live = false; car.away = false; car.cv.style.opacity = "0"; }
+    if (car) { car.live = false; car.away = false; car.cv.style.opacity = "0"; carSound(0); }
     onSpot = false;
     Object.assign(cur, { x: innerWidth + T * 3, y: base, tall: T });
     arrivedYet = false;
@@ -2142,8 +2548,10 @@ async function alive() {
   function poke(i) {
     if (introOn || !showing || !springs[i] || !springs[i].ready) return;
     kick(i, -1.25, 0.45, (Math.random() - 0.5) * 1.1);
+    sfx("boop", 0.7);
+    setTimeout(() => thud(0.45), 300);                                     // (and down it comes)
     const m = cast.members.find((q) => q.letter === i);
-    if (m && m.shown && m.on) { m.squash = 0.5; m.squashV = 0; NATURE[m.id].poke(m); }
+    if (m && m.shown && m.on) { m.squash = 0.5; m.squashV = 0; m.ear.loudUntil = performance.now() + 2600; NATURE[m.id].poke(m); }
     else if (i === 3 && onSpot && !move && top.spot === "l" && act(["boing"])) holdUntil = performance.now() + 2200;
   }
   addEventListener("click", (e) => {                                       // her balloon first (it may be over the top of her name's box)
@@ -2154,7 +2562,7 @@ async function alive() {
   }, { capture: true, signal: bye.signal });
   word.parentElement.addEventListener("click", (e) => {
     const p = cast.shown ? castPick(e.clientX, e.clientY) : null;
-    if (p) { p.m.squash = 0.4; p.m.squashV = 0; NATURE[p.m.id].poke(p.m); return; }
+    if (p) { p.m.squash = 0.4; p.m.squashV = 0; p.m.ear.loudUntil = performance.now() + 2600; NATURE[p.m.id].poke(p.m); return; }
     const i = letterAt(e.clientX, e.clientY);
     if (i >= 0) poke(i);
   }, on);
@@ -2202,6 +2610,8 @@ async function alive() {
     io.disconnect();
     ro.disconnect();
     if (raf) cancelAnimationFrame(raf);
+    carSound(0);
+    if (sound.ctx) { try { sound.ctx.close(); } catch (e) { /* gone already */ } }
     if (car) { putAway(car); car = null; }
     if (carAhead) { putAway(carAhead); carAhead = null; }
     castIo.disconnect();

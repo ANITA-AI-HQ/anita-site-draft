@@ -14,7 +14,7 @@
 <script type="importmap">{"imports":{"three":"./3d/three/three.module.min.js","three/addons/":"./3d/three/examples/jsm/"}}</script>
 <link rel="stylesheet" href="look.css?v=2026-11-25-19">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="play.css?v=25">
+<link rel="stylesheet" href="play.css?v=38">
 </head>
 <body class="play">
 <!-- (Third pass, 7 Dec: no side panel: two buttons at the top (the menu on the left, the App Store on the right) and
@@ -34,6 +34,7 @@
      can be served on its own domain (meetcurl.ai, recommended) or under aneeta.ai/curl/. -->
 <header class="bar">
   <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="i-open" d="M4 7h16M4 12h16M4 17h10"/><path class="i-shut" d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="sound-btn" type="button" aria-label="Sound" aria-pressed="false" title="Sound" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="theme-btn" type="button" aria-label="Day or night" aria-pressed="false" title="Day or night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path class="i-moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z"/></svg></button>
   <a class="tag" href="https://apps.apple.com/app/id6815213018">Free on the App Store</a>
 </header>
@@ -225,6 +226,6 @@
    it on, and is shown only once the film is found to have sound. Visitors who turn motion off get one picture and a
    play button instead. */
 (function(){var s=document.getElementById("film");if(!s)return;var v=s.querySelector("video"),p=s.querySelector(".film-play"),l=s.querySelector(".film-line"),n=s.querySelector(".film-sound"),go=document.querySelector(".film-go"),r=document.documentElement,calm=matchMedia("(prefers-reduced-motion: reduce)").matches,held=false;function play(){var q=v.play();if(q&&q.catch)q.catch(function(){})}function line(){if(v.duration)l.style.transform="scaleX("+(v.currentTime/v.duration).toFixed(4)+")";if(n.hidden&&(v.mozHasAudio||v.webkitAudioDecodedByteCount>0||(v.audioTracks&&v.audioTracks.length)))n.hidden=false;if(!v.paused)requestAnimationFrame(line)}if(calm){v.poster="media/curl-film-poster.jpg?v=2";v.loop=false;p.hidden=false}else if("IntersectionObserver"in window)new IntersectionObserver(function(es){var k=es[es.length-1].intersectionRatio;if(k>=.55){if(!held)play()}else if(k<.3&&!v.paused)v.pause()},{threshold:[0,.3,.55,.8]}).observe(s);v.addEventListener("play",function(){r.classList.add("film-on");p.hidden=true;requestAnimationFrame(line)});v.addEventListener("pause",function(){r.classList.remove("film-on");if(held||calm)p.hidden=false});s.addEventListener("click",function(){if(v.paused){held=false;play()}else{held=true;v.pause()}});n.addEventListener("click",function(e){e.stopPropagation();v.muted=!v.muted;n.setAttribute("aria-pressed",v.muted?"false":"true")});if(go)go.addEventListener("click",function(){held=false;s.scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});if(calm)play()})})();</script>
-<script type="module" src="curl-play.js?v=62"></script>
+<script type="module" src="curl-play.js?v=85"></script>
 </body>
 </html>

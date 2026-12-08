@@ -170,6 +170,11 @@ html.film-on .bar .tag:hover,html.film-on .bar .tag:focus-visible{opacity:1}
 /* her name and all under it sit a little lower in the window than its middle (Divya, 8 Dec: her balloon bigger, on
    a longer string: there is room for it now between her head on the l and the buttons at the top) */
 .play .top{padding-top:clamp(40px,13.5vh,150px);padding-bottom:clamp(8px,1.5vh,20px)}
+/* the top reaches the window's sides: it cuts what leaves it (overflow-x), and with the page's margin at its sides a
+   letter coming in was cut a margin's width before the window's edge: an empty bar there (Divya, 8 Dec: "a small
+   black bar on the right side when each letter comes") */
+.play .top{margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut)}
+.play .top .again{left:calc(var(--gut) * 2)}                               /* (where it was: the page's margin, and its own) */
 
 /* ------------------------------------------------ day and night */
 /* Divya, 8 Dec: "both a day theme and a night theme, with a small icon to turn it on and off in the right corner; and
@@ -178,31 +183,54 @@ html.film-on .bar .tag:hover,html.film-on .bar .tag:focus-visible{opacity:1}
    App Store, turns it (a sun at night, a moon by day; no words on it); the choice lasts while the tab is open (the
    small script in play.html: nothing is kept on the visitor's computer after that, and no cookie). A PROPOSAL inside
    the proposal: Curl's look is Dee's, and a light page is a new look. */
-.theme-btn{width:44px;height:44px;margin:0 0 0 auto;padding:0;flex:none;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+/* (and the one for sound beside it: curl-play.js, "sound"; crossed out until it is heard) */
+.theme-btn,.sound-btn{margin:0 0 0 auto}
+.sound-btn[hidden]{display:none}
+.sound-btn:not([hidden]) + .theme-btn{margin-left:0}
+.sound-btn .on,.sound-btn[aria-pressed="true"] .off{display:none}
+.sound-btn[aria-pressed="true"] .on{display:inline}
+.theme-btn,.sound-btn{width:44px;height:44px;padding:0;flex:none;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
   color:var(--ink);background:#16161B;box-shadow:0 0 0 1px var(--rule2);transition:color .15s,box-shadow .15s,transform .3s}
 .theme-btn:hover{box-shadow:0 0 0 1px #5A5A68;transform:rotate(20deg)}
-.theme-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-.theme-btn svg{width:20px;height:20px;display:block}
+.theme-btn:focus-visible,.sound-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.theme-btn svg,.sound-btn svg{width:20px;height:20px;display:block}
+.sound-btn:hover{box-shadow:0 0 0 1px #5A5A68}
 .theme-btn .i-moon,html[data-theme="day"] .theme-btn .i-sun{display:none}
 html[data-theme="day"] .theme-btn .i-moon{display:inline}
-html.film-on .theme-btn{opacity:0;transition:opacity .3s}
-html.film-on .theme-btn:hover,html.film-on .theme-btn:focus-visible{opacity:1}
+html.film-on .theme-btn,html.film-on .sound-btn{opacity:0;transition:opacity .3s}
+html.film-on .theme-btn:hover,html.film-on .theme-btn:focus-visible,html.film-on .sound-btn:hover,html.film-on .sound-btn:focus-visible{opacity:1}
 html,body,.bar .tag,.menu-btn,.theme-btn,.film-go,.again,.btn,.night{transition:background-color .35s,color .35s,box-shadow .35s}
 
 html[data-theme="day"]{--bg:#F2F9FC;--ink:#0B2330;--soft:#3F5663;--faint:#5A707C;--rule:#D3E4EC;--rule2:#B7D1DC;--panel:#FFFFFF;--card:#FFFFFF;
   --cyan:#007FAB;--cyan-deep:#00678C;--cyan-wash:#D8EFF7;--band:#E5F2F8;--grain:none;color-scheme:light}
-/* her name by day: a deeper blue, sky at its top to sea at its foot, on a thickness of dark sea */
-html[data-theme="day"] .word .ch{color:#075D85;
-  text-shadow:0 .012em 0 #075D85,0 .024em 0 #075D85,0 .036em 0 #064E70,0 .048em 0 #05415E,0 .075em .06em rgba(8,72,105,.32)}
-html[data-theme="day"] .word .ch::after{background:linear-gradient(180deg,#8AE6FF 0%,#3CC8F3 24%,#149FD4 56%,#0B79AD 88%,#0A6794 100%);-webkit-background-clip:text;background-clip:text}
-html[data-theme="day"] .word::after{background:radial-gradient(closest-side,rgba(0,127,171,.2),rgba(0,127,171,.06) 60%,transparent)}
+/* her name by day: not her night's bright cyan (Divya, 8 Dec: "a neon colour on a white background will be so bad"),
+   and not black either ("a different colour for the text, not black: maybe very dark shades of blue, purple, like
+   that"): a deep indigo, between dark blue and purple, a shade lighter at its top, on a thickness of midnight. Dark
+   enough to read as strongly as black on the light page, and of one family with her deep blue light. */
+html[data-theme="day"] .word .ch{color:#0C0830;
+  text-shadow:0 .012em 0 #0C0830,0 .024em 0 #0C0830,0 .036em 0 #090626,0 .048em 0 #06041C,0 .075em .06em rgba(16,10,60,.3)}
+html[data-theme="day"] .word .ch::after{background:linear-gradient(180deg,#5247B4 0%,#3A308F 26%,#28206C 58%,#1C1652 88%,#161044 100%);-webkit-background-clip:text;background-clip:text}
+html[data-theme="day"] .word::after{background:radial-gradient(closest-side,rgba(28,22,82,.16),rgba(28,22,82,.05) 60%,transparent)}
+/* and she and her friends by day: white on a near-white page, they were hard to see (Divya: "in white mode Curl
+   isn't visible clearly"). The top of the page is a soft sky behind them, deepest at its top where their heads are and
+   fading into the page at its foot: their white stands off it. (A dark edge round each drawing was tried: it drew a
+   ring round each one's glow.) */
+html[data-theme="day"] .play .top{background:linear-gradient(180deg,#A9D2E6 0%,#C3E0EE 38%,#E3F1F7 78%,var(--bg) 100%)}
+/* and her light by day: not her night's cyan (Divya, 8 Dec: "in white mode, instead of the neon colour on Curl,
+   keep some other fluorescent colour, contrasting the letters' colour and Curl"; then, of a pink: "dark blue? look
+   for some better shades, not pink"): a deep electric blue, the blue of cobalt. Her drawings
+   are turned in colour as a whole (her light, her eyes, her marks, her balloon, the car's rings of light): white and
+   black stay as they are; what she and her friends wear turns with it (the blue cap is violet by day). Tried beside
+   it: royal blue (32deg), indigo (66deg), emerald (-32deg); and before them pink (128deg), orange (190deg), lime
+   (250deg), violet (95deg). */
+html[data-theme="day"] .curl-live,html[data-theme="day"] .stage .cast,html[data-theme="day"] .pop-live{filter:hue-rotate(48deg) saturate(2.2)}   /* the deep blue (Divya, 8 Dec, after a try in denim: "dark blue is good: change to that"); denim was hue-rotate(26deg) saturate(1.1) */
 html[data-theme="day"] .bar::before{background:linear-gradient(var(--bg) 30%,rgba(242,249,252,.72) 62%,transparent)}
-html[data-theme="day"] .menu-btn,html[data-theme="day"] .theme-btn,html[data-theme="day"] .film-go,html[data-theme="day"] .again{background:#fff}
-html[data-theme="day"] .menu-btn:hover,html[data-theme="day"] .theme-btn:hover,html[data-theme="day"] .again:hover{box-shadow:0 0 0 1px #7FAFC2}
+html[data-theme="day"] .menu-btn,html[data-theme="day"] .theme-btn,html[data-theme="day"] .sound-btn,html[data-theme="day"] .film-go,html[data-theme="day"] .again{background:#fff}
+html[data-theme="day"] .menu-btn:hover,html[data-theme="day"] .theme-btn:hover,html[data-theme="day"] .sound-btn:hover,html[data-theme="day"] .again:hover{box-shadow:0 0 0 1px #7FAFC2}
 html[data-theme="day"] .menu-btn[aria-expanded="true"]{color:#fff;background:var(--ink)}
 html[data-theme="day"] .bar .tag{box-shadow:0 0 0 1px #9CCDDF}
 html[data-theme="day"] .bar .tag:hover,html[data-theme="day"] .film-go:hover{color:#fff;background:var(--cyan)}
-html[data-theme="day"] .btn.go{color:#fff;background:linear-gradient(#1697C6,#007FAB)}
+html[data-theme="day"] .btn.go{color:#fff;background:linear-gradient(#4A3FA8,#28206C);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px #1C1652,0 8px 22px rgba(40,32,108,.25)}   /* her name's indigo by day (Divya, 8 Dec: "make this also the same colour you gave the letters") */
 html[data-theme="day"] .btn.plain{box-shadow:0 0 0 1px var(--rule2)}
 html[data-theme="day"] .btn.plain:hover{box-shadow:0 0 0 1px #7FAFC2}
 html[data-theme="day"] ::selection{background:#007fab33}
@@ -216,6 +244,8 @@ html[data-theme="day"] .band ul{color:var(--ink);box-shadow:0 0 0 1px var(--rule
   html[data-curl="loading"] .stage,html[data-curl="live"] .stage{--fs:min(31vw,30vh)}
   .again{left:16px}
   .play .film{margin-inline:-22px}
+  .play .top{margin-inline:-22px;padding-inline:22px}
+  .play .top .again{left:38px}
   .film-play{width:64px;height:64px}.film-play svg{width:24px;height:24px}
   .play .stage .hero{position:static;width:calc(var(--fs) * .62);margin:0 0 calc(var(--fs) * -.06) 4px}
   .play .night{margin-inline:-22px;padding-inline:22px}
