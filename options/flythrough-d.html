@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>/* phones and tablets: show the same desktop page, 3D included, shrunk to the screen (Dee, 4 Dec: "no changes in design") */
-(function(){var w=Math.min(screen.width,screen.height);if(w<1081){window.__wide=1120;document.documentElement.classList.add('phone');document.querySelector('meta[name=viewport]').setAttribute('content','width=1120, viewport-fit=cover');}})();</script>
+<script>/* phones and tablets: show the same desktop page, 3D included, shrunk to the screen (Dee, 4 Dec: "no changes in design").
+   Touch screens only (7 Dec): a 1920x1080 laptop or monitor is 1080 tall, so the size alone sent it the phone look. */
+(function(){var w=Math.min(screen.width,screen.height);if(w<1081&&matchMedia('(pointer: coarse)').matches){window.__wide=1120;document.documentElement.classList.add('phone');document.querySelector('meta[name=viewport]').setAttribute('content','width=1120, viewport-fit=cover');}})();</script>
 <title>ANITA, the 3D flythrough (a sketch)</title>
 <meta name="description" content="Thoughtful AI, made in Chennai: Curl, a companion who remembers you; Nenai: your life, remembered; Agentic OS for the office; engineering AI; robots that run the factory floor; and research in plain words.">
 <meta name="robots" content="noindex"><!-- a private draft: remove before going live -->
@@ -42,7 +43,7 @@
       <a class="btn plain" href="#talk">Talk to us</a>
     </div>
     <figure class="stage">
-      <img src="anita-scene-d.svg?v=87" width="1572" height="306" alt="One white line runs from a phone with Curl on its screen, past a roll of what people said, an office board of open jobs, a steel beam being calculated and a robot arm stacking boxes on a pallet, to a few pages of research, looping round each of them as a kolam's line loops round its dots.">
+      <img src="anita-scene-d.svg?v=89" width="1572" height="306" alt="One white line runs from a phone with Curl on its screen, past a roll of what people said, an office board of open jobs, a steel beam being calculated and a robot arm stacking boxes on a pallet, to a few pages of research, looping round each of them as a kolam's line loops round its dots.">
     </figure>
     <div class="band">
       <p>Six things, one idea</p>
@@ -324,6 +325,14 @@
     const set = () => pics.style.setProperty('--split', r.value + '%');
     r.addEventListener('input', set); set();
   }
+</script>
+<script>/* On this computer only (127.0.0.1 or localhost), 7 Dec: "Meet Curl" opens the local copy of Curl's site
+   (../meetcurl on port 4601) and "Meet Nenai" the local copy of Nenai's (../nenai-website/site-launch on port 4620).
+   meetcurl.ai and nenai.ai have no site yet; the preview swaps Curl's link in publish_preview.py; Nenai's is not published. */
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
+  [['https://meetcurl.ai/', 4601], ['https://nenai.ai/', 4620]].forEach(function (p) {
+    document.querySelectorAll('a[href="' + p[0] + '"]').forEach(function (a) { a.href = 'http://' + location.hostname + ':' + p[1] + '/'; });
+  });
 </script>
 <script src="flythrough-solid.js?v=87"></script>
 <script src="flythrough.js?v=105"></script>

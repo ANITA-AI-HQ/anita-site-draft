@@ -31,6 +31,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .controls .replay { border-color: var(--mute); }
 .controls [hidden] { display: none; }
 :focus-visible { outline: 2px solid var(--press); outline-offset: 2px; }
+.copy { position: fixed; left: 0; right: 0; bottom: 74px; margin: 0; text-align: center; font-size: .75rem; color: var(--mute); pointer-events: none; }
+@media (max-width: 1100px) { .copy { position: static; padding: 0 20px 170px; } }
 </style></head>
 <body>
 <main class="stage">
@@ -39,6 +41,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
     <svg id="word" viewBox="0 0 1034 221" aria-hidden="true"><path d="M92 0h30l92 221h-32L107 40.5 32 221H0z"/><path d="M268 0h40l116 177.2V0h31v221h-37.4L299 39.7V221h-31z"/><path d="M533 0h31v221h-31z"/><path d="M618 0h172v27h-71v194h-30V27h-71z"/><path d="M912 0h30l92 221h-32L927 40.5 852 221h-32z"/></svg>
   </div>
 </main>
+<p class="copy">© 2026 ANITA · Artificial Neuro Intelligence Technologies Pvt Ltd, Chennai.</p>
 <div class="controls" role="group" aria-label="Preview">
   <span>Kolam</span><button type="button" data-k="diamond" aria-pressed="true">1. Diamond</button><button type="button" data-k="lthick" aria-pressed="false">4. Λ kolam</button><button type="button" data-k="gopuram" aria-pressed="false">5. Gopuram</button><button type="button" data-k="gopuram3" aria-pressed="false">6. Simpler</button><button type="button" data-k="gate" aria-pressed="false">7. Gateway</button><button type="button" data-k="yantra" aria-pressed="false">8. Yantra</button>
   <span>Background</span><button type="button" data-b="black" aria-pressed="true">Black</button><button type="button" data-b="white" aria-pressed="false">White</button>
