@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six layouts for Curl's site</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0C">
+<link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
+<!-- A BRAINSTORM, not a page of the site (Divya, 8 Dec 2026, third round): six layouts for the top of Curl's site,
+     placed the way good companion-app sites place things (Divya named Tolan's): a giant name in the middle, one line,
+     pill buttons, corners, characters at the edges, soft cards, a lot of empty room. Her name's arrival and the four
+     on it are fixed and the same in all six; what differs is where the ones who pop up and her film sit. Only the
+     placing is borrowed: the colours, the words and the characters are Curl's own. Not linked from index.html or
+     play.html, so not published. One picture stands in for every Curl, and one picture from J's film for the film. -->
+<style>
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--bg:#0A0A0C;--ink:#F2F0EA;--soft:#A9A7B4;--faint:#8A8896;--rule:#24242C;--rule2:#34343F;--panel:#111115;--card:#16161B;
+  --cyan:#00D4FF;--cyan-deep:#0099C2;--cyan-wash:#0B2A33;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+
+/* ---------------------------------------------------------------- the top */
+.head{padding:clamp(48px,9vh,96px) 0 34px}
+.head small{display:inline-flex;align-items:center;gap:8px;color:var(--cyan);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.head small i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.head h1{font:800 clamp(38px,6vw,76px)/1 "Archivo",var(--sans);font-stretch:112%;letter-spacing:-.025em;margin:18px 0 20px;max-width:16ch;text-wrap:balance}
+.head h1 em{font-style:normal;color:var(--cyan)}
+.head p{color:var(--soft);max-width:66ch;margin:0 0 12px;font-size:18px}
+.head p b{color:var(--ink);font-weight:600}
+.took{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:26px 0 0;max-width:900px}
+.took div{padding:16px 18px;border:1px solid var(--rule2);border-radius:16px;background:var(--panel);color:var(--soft);font-size:15.5px}
+.took b{display:block;color:var(--cyan);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.jump{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:30px 0 0;padding:0;list-style:none}
+.jump a{display:block;height:100%;padding:14px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--panel);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
+.jump a:hover{border-color:var(--cyan-deep);transform:translateY(-2px)}
+.jump span{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.jump a.pick span{color:var(--cyan)}
+
+/* ---------------------------------------------------------------- one layout */
+.idea{padding:clamp(44px,8vh,80px) 0;border-top:1px solid var(--rule)}
+.idea header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:22px}
+.idea .no{font:800 15px/1 "Archivo",var(--sans);display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--cyan-deep);color:var(--cyan);align-self:center}
+.idea h2{font:800 clamp(28px,3.6vw,46px)/1.05 "Archivo",var(--sans);font-stretch:110%;letter-spacing:-.02em;margin:0}
+.idea header p{margin:0;color:var(--soft);font-size:18px;flex:1 1 360px}
+.idea header u{text-decoration:none;font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:7px 10px;border-radius:99px;background:var(--cyan-wash);color:var(--cyan);align-self:center}
+.notes{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin:20px 0 0}
+.notes dt{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.notes dd{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink)}
+.notes .ask dd{color:var(--soft)}
+
+/* ---------------------------------------------------------------- the picture of a layout: one browser window */
+.mock{position:relative;container-type:inline-size;aspect-ratio:100/60;border-radius:22px;overflow:hidden;border:1px solid var(--rule2);isolation:isolate;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(90% 70% at 50% 105%,#0B2A33 0%,#0A0F14 50%,#07070A 100%);color:var(--ink)}
+.mock img{display:block;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.menu{position:absolute;left:2.4cqw;top:2.2cqw;width:3.6cqw;height:3.6cqw;border-radius:50%;border:.1cqw solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);z-index:8}
+.menu::before{content:"";position:absolute;left:28%;right:28%;top:36%;height:.16cqw;background:currentColor;box-shadow:0 .55cqw 0 currentColor,0 1.1cqw 0 currentColor}
+.tag{position:absolute;right:2.4cqw;top:2.2cqw;height:3.6cqw;padding:0 1.6cqw;border-radius:99px;background:var(--cyan);color:#001820;font:600 1.25cqw/3.6cqw var(--sans);z-index:8}
+.name{position:absolute;left:50%;top:var(--y,20cqw);transform:translate(-50%,-50%);display:inline-flex;align-items:baseline;font:850 var(--fs,20cqw)/.8 "Archivo",var(--sans);font-stretch:125%;letter-spacing:-.03em;white-space:nowrap;z-index:3}
+.L{position:relative;display:inline-block;background:linear-gradient(180deg,#E2FCFF 0%,#6DE9FF 24%,#0FC2EE 56%,#0A86B8 88%,#0B6E99 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .03em 0 #04354B) drop-shadow(0 .06em .05em rgba(0,0,0,.5))}
+.L img{position:absolute;left:var(--x,50%);bottom:var(--b,60%);width:.4em;transform:translateX(-50%);animation:bob 2.4s ease-in-out infinite}
+.L:nth-child(1) img{--b:64%}.L:nth-child(2) img{--b:47%;--x:30%;animation-delay:-.5s}.L:nth-child(3) img{--b:47%;--x:34%;animation-delay:-1.1s}.L:nth-child(4) img{--b:66%;animation-delay:-1.6s}
+@keyframes bob{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -4%;rotate:2deg}}
+.line{position:absolute;left:0;right:0;top:var(--y);margin:0;text-align:center;font:500 2.2cqw/1.25 var(--sans);letter-spacing:-.01em;z-index:3}
+.acts{position:absolute;left:0;right:0;top:var(--y);display:flex;justify-content:center;gap:1cqw;z-index:3}
+.acts span{padding:.95cqw 1.9cqw;border-radius:99px;font:600 1.25cqw/1 var(--sans);white-space:nowrap}
+.acts .go{background:var(--cyan);color:#001820}
+.acts .plain{box-shadow:inset 0 0 0 .1cqw rgba(255,255,255,.3)}
+.fm{position:absolute;overflow:hidden;border-radius:1.8cqw;background:#000 url(media/curl-film-poster.jpg) 50% 50%/cover;box-shadow:0 0 0 .12cqw rgba(0,212,255,.35),0 2cqw 6cqw rgba(0,0,0,.6),0 0 7cqw rgba(0,212,255,.18)}
+.pl{position:absolute;left:50%;top:50%;width:6cqw;height:6cqw;margin:-3cqw;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 .6cqw 2.4cqw rgba(0,0,0,.45);z-index:6}
+.pl::after{content:"";position:absolute;left:39%;top:30%;border-left:1.7cqw solid #06222B;border-top:1.2cqw solid transparent;border-bottom:1.2cqw solid transparent}
+.g{position:absolute;width:var(--w,17cqw);z-index:5}
+.g img{width:100%}
+.flip img{transform:scaleX(-1)}
+.sit img{animation:bob 2.8s ease-in-out infinite}
+.pL{animation:pL 8s cubic-bezier(.5,0,.3,1) var(--d,0s) infinite both}
+.pR{animation:pR 8s cubic-bezier(.5,0,.3,1) var(--d,0s) infinite both}
+.pB{animation:pB 8s cubic-bezier(.5,0,.3,1) var(--d,0s) infinite both}
+@keyframes pL{0%,6%{transform:translateX(-115%)}13%{transform:translateX(4%) rotate(10deg)}16%,72%{transform:translateX(0) rotate(8deg)}80%,100%{transform:translateX(-115%)}}
+@keyframes pR{0%,6%{transform:translateX(115%)}13%{transform:translateX(-4%) rotate(-10deg)}16%,72%{transform:translateX(0) rotate(-8deg)}80%,100%{transform:translateX(115%)}}
+@keyframes pB{0%,6%{transform:translateY(115%)}13%{transform:translateY(-4%)}16%,72%{transform:translateY(0)}80%,100%{transform:translateY(115%)}}
+
+/* 1: centre stage */
+.v1 .name{--fs:20cqw;--y:19cqw}
+.v1 .fm{left:30cqw;top:45.5cqw;width:40cqw;height:22.5cqw}
+.v1 .fm .pl{top:32%}
+.v1 .a{left:-3cqw;top:22cqw}
+.v1 .b{right:7cqw;bottom:-6cqw;--w:21cqw}
+
+/* 2: side by side */
+.v2 .name{--fs:15.5cqw;--y:21cqw;left:6cqw;transform:translate(0,-50%)}
+.v2 .line{left:6.6cqw;right:auto;width:36cqw;text-align:left;font-size:2.5cqw}
+.v2 .acts{left:6.6cqw;justify-content:flex-start}
+.v2 .fm{left:62cqw;top:11cqw;width:23cqw;height:45cqw;border-radius:3.4cqw;transform:rotate(4deg);background-position:50% 60%;background-size:auto 108%;box-shadow:0 0 0 .5cqw #1B1E24,0 0 0 .62cqw rgba(0,212,255,.4),0 3cqw 8cqw rgba(0,0,0,.6),0 0 9cqw rgba(0,212,255,.2)}
+.v2 .a{left:59.5cqw;top:-2.6cqw;--w:13cqw}
+.v2 .b{left:80cqw;top:30cqw;--w:16cqw;z-index:1}
+.v2 .c{left:44cqw;bottom:-5cqw;--w:15cqw}
+
+/* 3: the film behind her name */
+.v3 .bg{position:absolute;inset:0;background:url(media/curl-film-poster.jpg) 50% 30%/cover}
+.v3 .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 40%,rgba(5,8,12,.5),rgba(5,8,12,.86) 80%),linear-gradient(180deg,rgba(5,8,12,.2) 50%,#05080C 100%)}
+.v3 .name{--fs:20cqw;--y:22cqw}
+.v3 .pl{top:51cqw;margin-top:0}
+.v3 .a{left:5cqw;bottom:-5.5cqw;--w:15cqw}
+.v3 .b{left:19cqw;bottom:-6cqw;--w:13cqw}
+.v3 .c{right:7cqw;bottom:-5.5cqw;--w:16cqw}
+
+/* 4: cards */
+.v4 .name,.v6 .name{--fs:12cqw;--y:11.5cqw}
+.v4 .line,.v6 .line{font-size:1.9cqw}
+.v4 .grid{position:absolute;left:7cqw;right:7cqw;top:26cqw;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-rows:17cqw 17cqw;gap:1.6cqw}
+.v4 .cd{position:relative;overflow:hidden;border-radius:1.8cqw;background:var(--card);box-shadow:0 0 0 .1cqw rgba(255,255,255,.08)}
+.v4 .cd img{width:100%;opacity:.9}
+.v4 .cd b{position:absolute;left:0;right:0;bottom:0;padding:3cqw 1.2cqw 1cqw;font:600 1.25cqw/1.2 var(--sans);background:linear-gradient(180deg,transparent,rgba(5,8,12,.95) 60%)}
+.v4 .fm{position:relative;grid-row:span 2;border-radius:1.8cqw}
+.v4 .a{left:79cqw;top:15.9cqw;--w:12cqw}
+.v4 .b{left:-3.5cqw;top:40cqw;--w:14cqw}
+.v4 .c{left:55cqw;bottom:-6cqw;--w:14cqw}
+
+/* 5: daylight */
+.v5{background:radial-gradient(80% 70% at 50% 110%,#BFE9F6 0%,#E4F5FA 45%,#F6FCFE 100%);color:#0B2330;border-color:#CFE6EE}
+.v5 .menu{border-color:rgba(11,35,48,.2);background:rgba(11,35,48,.04)}
+.v5 .tag{background:#0B2330;color:#fff}
+.v5 .name{--fs:20cqw;--y:20cqw}
+.v5 .L{background:linear-gradient(180deg,#5FDBFA 0%,#19B4E4 40%,#0A7FB2 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .03em 0 #075D85) drop-shadow(0 .07em .06em rgba(10,90,130,.28))}
+.v5 .acts .go{background:#0B2330;color:#fff}
+.v5 .acts .plain{box-shadow:inset 0 0 0 .12cqw rgba(11,35,48,.45)}
+.v5 .fm{left:8cqw;top:42.5cqw;width:27cqw;height:15.2cqw;transform:rotate(-4deg);box-shadow:0 0 0 .55cqw #fff,0 2cqw 5cqw rgba(10,70,100,.3)}
+.v5 .pl{width:4.6cqw;height:4.6cqw;margin:-2.3cqw}
+.v5 .pl::after{border-left-width:1.3cqw;border-top-width:.95cqw;border-bottom-width:.95cqw}
+.v5 .g img{filter:drop-shadow(0 1.2cqw 1.6cqw rgba(10,70,100,.28))}
+.v5 .a{right:-3cqw;top:9cqw;--w:15cqw}
+.v5 .b{right:6cqw;bottom:-7cqw;--w:24cqw}
+
+/* 6: her ring */
+.v6 .acts span{padding:.8cqw 1.6cqw;font-size:1.15cqw}
+.v6 .fm{left:25cqw;top:32cqw;width:50cqw;height:50cqw;border-radius:50%;background-position:50% 24%;background-size:auto 112%;box-shadow:0 0 0 .3cqw rgba(0,212,255,.7),0 0 0 1.5cqw #07090C,0 0 0 1.62cqw rgba(0,212,255,.3),0 0 12cqw rgba(0,212,255,.3)}
+.v6 .dash{position:absolute;left:21.5cqw;top:28.5cqw;width:57cqw;height:57cqw;border-radius:50%;border:.14cqw dashed rgba(0,212,255,.4);animation:turn 80s linear infinite}
+@keyframes turn{to{rotate:360deg}}
+.v6 .fm .pl{top:27%}
+.v6 .a{left:25cqw;top:28.6cqw;--w:11.5cqw}
+.v6 .b{left:63.5cqw;top:28.6cqw;--w:11.5cqw}
+.v6 .c{left:-3cqw;top:40cqw;--w:14cqw}
+
+/* ---------------------------------------------------------------- the pick */
+.pick{border-top:1px solid var(--rule);padding:clamp(44px,8vh,84px) 0 96px}
+.pick h2{font:800 clamp(28px,3.4vw,42px)/1.05 "Archivo",var(--sans);font-stretch:110%;letter-spacing:-.02em;margin:0 0 22px;max-width:26ch;text-wrap:balance}
+.pick .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pick .three div{padding:20px;border:1px solid var(--rule2);border-radius:18px;background:var(--card)}
+.pick .three b{display:block;color:var(--cyan);font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.pick .three p{margin:0;color:var(--soft);font-size:15.5px}
+.pick .three p strong{color:var(--ink);font-weight:600}
+.pick ul{color:var(--soft);padding-left:20px;margin:26px 0 0;max-width:80ch;font-size:15.5px}
+.pick li{margin-bottom:8px}
+.pick li b{color:var(--ink);font-weight:600}
+
+@media (max-width:900px){.notes{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){.pL,.pR,.pB,.L img,.sit img,.v6 .dash{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="head">
+  <small><i></i>A brainstorm for Curl's site · third round · 8 Dec 2026</small>
+  <h1>Six layouts, placed the <em>classic</em> way.</h1>
+  <p><b>Fixed in all six:</b> her name, how it comes in, and the four on its letters. What changes from one to the next is only <b>where the ones who pop up sit, and where her film sits</b>.</p>
+  <p>Each picture below is the top of her site as one browser window. The pop-ups come and go in them as they would on the page.</p>
+  <div class="took">
+    <div><b>Borrowed from Tolan's site: the placing</b>One giant name in the middle. One line under it. Two pill buttons. A round menu in one corner, the App Store in the other. Characters at the edges and corners, never on the words. Soft round cards. A lot of empty room.</div>
+    <div><b>Kept Curl's own: the look</b>Her dark page and her blue (and one try in daylight, number 5). Her words, from the App Store text. Her own character. Nothing of their colours, lettering, words or pictures is used.</div>
+  </div>
+  <ul class="jump">
+    <li><a class="pick" href="#i1"><span>1 · my pick</span>Centre stage</a></li>
+    <li><a href="#i2"><span>2</span>Side by side</a></li>
+    <li><a href="#i3"><span>3</span>The film behind her name</a></li>
+    <li><a href="#i4"><span>4</span>Cards</a></li>
+    <li><a class="pick" href="#i5"><span>5 · closest to Tolan's feel</span>Daylight</a></li>
+    <li><a href="#i6"><span>6 · most her own</span>Her ring</a></li>
+  </ul>
+</header>
+
+<!-- ============================================================ 1 -->
+<section class="idea" id="i1">
+  <header><span class="no">1</span><h2>Centre stage.</h2><p>Everything on one middle line, top to bottom: her name, her line, the buttons, and her film as a round-cornered card rising from the foot of the window.</p><u>My pick</u></header>
+  <div class="mock v1">
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:31.5cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="acts" style="--y:37cqw"><span class="go">See what she keeps</span><span class="plain">How to talk to her</span></div>
+    <div class="fm"><i class="pl"></i></div>
+    <div class="g a pL"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g b flip pB" style="--d:2.5s"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>One leans in at the left edge, level with her name. One comes up in the bottom right corner, beside the film card, as if she were showing it to you.</dd></div>
+    <div><dt>Her film</dt><dd>A card with round corners, half in view at the foot of the window: it tells you there is more, and one scroll brings it whole. It plays when it is whole.</dd></div>
+    <div><dt>Why it is good</dt><dd>The calmest and most classic of the six. The eye goes straight down the middle: name, line, button, film. It is today's page with the film given a frame and a place.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>You said before: no rectangle for the film. This is a soft card, not a hard box, but it is a frame again.</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="idea" id="i2">
+  <header><span class="no">2</span><h2>Side by side.</h2><p>Her name and words on the left, her film on the right inside a phone, standing a little tilted. The classic way to show an app.</p></header>
+  <div class="mock v2">
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:31.5cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="acts" style="--y:41cqw"><span class="go">See what she keeps</span><span class="plain">How to talk to her</span></div>
+    <div class="g b pL" style="--d:1.5s"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="fm"><i class="pl"></i></div>
+    <div class="g a sit"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g c flip pB" style="--d:4s"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>They live on the phone: one sits on its top corner, one peeks out from behind its side, one comes up from the foot of the window between the words and the phone.</dd></div>
+    <div><dt>Her film</dt><dd>Inside the phone, from the first second, with no scrolling. A visitor sees at once that Curl is an app, and what it looks like.</dd></div>
+    <div><dt>Why it is good</dt><dd>The clearest for someone who has never heard of her: what it is, what it does, where to get it, all in one window.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>Her name gets smaller (about three quarters of today's), and J's film is wide, so in a phone its sides are cut: J would have to make an upright cut of it.</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="idea" id="i3">
+  <header><span class="no">3</span><h2>The film behind her name.</h2><p>Her film fills the whole window, dimmed, and her name stands on it. One round button in the middle brings the film forward.</p></header>
+  <div class="mock v3">
+    <div class="bg"></div>
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:35cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="acts" style="--y:41cqw"><span class="go">See what she keeps</span><span class="plain">How to talk to her</span></div>
+    <i class="pl"></i>
+    <div class="g a pB"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g b pB" style="--d:.6s"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g c flip pB" style="--d:3s"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>All from the bottom edge, like heads in front of a screen: two together on the left, one on the right.</dd></div>
+    <div><dt>Her film</dt><dd>It is the page's backdrop, quiet and dark behind the words. Press the round button and the words step back and the film is bright and whole.</dd></div>
+    <div><dt>Why it is good</dt><dd>The richest first picture, and no frame at all round the film. Nothing has to be scrolled to.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>A moving picture behind a moving name is a lot at once, and her name is less clear than on plain dark. The film would be fetched on every visit (28 MB today).</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="idea" id="i4">
+  <header><span class="no">4</span><h2>Cards.</h2><p>Her name a little smaller at the top, and under it a board of round cards: her film as the big one in the middle, four of the app's screens round it.</p></header>
+  <div class="mock v4">
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:19.6cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="grid">
+      <div class="cd"><img src="img/app/house.webp" alt="" loading="lazy"><b>Talk however you like.</b></div>
+      <div class="fm"><i class="pl"></i></div>
+      <div class="cd"><img src="img/app/map.webp" alt="" loading="lazy"><b>Her map of you.</b></div>
+      <div class="cd"><img src="img/app/memory.webp" alt="" loading="lazy"><b>Her memory is yours.</b></div>
+      <div class="cd"><img src="img/app/diary.webp" alt="" loading="lazy"><b>She has a life of her own.</b></div>
+    </div>
+    <div class="g a pB" style="--d:1s"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g b pL" style="--d:3.5s"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g c flip pB" style="--d:5s"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>They play among the cards: one peeks over the top of a card, one leans in at the left edge, one comes up at the foot of the film.</dd></div>
+    <div><dt>Her film</dt><dd>The biggest card, in the middle. Press it and it grows over the board. Each small card goes to its own part of the page.</dd></div>
+    <div><dt>Why it is good</dt><dd>The most to see in one window, and tidy: her film and her four main features, with their own headings, before any scrolling.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>Her name is the smallest here (about 60 % of today's), so its arrival is a smaller show. The two buttons give way to the cards.</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="idea" id="i5">
+  <header><span class="no">5</span><h2>Daylight.</h2><p>The same calm middle line as number 1, on a light page: pale sky blue to white, her name in deeper blue, dark buttons, soft shadows. Her film is a small tilted card, like a photo on a table.</p><u>Closest to Tolan's feel</u></header>
+  <div class="mock v5">
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:32.5cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="acts" style="--y:38.5cqw"><span class="go">See what she keeps</span><span class="plain">How to talk to her</span></div>
+    <div class="fm"><i class="pl"></i></div>
+    <div class="g a flip pR" style="--d:3s"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g b flip pB"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>One big, from her feet up, in the bottom right corner. One small, leaning in at the top right edge. Both throw a soft shadow, so they seem to stand on the page.</dd></div>
+    <div><dt>Her film</dt><dd>A small card with a white edge, tilted, bottom left. Press it and it straightens and grows to the middle of the window.</dd></div>
+    <div><dt>Why it is good</dt><dd>What makes that kind of site feel friendly is mostly light and room. This gives Curl that feeling in her own blue, and the white Curl with her black glass face shows up very well on it.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>Curl's look is Dee's: dark, like the app and the ANITA site. A light page is a new look, so it is Dee's to decide. Her glow, and J's dark film, are made for a dark page.</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="idea" id="i6">
+  <header><span class="no">6</span><h2>Her ring.</h2><p>Her film sits in a big round window that rises from the foot of the page like a sun, with the ones who pop up sitting on its rim.</p><u>Most her own</u></header>
+  <div class="mock v6">
+    <i class="menu"></i><span class="tag">Free on the App Store</span>
+    <div class="name"><span class="L">C<img src="img/curl-hello-600.webp" alt=""></span><span class="L">u<img src="img/curl-hello-600.webp" alt=""></span><span class="L">r<img src="img/curl-hello-600.webp" alt=""></span><span class="L">l<img src="img/curl-hello-600.webp" alt=""></span></div>
+    <p class="line" style="--y:19.6cqw">Meet Curl, a tiny companion with a big memory.</p>
+    <div class="acts" style="--y:24.4cqw"><span class="go">See what she keeps</span><span class="plain">How to talk to her</span></div>
+    <i class="dash"></i>
+    <div class="fm"><i class="pl"></i></div>
+    <div class="g a sit"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g b flip sit"><img src="img/curl-hello-600.webp" alt=""></div>
+    <div class="g c pL" style="--d:2s"><img src="img/curl-hello-600.webp" alt=""></div>
+  </div>
+  <dl class="notes">
+    <div><dt>The pop-ups</dt><dd>Two sit on the ring's rim, one each side, and look in at the film. The third leans in at the left edge now and then.</dd></div>
+    <div><dt>Her film</dt><dd>Inside the ring. Scroll, and the ring opens until the film fills the window; scroll on and it closes behind you.</dd></div>
+    <div><dt>Why it is good</dt><dd>The ring is hers: in the app "your day sits in a ring around her", and J's film is set on it. The placing is as calm as number 1, but no other site has this shape.</dd></div>
+    <div class="ask"><dt>Mind</dt><dd>A round window cuts the film's corners, where J's words sometimes stand ("CALL HIM." is top left). So the ring has to open before the film has words on it.</dd></div>
+  </dl>
+</section>
+
+<!-- ============================================================ the pick -->
+<section class="pick">
+  <h2>If I had to choose: 1, with the ring of 6. And 5 is the question for Dee.</h2>
+  <div class="three">
+    <div><b>The safe, classic one · 1</b><p><strong>Centre stage.</strong> Closest to what is built, so the least new work, and the cleanest. The film gets a soft frame and a fixed place.</p></div>
+    <div><b>To make it hers · 6</b><p><strong>Her ring.</strong> The same calm middle line as 1, with the film card made round. If 1 feels too plain, this is 1 with her own shape.</p></div>
+    <div><b>The big question · 5</b><p><strong>Daylight.</strong> If what you like about Tolan's site is how light and friendly it feels, this is the honest way to get it. It changes Curl's look, so only Dee can say yes.</p></div>
+  </div>
+  <ul>
+    <li><b>2 (side by side)</b> is the clearest for a new visitor, but needs an upright cut of the film from J and makes her name smaller.</li>
+    <li><b>3 (the film behind her name)</b> looks the richest, and is the heaviest and the busiest.</li>
+    <li><b>4 (cards)</b> shows the most, and gives her name the least room.</li>
+    <li><b>These are pictures of placing</b>, not the built page: one waving picture stands in for every Curl and one picture for the film. On the real page they are the 3D ones in their own clothes, and the film plays.</li>
+    <li><b>Before building:</b> a bigger change gets a short plan and Dee's yes first.</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>
