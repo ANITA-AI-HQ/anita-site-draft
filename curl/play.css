@@ -1,0 +1,253 @@
+/* Curl's site as a playground (a proposal: play.html, curl-play.js; Divya, 7 Dec 2026). The page is the whole width
+   (no side panel: two buttons at the top, and the menu over the page); the top is the whole window, with her name in giant
+   letters in the middle as her stage. Loaded after look.css; nothing here is loaded from anywhere else (the font is
+   Archivo, SIL Open Font Licence, the same file as the ANITA site's logo page). */
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:block}
+
+/* ------------------------------------------------ the page: the whole width, its parts in a column in the middle */
+.play{--colmax:1120px}
+.play main{margin-left:0;padding-inline:var(--gut)}
+.play .col{margin-inline:auto}
+.play .night{margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut)}
+
+/* the top of the window: two buttons that stay there, each with a ground of its own, so the page can pass under
+   them: the menu on the left, the App Store on the right */
+.bar{position:fixed;inset:0 0 auto 0;z-index:12;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:16px var(--gut);pointer-events:none}
+.bar > *{pointer-events:auto}
+/* once the page has moved, it fades out under them (the page's own dark, thinning to nothing), so no words run into
+   the buttons; at the very top there is nothing there, and her name's window stays clear */
+.bar::before{content:"";position:absolute;inset:0 0 -22px 0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:linear-gradient(var(--bg) 30%,rgba(10,10,12,.72) 62%,transparent)}
+html.moved .bar::before{opacity:1}
+.bar .tag{margin:0;padding:12px 15px;font-size:.68rem;text-decoration:none;box-shadow:0 0 0 1px #0B4A5A}
+.bar .tag:hover{color:#04161B;background:var(--cyan)}
+.menu-btn{width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+  color:var(--ink);background:#16161B;box-shadow:0 0 0 1px var(--rule2)}
+.menu-btn:hover{box-shadow:0 0 0 1px #5A5A68}
+.menu-btn svg{width:22px;height:22px;display:block}
+.menu-btn .i-shut,.menu-btn[aria-expanded="true"] .i-open{display:none}
+.menu-btn[aria-expanded="true"] .i-shut{display:inline}
+.menu-btn[aria-expanded="true"]{color:#04161B;background:var(--ink)}
+.menu-btn:focus-visible,.bar .tag:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+/* the menu: her mark and the same links as before, over the whole page */
+.play .side{position:fixed;inset:0;width:auto;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:88px var(--gut) 40px;background:var(--bg);overflow-y:auto}
+.play .side.open{display:flex}
+.play .side .mark{margin-bottom:clamp(18px,4.5vh,44px)}
+.play .side nav{margin:0;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px)}
+.play .side nav a,.play .side nav a:not(.keep){display:block;width:auto;font:400 clamp(1.25rem,2.6vh,1.8rem)/1.2 var(--serif);letter-spacing:-.015em;color:var(--soft)}
+.play .side nav a:hover,.play .side nav a.here{color:var(--ink)}
+.play .side nav .gap{display:block;height:10px}
+.play .side .foot{display:flex;margin-top:28px}
+html.menu-open{overflow:hidden}
+
+/* ------------------------------------------------ the top: the whole window, her name in the middle */
+.play .top{position:relative;min-height:100svh;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:clamp(18px,3.4vh,44px) 0 clamp(18px,3.4vh,44px);text-align:center;overflow-x:clip}
+/* the stage: room above the letters for them to stand on, then her name. With her and her friends alive it fills the
+   window (Divya, 7 Dec: "I want Curl to cover the whole screen"): as wide and as tall as the window lets it be, the
+   letters at their widest. Without them (no motion, no 3D) it is smaller, and her picture stands beside it. */
+.stage{position:relative;--fs:clamp(104px,min(23vw,42vh),420px);padding-top:calc(var(--fs) * .42);display:inline-flex;align-items:flex-end;justify-content:center}
+html[data-curl="loading"] .stage,html[data-curl="live"] .stage{--fs:clamp(104px,min(31vw,50vh),640px)}
+.word{position:relative;z-index:3;display:inline-flex;align-items:baseline;flex:none;
+  font:850 var(--fs)/.8 "Archivo",var(--sans);font-stretch:125%;letter-spacing:-.03em;
+  user-select:none;-webkit-user-select:none;pointer-events:none}
+/* each letter: her own cyan, light at the top to deep at the foot, with a little thickness under it so the letters
+   read as things to stand on. The letter's own text is the dark thickness (stepped down); a copy over it carries the
+   cyan face. */
+.word .ch{position:relative;display:inline-block;transform-origin:50% 100%;transform:scaleX(var(--kx,1));color:#04354B;
+  text-shadow:0 .012em 0 #04354B,0 .024em 0 #04354B,0 .036em 0 #032C3F,0 .048em 0 #032536,0 .07em .05em rgba(0,0,0,.55)}
+.word .ch::after{content:attr(data-ch);position:absolute;left:0;top:0;color:transparent;text-shadow:none;
+  background:linear-gradient(180deg,#E2FCFF 0%,#6DE9FF 24%,#0FC2EE 56%,#0A86B8 88%,#0B6E99 100%);-webkit-background-clip:text;background-clip:text}
+/* the pool of light on the floor under her name */
+.word::after{content:"";position:absolute;z-index:-2;left:-18%;right:-18%;bottom:-.26em;height:.46em;
+  background:radial-gradient(closest-side,rgba(0,212,255,.17),rgba(0,212,255,.05) 60%,transparent);pointer-events:none}
+.word .probe{display:inline-block;width:0;height:0;vertical-align:baseline}
+/* while she and her friends get ready, the light breathes (a first visit takes some seconds: up to 15 on a slow
+   laptop; about 3 after that): something is coming. It stops when the show begins (curl-play.js sets data-show). */
+@keyframes pool-wait{50%{opacity:.35}}
+html[data-curl="loading"] .word::after,html[data-curl="live"]:not([data-show]) .word::after{animation:pool-wait 2.4s ease-in-out infinite}
+/* Her name is as wide as the window (Divya, 7 Dec: "fit the letters to the screen, increase its length"): the font is
+   at its widest, so each letter is drawn wider still, by --kx (curl-play.js sets it, and room at each letter's sides).
+   Her name's letters are brought in, each by one of them (the car, a roll, a push, the balloon). Until they are, only
+   their outlines stand where they will land (.ghost: curl-play.js puts one behind each letter). */
+.word .ghost{position:absolute;z-index:-1;display:block;white-space:nowrap;transform-origin:50% 100%;transform:scaleX(var(--kx,1));
+  color:transparent;-webkit-text-stroke:1.5px rgba(0,212,255,.24);opacity:0;transition:opacity .7s;pointer-events:none}
+/* (Divya, 8 Dec: no outlines: they stay unseen, and her name is not there until it is brought) */
+html[data-curl="loading"] .word .ch,html[data-curl="live"]:not([data-show]) .word .ch{opacity:0}
+/* the plain arrival (they could not be brought: curl-play.js): her name drops in by itself, one letter after another,
+   with a little bounce */
+@keyframes ch-in{0%{transform:translateY(-.7em) scale(.96,1.08) scaleX(var(--kx,1));opacity:0}45%{opacity:1}62%{transform:translateY(.02em) scale(1.06,.9) scaleX(var(--kx,1))}
+  80%{transform:translateY(-.03em) scale(.98,1.03) scaleX(var(--kx,1))}100%{transform:scaleX(var(--kx,1));opacity:1}}
+html[data-show="plain"] .word .ch{animation:ch-in .8s cubic-bezier(.3,.7,.4,1) both}
+html[data-show="plain"] .word .ch:nth-child(2){animation-delay:.08s}html[data-show="plain"] .word .ch:nth-child(3){animation-delay:.16s}html[data-show="plain"] .word .ch:nth-child(4){animation-delay:.24s}
+/* her picture, for visitors without motion or 3D: standing on the floor beside her name, waving */
+.play .stage .hero{position:absolute;inset:auto auto calc(var(--fs) * -.08) 100%;width:calc(var(--fs) * .7);height:auto;aspect-ratio:600/750;
+  margin:0 0 0 calc(var(--fs) * .02);background:none;box-shadow:none;overflow:visible}
+.play .stage .hero img{position:static;width:100%;height:100%;object-fit:contain}
+/* (with her alive the picture is not there at all: on phones it stands beside her name and would push it off the middle) */
+html[data-curl="loading"] .play .stage .hero,html[data-curl="live"] .play .stage .hero{display:none}
+/* one line under her name, and two buttons */
+.play .top h1{max-width:46ch;margin:clamp(10px,2.2vh,26px) auto 0;font-size:clamp(1.3rem,2.3vw,1.9rem);line-height:1.18}
+.play .top .acts{justify-content:center;margin-top:clamp(14px,2.6vh,30px)}
+/* the round button beside the two under her name: to her film, further down (no words on it) */
+.film-go{width:44px;height:44px;margin:0;padding:0;flex:none;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+  color:var(--ink);background:#16161B;box-shadow:0 0 0 1px var(--rule2);transition:color .15s,box-shadow .15s,background .15s}
+.film-go:hover{color:#04161B;background:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.film-go:focus-visible,.film-play:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.film-go svg{width:16px;height:16px;margin-left:2px;display:block}
+/* "play it again": a small round button in the corner of the top, once her name has arrived (no words on it) */
+.again{position:absolute;left:var(--gut);bottom:clamp(14px,3vh,28px);z-index:6;width:40px;height:40px;margin:0;padding:0;display:grid;place-items:center;
+  border:0;border-radius:50%;cursor:pointer;color:var(--soft);background:#16161B;box-shadow:0 0 0 1px var(--rule2);transition:color .15s,box-shadow .15s,transform .3s}
+.again[hidden]{display:none}
+.again:hover{color:var(--ink);box-shadow:0 0 0 1px #5A5A68;transform:rotate(-40deg)}
+.again:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.again svg{width:19px;height:19px;display:block}
+/* the other sentences of the top (the same words), in the part that follows */
+.play .about{padding-top:clamp(40px,7vh,84px);text-align:center}
+.play .about .also{margin:0;font-family:var(--serif);font-size:clamp(1.5rem,2.5vw,2.05rem);line-height:1.2;letter-spacing:-.015em;color:var(--ink)}
+.play .about .say{margin:20px auto 0;font-size:1.04rem;max-width:62ch}
+.play .about .more{margin:10px auto 0;color:var(--soft);font-size:1.04rem;max-width:62ch}
+.play .about .band{text-align:left}
+
+/* ------------------------------------------------ her film */
+/* J's landing film (media/curl-film-cut2.mp4: Curl on the app's own ring page, every feature, 95 seconds), as a part of
+   the page, not a screen in it (Divya, 7 Dec: "no rectangle ... make it a part of the site ... played without
+   clicking"): right under her name the page opens into it. It fills the window from side to side, sharp to both
+   edges. (It was fitted by its height at first, with a blurred copy of itself at its sides: "in the corners, right and
+   left, it is blurred".) A window is wider than the film, so some of its height does not fit: all of that comes off
+   its foot, which is floor, and none off its top, where J's words stand ("CALL HIM.", "HIS HOUSE.", "A DIARY." begin
+   4 to 5 % from its top edge: cut in the middle, as at first, they lost their tops). Never more than 16 % is cut: on
+   a very wide window the film is taller than the window instead. For two seconds the cut takes the bars of sound
+   under Curl in "TALK."; a note for J is in design/curl-playground.md. Its foot fades into the page; its top is
+   whole. It plays by itself while it is in view; a thin line at its foot shows how far it is. */
+.play .film{position:relative;margin-inline:calc(-1 * var(--gut));padding:0;height:max(min(100svh,56.25vw),47.25vw);overflow:clip;cursor:pointer;background:#000}
+.film video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0;background:#000;
+  -webkit-mask-image:linear-gradient(to bottom,#000 91%,transparent);mask-image:linear-gradient(to bottom,#000 91%,transparent)}
+.film-line{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--cyan);transform-origin:0 50%;transform:scaleX(0);opacity:.75;pointer-events:none}
+/* its sound: off while it plays by itself (browsers allow nothing else); this button turns it on. It is there only if
+   the film has sound (J's cut 2 has none yet: his script says so) */
+.film-sound{position:absolute;right:var(--gut);bottom:clamp(14px,3vh,28px);width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;
+  cursor:pointer;color:var(--ink);background:rgba(22,22,27,.82);box-shadow:0 0 0 1px var(--rule2)}
+.film-sound[hidden]{display:none}
+.film-sound:hover{box-shadow:0 0 0 1px #5A5A68}
+.film-sound:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.film-sound svg{width:20px;height:20px;display:block}
+.film-sound .on,.film-sound[aria-pressed="true"] .off{display:none}
+.film-sound[aria-pressed="true"] .on{display:inline}
+/* a play button: only when you have stopped it yourself, or for visitors who turn motion off (it never starts for them) */
+.film-play{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);width:84px;height:84px;padding:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+  color:#04161B;background:var(--cyan);box-shadow:0 0 0 10px rgba(0,212,255,.16),0 10px 40px rgba(0,212,255,.35);transition:transform .2s,box-shadow .2s}
+.film-play[hidden]{display:none}
+.film-play:hover{transform:translate(-50%,-50%) scale(1.07);box-shadow:0 0 0 14px rgba(0,212,255,.2),0 10px 46px rgba(0,212,255,.5)}
+.film-play svg{width:30px;height:30px;margin-left:5px;display:block}
+html.film-on .bar::before{opacity:0}                                       /* (nothing fades out under the top's buttons over it) */
+/* while her film plays, the tag at the top right steps back: it stood on J's words ("CALL HIM." ends under it). It is
+   back when the film stops, under the mouse, and for the keyboard */
+.bar .tag{transition:opacity .3s}
+html.film-on .bar .tag{opacity:0}
+html.film-on .bar .tag:hover,html.film-on .bar .tag:focus-visible{opacity:1}
+
+/* ------------------------------------------------ Curl and her friends (curl-play.js) */
+/* the layer that holds her (look.css): in front of her name, or behind it */
+.play .curl-layer{z-index:4}
+.play .curl-layer.behind{z-index:2}
+/* her friends on her name: one canvas in front of the letters, a small one behind them (for the one in the u); they
+   sit in the page, so they scroll with her name */
+.stage .cast{position:absolute;z-index:4;display:block;-webkit-tap-highlight-color:transparent}
+.stage .cast.behind{z-index:2}
+/* her canvas sits in the page too (look.css has it fixed to the window and moved every frame, a frame behind the
+   words when you scroll): it scrolls with the page */
+.play .curl-live{position:absolute}
+/* her friends who pop up: down the page from behind the app's pictures (the pictures sit over their layer), and at
+   the top from the edge of the window (their layer comes to the front then: curl-play.js) */
+.play main section:not(.top) figure img,.play #replies{position:relative;z-index:3}
+.pop-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.pop-live{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .12s;
+  -webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}   /* her glow fades out before the canvas ends */
+
+/* her name and all under it sit a little lower in the window than its middle (Divya, 8 Dec: her balloon bigger, on
+   a longer string: there is room for it now between her head on the l and the buttons at the top) */
+.play .top{padding-top:clamp(40px,13.5vh,150px);padding-bottom:clamp(8px,1.5vh,20px)}
+/* the top reaches the window's sides: it cuts what leaves it (overflow-x), and with the page's margin at its sides a
+   letter coming in was cut a margin's width before the window's edge: an empty bar there (Divya, 8 Dec: "a small
+   black bar on the right side when each letter comes") */
+.play .top{margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut)}
+.play .top .again{left:calc(var(--gut) * 2)}                               /* (where it was: the page's margin, and its own) */
+
+/* ------------------------------------------------ day and night */
+/* Divya, 8 Dec: "both a day theme and a night theme, with a small icon to turn it on and off in the right corner; and
+   the colour of the letters of Curl to change with the theme". Night is her own look (the app's, and the ANITA
+   site's) and stays the page's own; day is a light page in her own blue. A round button at the top right, beside the
+   App Store, turns it (a sun at night, a moon by day; no words on it); the choice lasts while the tab is open (the
+   small script in play.html: nothing is kept on the visitor's computer after that, and no cookie). A PROPOSAL inside
+   the proposal: Curl's look is Dee's, and a light page is a new look. */
+/* (and the one for sound beside it: curl-play.js, "sound"; crossed out until it is heard) */
+.theme-btn,.sound-btn{margin:0 0 0 auto}
+.sound-btn[hidden]{display:none}
+.sound-btn:not([hidden]) + .theme-btn{margin-left:0}
+.sound-btn .on,.sound-btn[aria-pressed="true"] .off{display:none}
+.sound-btn[aria-pressed="true"] .on{display:inline}
+.theme-btn,.sound-btn{width:44px;height:44px;padding:0;flex:none;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;
+  color:var(--ink);background:#16161B;box-shadow:0 0 0 1px var(--rule2);transition:color .15s,box-shadow .15s,transform .3s}
+.theme-btn:hover{box-shadow:0 0 0 1px #5A5A68;transform:rotate(20deg)}
+.theme-btn:focus-visible,.sound-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.theme-btn svg,.sound-btn svg{width:20px;height:20px;display:block}
+.sound-btn:hover{box-shadow:0 0 0 1px #5A5A68}
+.theme-btn .i-moon,html[data-theme="day"] .theme-btn .i-sun{display:none}
+html[data-theme="day"] .theme-btn .i-moon{display:inline}
+html.film-on .theme-btn,html.film-on .sound-btn{opacity:0;transition:opacity .3s}
+html.film-on .theme-btn:hover,html.film-on .theme-btn:focus-visible,html.film-on .sound-btn:hover,html.film-on .sound-btn:focus-visible{opacity:1}
+html,body,.bar .tag,.menu-btn,.theme-btn,.film-go,.again,.btn,.night{transition:background-color .35s,color .35s,box-shadow .35s}
+
+html[data-theme="day"]{--bg:#F2F9FC;--ink:#0B2330;--soft:#3F5663;--faint:#5A707C;--rule:#D3E4EC;--rule2:#B7D1DC;--panel:#FFFFFF;--card:#FFFFFF;
+  --cyan:#007FAB;--cyan-deep:#00678C;--cyan-wash:#D8EFF7;--band:#E5F2F8;--grain:none;color-scheme:light}
+/* her name by day: not her night's bright cyan (Divya, 8 Dec: "a neon colour on a white background will be so bad"),
+   and not black either ("a different colour for the text, not black: maybe very dark shades of blue, purple, like
+   that"): a deep indigo, between dark blue and purple, a shade lighter at its top, on a thickness of midnight. Dark
+   enough to read as strongly as black on the light page, and of one family with her deep blue light. */
+html[data-theme="day"] .word .ch{color:#0C0830;
+  text-shadow:0 .012em 0 #0C0830,0 .024em 0 #0C0830,0 .036em 0 #090626,0 .048em 0 #06041C,0 .075em .06em rgba(16,10,60,.3)}
+html[data-theme="day"] .word .ch::after{background:linear-gradient(180deg,#5247B4 0%,#3A308F 26%,#28206C 58%,#1C1652 88%,#161044 100%);-webkit-background-clip:text;background-clip:text}
+html[data-theme="day"] .word::after{background:radial-gradient(closest-side,rgba(28,22,82,.16),rgba(28,22,82,.05) 60%,transparent)}
+/* and she and her friends by day: white on a near-white page, they were hard to see (Divya: "in white mode Curl
+   isn't visible clearly"). The top of the page is a soft sky behind them, deepest at its top where their heads are and
+   fading into the page at its foot: their white stands off it. (A dark edge round each drawing was tried: it drew a
+   ring round each one's glow.) */
+html[data-theme="day"] .play .top{background:linear-gradient(180deg,#A9D2E6 0%,#C3E0EE 38%,#E3F1F7 78%,var(--bg) 100%)}
+/* and her light by day: not her night's cyan (Divya, 8 Dec: "in white mode, instead of the neon colour on Curl,
+   keep some other fluorescent colour, contrasting the letters' colour and Curl"; then, of a pink: "dark blue? look
+   for some better shades, not pink"): a deep electric blue, the blue of cobalt. Her drawings
+   are turned in colour as a whole (her light, her eyes, her marks, her balloon, the car's rings of light): white and
+   black stay as they are; what she and her friends wear turns with it (the blue cap is violet by day). Tried beside
+   it: royal blue (32deg), indigo (66deg), emerald (-32deg); and before them pink (128deg), orange (190deg), lime
+   (250deg), violet (95deg). */
+html[data-theme="day"] .curl-live,html[data-theme="day"] .stage .cast,html[data-theme="day"] .pop-live{filter:hue-rotate(48deg) saturate(2.2)}   /* the deep blue (Divya, 8 Dec, after a try in denim: "dark blue is good: change to that"); denim was hue-rotate(26deg) saturate(1.1) */
+html[data-theme="day"] .bar::before{background:linear-gradient(var(--bg) 30%,rgba(242,249,252,.72) 62%,transparent)}
+html[data-theme="day"] .menu-btn,html[data-theme="day"] .theme-btn,html[data-theme="day"] .sound-btn,html[data-theme="day"] .film-go,html[data-theme="day"] .again{background:#fff}
+html[data-theme="day"] .menu-btn:hover,html[data-theme="day"] .theme-btn:hover,html[data-theme="day"] .sound-btn:hover,html[data-theme="day"] .again:hover{box-shadow:0 0 0 1px #7FAFC2}
+html[data-theme="day"] .menu-btn[aria-expanded="true"]{color:#fff;background:var(--ink)}
+html[data-theme="day"] .bar .tag{box-shadow:0 0 0 1px #9CCDDF}
+html[data-theme="day"] .bar .tag:hover,html[data-theme="day"] .film-go:hover{color:#fff;background:var(--cyan)}
+html[data-theme="day"] .btn.go{color:#fff;background:linear-gradient(#4A3FA8,#28206C);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px #1C1652,0 8px 22px rgba(40,32,108,.25)}   /* her name's indigo by day (Divya, 8 Dec: "make this also the same colour you gave the letters") */
+html[data-theme="day"] .btn.plain{box-shadow:0 0 0 1px var(--rule2)}
+html[data-theme="day"] .btn.plain:hover{box-shadow:0 0 0 1px #7FAFC2}
+html[data-theme="day"] ::selection{background:#007fab33}
+html[data-theme="day"] .band ul{color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+
+@media (max-width:1080px){
+  .play main{padding-inline:22px}
+  .bar{padding:12px 16px}
+  .bar .tag{padding:11px 12px;font-size:.62rem}
+  .stage{--fs:min(27vw,24vh);padding-top:calc(var(--fs) * .6)}
+  html[data-curl="loading"] .stage,html[data-curl="live"] .stage{--fs:min(31vw,30vh)}
+  .again{left:16px}
+  .play .film{margin-inline:-22px}
+  .play .top{margin-inline:-22px;padding-inline:22px}
+  .play .top .again{left:38px}
+  .film-play{width:64px;height:64px}.film-play svg{width:24px;height:24px}
+  .play .stage .hero{position:static;width:calc(var(--fs) * .62);margin:0 0 calc(var(--fs) * -.06) 4px}
+  .play .night{margin-inline:-22px;padding-inline:22px}
+  .play .side{padding:80px 22px 32px}
+}
