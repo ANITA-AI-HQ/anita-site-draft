@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A memory test for Tamil and English, mixed. · ANITA Research</title><meta name="description" content="Almost every AI memory test is English only. We plan one built from conversations that mix Tamil and English, where asking the AI to forget something is part of the test.">
+<link rel="stylesheet" href="../../look.css"><style>
+body{background:#0A0A0C;color:#F2F0EA;margin:0}
+.top{max-width:1080px;margin:0 auto;padding:1.6rem 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1E1E25}
+.top a{color:#B9B7C4;text-decoration:none;font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}.top a:hover{color:#fff}
+.hero{max-width:1080px;margin:0 auto;padding:4rem 28px 2.4rem}
+.crumbs{font:500 .7rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#9A98A6}
+.crumbs b{color:#F2F0EA;font-weight:500}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.08;margin:1rem 0 .8rem;max-width:22ch}
+.sub{font-size:1.2rem;line-height:1.5;color:#CFCDD8;max-width:60ch;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:2.2rem;margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid #24242C}
+.meta div{min-width:9rem}.meta span{display:block;font:500 .62rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#8A8896;margin-bottom:.35rem}
+.meta p{margin:0;font-size:.98rem;color:#F2F0EA}
+.meta .status{margin:0;display:inline-block;padding:.2rem .6rem;border-radius:99px;font:600 .62rem/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#0A0A0C;background:#7FE3A0}
+.meta .status.plan{color:#F2F0EA;background:rgba(255,255,255,.14)}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2rem}
+.btns a,.btns button{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.15rem;border-radius:12px;font:600 .92rem/1 var(--sans,inherit);text-decoration:none;cursor:pointer;border:1px solid #34343F;background:#15151B;color:#F2F0EA}
+.btns a.main{background:#4FE3FF;color:#0A0A0C;border-color:#4FE3FF}
+.btns .off{opacity:.5;cursor:default}
+.btns svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px 6rem;display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:4rem}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.toc{display:none}}
+.tldr{margin:1rem 0 0;padding:1.4rem 1.6rem;border-radius:16px;background:linear-gradient(160deg,rgba(79,227,255,.10),rgba(255,255,255,.02));border:1px solid rgba(79,227,255,.25)}
+.tldr span{font:600 .64rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#4FE3FF}
+.tldr p{margin:.6rem 0 0;font-size:1.1rem;color:#F2F0EA}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:2.2rem 0 0}
+@media (max-width:640px){.stats{grid-template-columns:1fr}}
+.stats div{padding:1.2rem 1.3rem;border-radius:14px;background:#121217;border:1px solid #24242C}
+.stats b{display:block;font-family:var(--serif);font-weight:400;font-size:2.3rem;line-height:1;color:#fff}
+.stats p{margin:.6rem 0 0;font-size:.9rem;line-height:1.45;color:#B9B7C4}
+figure{margin:2.6rem 0 0;padding:1.4rem;border-radius:16px;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{margin-top:.9rem;font-size:.88rem;line-height:1.5;color:#4A4A55}
+figcaption b{color:#111}
+article h2{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:3.2rem 0 .7rem;scroll-margin-top:2rem}
+article p,article li{font-size:1.06rem;line-height:1.7;color:#CFCDD8}
+article ul{padding-left:1.2rem}
+.abs{font-size:1rem!important;color:#B9B7C4!important;padding-left:1.2rem;border-left:2px solid #34343F}
+pre{margin:.8rem 0 0;padding:1.1rem 1.2rem;border-radius:12px;background:#121217;border:1px solid #24242C;color:#CFCDD8;font:400 .8rem/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.toc{position:sticky;top:2rem;align-self:start;margin-top:1rem}
+.toc span{font:500 .62rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#8A8896}
+.toc a{display:block;padding:.4rem 0;color:#B9B7C4;text-decoration:none;font-size:.9rem;border-left:2px solid #24242C;padding-left:.8rem}.toc a:hover{color:#fff;border-color:#4FE3FF}
+.next{margin-top:4rem;padding:1.4rem 1.6rem;border-radius:16px;border:1.5px dashed rgba(255,255,255,.22);display:block;text-decoration:none;color:inherit}
+.next span{font:500 .62rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#8A8896}.next b{display:block;margin-top:.4rem;font-size:1.1rem;color:#fff}
+.next:hover{border-color:rgba(255,255,255,.55)}
+.foot{margin-top:2.4rem;font-size:.92rem;color:#9A98A6}.foot a{color:#4FE3FF}
+</style></head><body>
+<nav class="top"><a href="../flythrough-d.html#research">← ANITA Research</a><a href="../flythrough-d.html">aneeta.ai</a></nav>
+<header class="hero">
+<div class="crumbs"><b>Research paper</b> · Memory evaluation · Multilingual</div>
+<h1>A memory test for Tamil and English, mixed.</h1><p class="sub">A planned benchmark for AI memory in the way many people actually talk, with forgetting on request built in.</p>
+<div class="meta">
+<div><span>Authors</span><p>ANITA Research, Chennai</p></div>
+<div><span>Published</span><p>Planned</p></div>
+<div><span>Status</span><p><span class="status plan">Planned next</span></p></div>
+<div><span>Area</span><p>Memory evaluation · Multilingual</p></div>
+</div>
+<div class="btns"><span class="off" style="display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.15rem;border-radius:12px;border:1px solid #34343F;background:#15151B;font-weight:600;font-size:.92rem;opacity:.55"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg> Paper: when ready</span></div>
+</header>
+<div class="wrap"><article>
+<div class="tldr"><span>In short</span><p>Almost every AI memory test is English only. We plan one built from conversations that mix Tamil and English, where asking the AI to forget something is part of the test.</p></div>
+
+
+<h2 id="why">Why this matters</h2><p>Many people in Chennai, and across India, talk in two languages at once: a Tamil sentence with English words in it, or the other way round. A memory tested only in English may fail exactly the people we build for. And a memory you cannot ask to forget is not one you can trust.</p><h2 id="plan">What we plan</h2><ul><li>Conversations written the way people really talk here, mixing Tamil and English.</li><li>Questions that check whether a memory keeps names, dates and plans right across both languages.</li><li>Forgetting as part of the test: when someone asks the AI to forget something, the test checks that it is really gone.</li></ul><h2 id="status">Where it stands</h2><p>Planned. We start once our current paper is with a conference. Want to help write the conversations? Write to us.</p>
+<a class="next" href="markers-disagree.html"><span>Also from ANITA Research</span><b>When memory judges disagree, who is right? →</b></a>
+<p class="foot">Questions, or want to work on this with us? Write to <a href="mailto:hello@aneeta.ai">hello@aneeta.ai</a>. A person reads every email.</p>
+</article><aside class="toc"><span>On this page</span><a href="#why">Why this matters</a><a href="#plan">What we plan</a><a href="#status">Where it stands</a></aside></div>
+<script>document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard&&navigator.clipboard.writeText(t);b.lastChild.textContent=' Copied';setTimeout(()=>b.lastChild.textContent=' Cite',1500)}));</script>
+</body></html>
