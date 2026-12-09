@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* phones and tablets: show the same desktop page, 3D included, shrunk to the screen (Dee, 4 Dec: "no changes in design").
+   Touch screens only (7 Dec): a 1920x1080 laptop or monitor is 1080 tall, so the size alone sent it the phone look. */
+(function(){var w=Math.min(screen.width,screen.height);if(w<1081&&matchMedia('(pointer: coarse)').matches){window.__wide=1120;document.documentElement.classList.add('phone');document.querySelector('meta[name=viewport]').setAttribute('content','width=1120, viewport-fit=cover');}})();</script>
+<title>ANITA, the 3D flythrough (a sketch)</title>
+<meta name="description" content="Thoughtful AI, made in Chennai: Curl, a companion who remembers you; Nenai: your life, remembered; Agentic OS for the office; engineering AI; robots that run the factory floor; and research in plain words.">
+<meta name="robots" content="noindex"><!-- a private draft: remove before going live -->
+<meta name="theme-color" content="#0A0A0C">
+<link rel="stylesheet" href="../look.css">
+<link rel="stylesheet" href="flythrough.css?v=92">
+</head>
+<body>
+<!-- The ANITA home page in the look of Nenai's own home page (Dee, 25 Nov 2026: "I like this website"). Styles: look.css;
+     the line drawing: img/anita-scene.svg, made by tools/anita-scene.py. Earlier versions: options/. -->
+<button class="ph-menu" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+<aside class="side">
+  <a class="mark" href="#top" aria-label="ANITA, home"><img class="wm" src="../img/wordmark.svg" alt="" width="1034" height="221"></a>
+  <nav aria-label="Main">
+    <a class="here" href="#top">Home</a>
+    <a href="#curl">Curl</a>
+    <a href="#nenai">Nenai</a>
+    <a href="#agents">Agentic OS</a>
+    <a href="#engineering">Engineering</a>
+    <a href="#physical-ai">Physical AI</a>
+    <a href="#research">Research</a>
+    <a href="#about">About</a>
+    <span class="gap"></span>
+    <a class="keep" href="#talk">Talk to us</a>
+  </nav>
+  <p class="foot"><i></i>Chennai</p>
+</aside>
+
+<main id="top">
+  <section class="top col">
+    <h1>Intelligence,<br>made with care.</h1>
+    <p class="say">Thoughtful AI for your phone, your office and the factory floor.</p>
+    <div class="acts">
+      <a class="btn go" href="#what">See what we build</a>
+      <a class="btn plain" href="#talk">Talk to us</a>
+    </div>
+    <figure class="stage">
+      <img src="anita-scene-d.svg?v=89" width="1572" height="306" alt="One white line runs from a phone with Curl on its screen, past a roll of what people said, an office board of open jobs, a steel beam being calculated and a robot arm stacking boxes on a pallet, to a few pages of research, looping round each of them as a kolam's line loops round its dots.">
+    </figure>
+    <div class="band">
+      <p>Six things, one idea</p>
+      <ul>
+        <li><a href="#curl">Curl<small>for people</small></a></li>
+        <li><a href="#nenai">Nenai<small>your life, remembered</small></a></li>
+        <li><a href="#agents">Agentic OS<small>for companies</small></a></li>
+        <li><a href="#engineering">Engineering AI<small>for engineers</small></a></li>
+        <li><a href="#physical-ai">Physical AI<small>robots that run the factory floor</small></a></li>
+        <li><a href="#research">Research<small>for everyone</small></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="col" id="what">
+    <h2 class="s">Six things. One idea.</h2>
+    <p class="lead">AI that remembers, helps and does the work: from your phone, to your office, to the factory floor.</p>
+    <div class="six">
+      <div>
+        <div class="tile t1">
+          <div class="card chat">
+            <span class="label">Curl</span>
+            <p class="me">What should I get Amma for her birthday?</p>
+            <p class="it">Her birthday’s on 12 January. In March you said she’d love a good filter-coffee set.</p>
+            <p class="used"><i></i>2 things she remembered</p>
+          </div>
+        </div>
+        <h3><small>For people</small>Curl</h3>
+        <p><b>The AI companion that helps you in day-to-day life and remembers you.</b></p>
+        <a href="#curl">Meet Curl</a>
+      </div>
+      <div>
+        <div class="tile t2">
+          <div class="card mem">
+            <div class="when"><span>[9:00 am on 1 November, 2026] user</span><em>RANK 1</em></div>
+            <p class="words">I signed the lease for a flat in Baner yesterday.</p>
+            <div class="date">happened on 2026-10-31 (Sat)</div>
+          </div>
+        </div>
+        <h3><small>For every person</small>Nenai</h3>
+        <p><b>The memory that keeps your life in your own words and helps you decide.</b></p>
+        <a href="#nenai">About Nenai</a>
+      </div>
+      <div>
+        <div class="tile t3">
+          <div class="card list">
+            <span class="label">Open jobs</span>
+            <div><span>New customer enquiry</span><span class="on">Agent drafting</span></div>
+            <div><span>Proposal for a new order</span><span>3 lines to check</span></div>
+            <div><span>Spare parts order</span><span>Signed</span></div>
+          </div>
+        </div>
+        <h3><small>For companies</small>Agentic OS</h3>
+        <p><b>The operating system where AI agents take on your office’s everyday work.</b></p>
+        <a href="#agents">See Agentic OS</a>
+      </div>
+      <div>
+        <div class="tile t4">
+          <div class="card spec">
+            <span class="label">Calculation, first pass</span>
+            <svg viewBox="0 0 240 104" aria-hidden="true"><defs><linearGradient id="bm"><stop offset="0" stop-color="#FF5A52"/><stop offset=".42" stop-color="#FFB15C"/><stop offset="1" stop-color="#00D4FF"/></linearGradient></defs><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M40 12V66M40 14l-9 8M40 22l-9 8M40 30l-9 8M40 38l-9 8M40 46l-9 8M40 54l-9 8M40 62l-9 8" stroke="#8F8D9B"/><path d="M40 36H196" stroke="#4A4956" stroke-dasharray="2 4"/><path d="M50.9 28.1V44.1M61.7 28.5V44.5M72.6 29.1V45.1M83.4 29.9V45.9M94.3 30.9V46.9M105.1 32.0V48.0M116.0 33.3V49.3M126.9 34.7V50.7M137.7 36.3V52.3M148.6 37.9V53.9M159.4 39.6V55.6M170.3 41.4V57.4M181.1 43.2V59.2M40.0 36.0L50.9 36.1L61.7 36.5L72.6 37.1L83.4 37.9L94.3 38.9L105.1 40.0L116.0 41.3L126.9 42.7L137.7 44.3L148.6 45.9L159.4 47.6L170.3 49.4L181.1 51.2L192.0 53.0" stroke="#3A3A46" stroke-width=".7"/><path d="M192 42.0V64.0" stroke="#8F8D9B"/><path d="M40.0 26.5L50.9 26.6L61.7 27.0L72.6 27.6L83.4 28.4L94.3 29.4L105.1 30.5L116.0 31.8L126.9 33.2L137.7 34.8L148.6 36.4L159.4 38.1L170.3 39.9L181.1 41.7L192.0 43.5M40.0 45.5L50.9 45.6L61.7 46.0L72.6 46.6L83.4 47.4L94.3 48.4L105.1 49.5L116.0 50.8L126.9 52.2L137.7 53.8L148.6 55.4L159.4 57.1L170.3 58.9L181.1 60.7L192.0 62.5" stroke="url(#bm)" stroke-width="3" stroke-linecap="butt"/><path d="M189 15V40.0m-4-6 4 6 4-6" stroke="#00D4FF" stroke-width="1.5"/><path d="M40 80H192L40 98Z" stroke="#55535F" fill="rgba(255,177,92,.12)"/></g></svg>
+            <p>For an engineer to check</p>
+          </div>
+        </div>
+        <h3><small>For engineers</small>Engineering AI</h3>
+        <p><b>The software that turns hard engineering calculations into answers an engineer can check.</b></p>
+        <a href="#engineering">See the software</a>
+      </div>
+      <div>
+        <div class="tile t5">
+          <div class="card steps">
+            <div><i>✓</i>Practised in simulation</div>
+            <div><i>✓</i>Three plain checks</div>
+            <div class="next"><i>3</i>Then, your floor</div>
+          </div>
+        </div>
+        <h3><small>Robots that run the factory floor</small>Physical AI</h3>
+        <p><b>The robots that see, learn and run the factory floor, one job at a time.</b></p>
+        <a href="#physical-ai">Physical AI</a>
+      </div>
+      <div>
+        <div class="tile t6">
+          <div class="card note">
+            <span class="label">Research paper</span>
+            <b>When memory judges disagree, who is right?</b>
+            <p>4 Dec 2026 · working draft</p>
+          </div>
+        </div>
+        <h3><small>For everyone</small>Research</h3>
+        <p><b>Our research papers on memory, agents and robots, with the full PDF.</b></p>
+        <a href="#research">Research</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="col" id="curl">
+    <h2 class="s">Your everyday<br>companion.</h2>
+    <p class="lead">Curl helps you through your day and remembers you: your people, your plans, the small things you mention once.</p>
+    <div class="split">
+      <div class="left">
+        <img src="../img/ch/curl-speaking-1200.webp" srcset="../img/ch/curl-speaking-1200.webp 1200w, ../img/ch/curl-speaking-1920.webp 1920w" sizes="(min-width: 1080px) 40vw, 100vw" width="1200" height="675" alt="Curl, a small white companion with a glowing face, talking.">
+        <div class="over"><h3>Hold to talk.</h3></div>
+      </div>
+      <div class="right">
+        <div class="chat moment" aria-label="An example: you mention your sister's interview, and a week later Curl asks how it went.">
+          <span class="label small">Monday</span>
+          <p class="me">My sister Priya has her job interview on Friday.</p>
+          <p class="it">Fingers crossed for her. I’ll remember.</p>
+          <span class="label small gap">The next week</span>
+          <p class="it">How did Priya’s interview go?</p>
+        </div>
+        <ul class="rows three">
+          <li><b>Just talk</b><span>Hold to talk or type, in English or Tamil.</span></li>
+          <li><b>She remembers</b><span>And shows you where she learned each thing.</span></li>
+          <li><b>Only yours</b><span>Never sold, never used for ads. Delete it any time.</span></li>
+        </ul>
+        <div class="acts"><a class="btn go" href="https://apps.apple.com/app/id6815213018">Free on the App Store</a><a class="btn plain" href="../curl/">Meet Curl</a></div>
+        <p class="small fine">For adults, 18 and over. iPhone now; Android soon.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="col" id="nenai">
+    <h2 class="s">Nenai.<br>Your life, remembered.</h2>
+    <p class="lead">Most AI forgets you when the chat ends. Nenai is the memory that stays: your people, your plans and your dates, kept in your own words, ready in the apps you already use.</p>
+    <figure class="stage"><img src="../img/ch/nenai-memory.svg" width="1280" height="356" alt="What a person says comes in on a ribbon, in their own words and with the day. The ribbon winds into a roll in the order it was said, a card for each thing said is filed in that person’s drawer, and a question pulls the right cards back out."></figure>
+    <div class="nmoment">
+      <div class="chat moment" aria-label="An example: weeks after you mention your mother's birthday, Nenai helps you plan it and shows where it learned each detail.">
+        <span class="label small">You, weeks later</span>
+        <p class="me">Any ideas for Amma’s birthday?</p>
+        <p class="it">It’s this Friday. You said she loves jasmine, and that she wanted to see the new temple in Mylapore.</p>
+        <span class="src"><i></i>From what you said on 2 March and 19 April</span>
+      </div>
+      <ul class="rows three">
+        <li><b>In your own words</b><span>Kept as you said it, with the day you said it.</span></li>
+        <li><b>Shows its sources</b><span>Every answer points back to where it came from.</span></li>
+        <li><b>Yours alone</b><span>See all of it, fix it, or delete it any time.</span></li>
+      </ul>
+    </div>
+    <div class="acts"><a class="btn go" href="mailto:hello@aneeta.ai?subject=Nenai%20early%20access">Get early access</a><a class="btn plain" href="https://nenai.ai/">Meet Nenai</a><a class="btn plain" href="research/markers-disagree.html">Read the research</a><span class="tag">Coming soon</span></div>
+  </section>
+
+  <section class="col" id="agents">
+    <h2 class="s">The operating system<br>for your office.</h2>
+    <p class="lead">AI does the routine work. You review and sign off.<br>In every office, the same rounds come back every day: read the enquiry, find a similar past job, write the proposal. Agents take those rounds, step by step, on one line.</p>
+    <figure class="stage"><img src="../img/agents-scene.svg" width="1280" height="556" alt="One white line carries an enquiry through an office: an envelope comes in, an agent reads it, one finds three similar jobs on a shelf, one writes the first draft, and a person reads and signs it. Behind them, the same job’s card moves across the board of open jobs."></figure>
+    <div class="nmoment amoment">
+      <ol class="feed" aria-label="An example morning: an enquiry arrives, agents find similar jobs and draft a proposal, and a person checks and signs it.">
+        <li><time>9:02</time><p><b>Enquiry in.</b> “Can you quote for 40 laptops, delivered in March?”</p></li>
+        <li><time>9:03</time><p><b>Three similar past jobs found.</b> Prices, times and notes pulled from each.</p></li>
+        <li><time>9:11</time><p><b>First draft ready.</b> Four lines marked for you to check.</p></li>
+        <li class="you"><time>10:40</time><p><b>You change one price and sign.</b> It goes out.</p></li>
+      </ol>
+      <ul class="rows three">
+        <li><b>Starts in your inbox</b><span>Each enquiry is read the moment it arrives.</span></li>
+        <li><b>Shows its working</b><span>Every line says which past job it came from.</span></li>
+        <li><b>A person signs</b><span>Nothing goes out until someone reads it. The agent never signs.</span></li>
+      </ul>
+    </div>
+    <div class="acts"><a class="btn go" href="mailto:hello@aneeta.ai">Tell us your office’s job</a></div>
+    <p class="small">The jobs and times are made-up examples.</p>
+  </section>
+
+  <section class="col" id="engineering">
+    <h2 class="s">Engineering AI.<br>The sums behind every design.</h2>
+    <p class="lead">Every serious design starts with calculations, redone for each new job. Engineering AI does them the same careful way every time and shows its working, for an engineer to check.</p>
+    <figure class="stage"><img src="../img/engineering-scene.svg" width="1280" height="480" alt="The numbers go in on a sheet: load, length, section, steel. A dark block, the core, calculates. A steel beam fixed in a wall is worked out piece by piece. A first design comes out as a drawing, and an engineer checks it."></figure>
+    <div class="nmoment emoment">
+      <div class="copilot" aria-label="An example of Copilot inside a CAD program: the engineer selects a beam, Copilot works out the stress and bend, suggests a lighter beam, and waits for approval.">
+        <span class="label small">Copilot · inside your CAD program</span>
+        <p class="sel"><b>Selected:</b> steel beam, IPE 200, 2 m, fixed at one end</p>
+        <ul class="calc">
+          <li><span>Load on the end</span><b>10 kN</b></li>
+          <li><span>Peak stress</span><b>103 MPa</b><i>within limits</i></li>
+          <li><span>Bend at the end</span><b>6.5 mm</b></li>
+        </ul>
+        <p class="it">An IPE 180 would also pass: 137 MPa, 9.6 mm, and 16% lighter.</p>
+        <div class="ok"><span class="btn go">Approve change</span><span class="btn plain">Keep IPE 200</span></div>
+      </div>
+      <ul class="rows three">
+        <li><b>Same way every time</b><span>One careful method, not a new guess for each job.</span></li>
+        <li><b>Shows its working</b><span>Every number points back to its input and formula.</span></li>
+        <li><b>The engineer decides</b><span>Nothing in the design changes until the engineer approves.</span></li>
+      </ul>
+    </div>
+    <div class="acts"><a class="btn go" href="mailto:hello@aneeta.ai">Tell us about your calculations</a></div>
+    <p class="small">An example: a 2 m steel beam (S235) with 10 kN on its end. The figures are worked out by hand.</p>
+  </section>
+
+  <section class="night" id="physical-ai">
+    <div class="col">
+      <h2 class="s">Physical AI.<br>Robots that practise before they work.</h2>
+      <p class="lead">We build the brains for robots that see, decide and do the work. Each one learns its job in simulation first, then proves it on your floor.</p>
+      <figure class="bc">
+        <div class="bc-pics">
+          <img class="bc-design" src="img/robot-cell-1600.webp" sizes="(min-width: 1080px) 70vw, 100vw" width="1600" height="687" loading="lazy" decoding="async" alt="A robot cell seen from above: boxes come down a conveyor watched by a camera, a robot arm stacks them on a pallet, and a worker with a tablet looks on.">
+          <div class="bc-sim" aria-hidden="true"><img src="img/robot-cell-1600.webp" sizes="(min-width: 1080px) 70vw, 100vw" width="1600" height="687" alt="" loading="lazy" decoding="async"><span class="bc-grid"></span></div>
+          <span class="bc-handle" aria-hidden="true"></span>
+          <span class="bc-tag bc-l" aria-hidden="true">As designed</span><span class="bc-tag bc-r" aria-hidden="true">In simulation</span>
+          <input class="bc-range" type="range" min="0" max="100" value="50" aria-label="Divider between the cell as designed, on the left, and the cell in simulation, on the right">
+        </div>
+        <figcaption>One cell, as designed and in simulation, where it practises before it touches real work. Drag to compare.</figcaption>
+      </figure>
+      <ol class="life">
+        <li><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l17 9v20l-17 9-17-9V14z"/><path d="M7 14l17 9 17-9M24 23v20"/></svg></span><span class="n">01</span><h3>Set up the simulation.</h3><p>A digital copy of your cell: the same robot, parts and layout.</p></li>
+        <li><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24a14 14 0 1 1-4.1-9.9"/><path d="M34 6v8h-8"/><path d="M18 24l4 4 8-8"/></svg></span><span class="n">02</span><h3>Train in simulation.</h3><p>The robot practises the job thousands of times. Every mistake happens there.</p></li>
+        <li><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 42h18"/><path d="M19 42V30"/><circle cx="19" cy="27" r="3"/><path d="M21 25l9-11"/><circle cx="31" cy="13" r="3"/><path d="M33 15l7 6M40 21l-3 5M40 21l4 3"/></svg></span><span class="n">03</span><h3>Set up on the robot.</h3><p>What it learned goes onto the real robot, with your real settings.</p></li>
+        <li><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17-15 21-8.5-4-15-11-15-21V11z"/><path d="M17 24l5 5 9-10"/></svg></span><span class="n">04</span><h3>Proof test on site.</h3><p>It runs on your floor while your team checks it, before it takes the job.</p></li>
+      </ol>
+      <div class="acts"><a class="btn go" href="mailto:hello@aneeta.ai?subject=Physical%20AI%3A%20our%20floor">Tell us about your floor</a></div>
+    </div>
+  </section>
+
+  <section class="col" id="research">
+    <h2 class="s">The thinking behind it,<br>shared in the open.</h2>
+    <p class="lead">What we learn about memory, agents and robots, in words anyone can read. Including where we fall short.</p>
+    <div class="rtiles">
+      <div>
+        <a class="tile r1" href="research/markers-disagree.html">
+          <div class="card note">
+            <span class="label">Research paper · PDF</span>
+            <b>When memory judges disagree, who is right?</b>
+            <p><span class="pill go">Writing now</span> 4 Dec 2026 · working draft</p>
+          </div>
+        </a>
+        <h3><small>Nenai · memory</small>When two AI markers disagree, who is right?</h3>
+        <p><b>We marked the same answers twice and checked every disagreement against the real conversation. Sometimes the answer key itself was wrong.</b></p>
+        <a href="research/markers-disagree.html">Read the paper</a>
+      </div>
+      <div>
+        <a class="tile r2" href="research/tamil-english.html">
+          <div class="card note">
+            <span class="label">Research paper</span>
+            <b>A memory test for Tamil and English, mixed.</b>
+            <p><span class="pill">Planned next</span> Nenai · memory</p>
+          </div>
+        </a>
+        <h3><small>Nenai · memory</small>A memory test for Tamil and English</h3>
+        <p><b>Most memory tests are English only. We plan one for how people here really talk, with forgetting on request built in.</b></p>
+        <a href="research/tamil-english.html">See the plan</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="last" id="talk">
+    <h2>Tell us the job someone re-types all day.</h2>
+    <p>We’ll map it with you and tell you honestly if we can help. A person reads every email.</p>
+    <div class="acts"><a class="btn go" href="mailto:hello@aneeta.ai">Write to hello@aneeta.ai</a><a class="btn plain" href="../curl/">Meet Curl</a></div>
+  </section>
+
+  <section class="col" id="about">
+    <h2 class="s">About ANITA.<br>Made in Chennai, with care.</h2>
+    <p class="lead">ANITA (Artificial Neuro Intelligence Technologies Private Limited) is an AI company in Chennai, India. We build AI that remembers people, takes on the routine work of an office, and helps engineers and robots on the factory floor. And we share what we learn.</p>
+    <div class="nmoment abmoment">
+      <ul class="rows three">
+        <li><b>What we believe</b><span>AI should earn trust: show its working, keep people’s words private, and let a person decide.</span></li>
+        <li><b>Where we are</b><span>Chennai, India. Building for people here first, in the way they really talk.</span></li>
+        <li><b>Find us</b><span><a href="mailto:hello@aneeta.ai">hello@aneeta.ai</a>. A person reads every email.</span></li>
+      </ul>
+    </div>
+    <h3 class="nowh">The team</h3>
+    <div class="tm-grid"><figure class="tm"><div class="tm-dots" data-team-dots="0"></div><figcaption><b>Deepak Ananthapadman</b><span>Founder and CEO</span></figcaption></figure><figure class="tm"><div class="tm-dots" data-team-dots="1"></div><figcaption><b>Jayakshata</b><span>Founding AI/ML Engineer</span></figcaption></figure><figure class="tm"><div class="tm-dots" data-team-dots="2"></div><figcaption><b>Sri Vaishnavi</b><span>Senior Product Engineer (Web &amp; Industrial)</span></figcaption></figure></div>
+  </section>
+
+  <footer>
+    <div class="cols">
+      <div><img src="../img/wordmark.svg" alt="ANITA" width="1034" height="221"><p>Thoughtful AI, made in Chennai.</p></div>
+      <div><h4>Products</h4><a href="#curl">Curl</a><a href="#nenai">Nenai</a><a href="#agents">Agentic OS</a><a href="#engineering">Engineering AI</a><a href="#physical-ai">Physical AI</a></div>
+      <div><h4>Company</h4><a href="#about">About</a><a href="#research">Research</a><a href="#talk">Contact</a></div>
+      <div><h4>Legal</h4><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="support/">Support</a></div>
+    </div>
+    <div class="base"><span>© 2026 ANITA · Artificial Neuro Intelligence Technologies Pvt Ltd, Chennai. No cookies and no trackers on this site.</span><span><i></i>A private draft, not published</span></div>
+  </footer>
+</main>
+<script>
+  // the divider between the cell as designed and in simulation
+  for (const pics of document.querySelectorAll('.bc-pics')) {
+    const r = pics.querySelector('.bc-range');
+    const set = () => pics.style.setProperty('--split', r.value + '%');
+    r.addEventListener('input', set); set();
+  }
+</script>
+<script>/* On this computer only (127.0.0.1 or localhost), 7 Dec: "Meet Curl" opens the local copy of Curl's site
+   (../meetcurl on port 4601) and "Meet Nenai" the local copy of Nenai's (../nenai-website/site-launch on port 4620).
+   meetcurl.ai and nenai.ai have no site yet; the preview swaps Curl's link in publish_preview.py; Nenai's is not published. */
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
+  [['https://meetcurl.ai/', 4601], ['https://nenai.ai/', 4620]].forEach(function (p) {
+    document.querySelectorAll('a[href="' + p[0] + '"]').forEach(function (a) { a.href = 'http://' + location.hostname + ':' + p[1] + '/'; });
+  });
+</script>
+<script src="flythrough-solid.js?v=87"></script>
+<script src="flythrough.js?v=105"></script>
+<script>
+(function () {
+  var el = document.querySelector('[data-team-dots]'); if (!el) return;
+  function go() { var t = document.createElement('script'); t.src = 'team-dots.js?v=19'; t.async = true; document.body.appendChild(t); }
+  if (!('IntersectionObserver' in window)) { go(); return; }
+  var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } }, {rootMargin: '600px'});
+  io.observe(el);
+})();
+</script>
+<script>/* phone: the menu opens from the button at the top left */
+(function(){var h=document.documentElement,b=document.querySelector('.ph-menu');if(!b)return;function set(o){h.classList.toggle('menu-open',o);b.setAttribute('aria-expanded',o)}
+b.addEventListener('click',function(){set(!h.classList.contains('menu-open'))});document.querySelectorAll('.side nav a').forEach(function(a){a.addEventListener('click',function(){set(false)})});})();</script>
+</body>
+</html>
