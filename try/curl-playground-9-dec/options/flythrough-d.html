@@ -339,7 +339,7 @@ if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
 <script>
 (function () {
   var el = document.querySelector('[data-team-dots]'); if (!el) return;
-  function go() { var t = document.createElement('script'); t.src = 'team-dots.js?v=9'; t.async = true; document.body.appendChild(t); }
+  function go() { var t = document.createElement('script'); t.src = 'team-dots.js?v=19'; t.async = true; document.body.appendChild(t); }
   if (!('IntersectionObserver' in window)) { go(); return; }
   var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } }, {rootMargin: '600px'});
   io.observe(el);

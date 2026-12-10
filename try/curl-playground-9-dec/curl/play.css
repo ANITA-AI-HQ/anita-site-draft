@@ -62,10 +62,21 @@ html[data-curl="loading"] .stage,html[data-curl="live"] .stage{--fs:clamp(104px,
    each letter made it look like a slab lying on its back, seen from above. It is gone: each letter is a flat face,
    standing upright, with only a soft shadow at its foot. The thickness was
    text-shadow:0 .012em 0 #04354B,0 .024em 0 #04354B,0 .036em 0 #032C3F,0 .048em 0 #032536,0 .07em .05em rgba(0,0,0,.55)) */
-.word .ch{position:relative;display:inline-block;transform-origin:50% 100%;transform:scaleX(var(--kx,1));color:#0A86B8;
-  text-shadow:0 .02em .05em rgba(0,0,0,.45)}
+.word .ch{position:relative;display:inline-block;transform-origin:50% 100%;transform:scaleX(var(--kx,1));color:transparent;
+  filter:url(#curl-smooth) drop-shadow(0 .02em .04em rgba(0,0,0,.45))}
+/* (Divya, 9 Dec: "make the edge of all the letters smooth": every corner of every letter is rounded, the ramp's too.
+   Done by a filter over each letter's coloured face (play.html, #curl-smooth: the shape is softened and cut clean
+   again, which rounds corners and leaves straight edges where they were; curl-play.js sets how far, by the letters'
+   size). So the letter's own text is not drawn under its face any more, and its soft shadow comes after the filter.) */
 .word .ch::after{content:attr(data-ch);position:absolute;left:-.2em;top:0;padding-inline:.2em;color:transparent;text-shadow:none;   /* (wider than the letter's box: the end of the r's arm reaches past it, and was left unpainted) */
   background:linear-gradient(180deg,#E2FCFF 0%,#6DE9FF 24%,#0FC2EE 56%,#0A86B8 88%,#0B6E99 100%);-webkit-background-clip:text;background-clip:text}
+/* The u as a skate park's ramp (Divya, 9 Dec: "modify only the U letter ... make it look like a u"): the font's u is
+   not drawn; its coloured face is cut to the ramp's shape instead (the shape, and where the font's u has its ink:
+   curl-play.js, RAMP and measureName(), which set .ramp and the --u values). Without her alive, the font's own u. */
+.word.ramp .ch[data-ch="u"]{color:transparent;text-shadow:none}
+.word.ramp .ch[data-ch="u"]::after{-webkit-background-clip:border-box;background-clip:border-box;
+  -webkit-mask-image:var(--um);mask-image:var(--um);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:var(--ux) var(--uy);mask-position:var(--ux) var(--uy);-webkit-mask-size:var(--uw) var(--uh);mask-size:var(--uw) var(--uh)}
 /* the pool of light on the floor under her name */
 .word::after{content:"";position:absolute;z-index:-2;left:-18%;right:-18%;bottom:-.26em;height:.46em;
   background:radial-gradient(closest-side,rgba(0,212,255,.17),rgba(0,212,255,.05) 60%,transparent);pointer-events:none}
@@ -213,8 +224,7 @@ html[data-theme="day"]{--bg:#F2F9FC;--ink:#0B2330;--soft:#3F5663;--faint:#5A707C
    and not black either ("a different colour for the text, not black: maybe very dark shades of blue, purple, like
    that"): a deep indigo, between dark blue and purple, a shade lighter at its top, on a thickness of midnight. Dark
    enough to read as strongly as black on the light page, and of one family with her deep blue light. */
-html[data-theme="day"] .word .ch{color:#28206C;
-  text-shadow:0 .02em .05em rgba(16,10,60,.22)}                             /* (upright by day too: no thickness under it) */
+html[data-theme="day"] .word .ch{filter:url(#curl-smooth) drop-shadow(0 .02em .04em rgba(16,10,60,.22))}                             /* (upright by day too: no thickness under it) */
 html[data-theme="day"] .word .ch::after{background:linear-gradient(180deg,#5247B4 0%,#3A308F 26%,#28206C 58%,#1C1652 88%,#161044 100%);-webkit-background-clip:text;background-clip:text}
 html[data-theme="day"] .word::after{background:radial-gradient(closest-side,rgba(28,22,82,.16),rgba(28,22,82,.05) 60%,transparent)}
 /* and she and her friends by day: white on a near-white page, they were hard to see (Divya: "in white mode Curl

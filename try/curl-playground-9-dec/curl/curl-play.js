@@ -52,6 +52,26 @@ const again = document.querySelector(".again") || { hidden: true, addEventListen
 const Q = new URLSearchParams(location.search);
 // the font of her name (play.css draws it; here its letters are measured)
 const NAME_FONT = "Archivo", NAME_WEIGHT = 850;
+const BOARD = false;                                                       // Zip on a skateboard (true), or on her roller skates (false)
+// The u as a skate park's ramp (Divya, 9 Dec, with a picture of a concrete skate park: "modify only the U letter ...
+// this is how a skating park U will look ... make it look like a u"): a flat deck at each top, a wide smooth bowl
+// between them, a round belly under it; no tail. Drawn here (a mask over the letter's own colour: play.css, .ramp)
+// in the font u's own box, and Zip skates the same curve. As shares of that box: L: each deck's width; F: the
+// bowl's depth; n, m: how square the bowl and the belly are (2: an oval).
+const RAMP = { L: 0.17, F: 0.68, n: 2.5, m: 4 };   // (a wider, shallower bowl than at first, 0.2 and 0.72: gentler walls to skate)
+// the riding surface: how far down, at X across. A wave: it rolls over each deck's lip and into the bowl with no
+// corner (level at the lip, steepest half way down, level again on the bowl's floor), so that she can skate over the
+// lip in one smooth line. (At first the bowl's wall met the deck at a right angle, and she dropped off the lip as if
+// she jumped: Divya, 9 Dec, "I feel like it's jumping instead of skating".)
+const rampY = (X) => { const q = Math.abs((X - 0.5) / (0.5 - RAMP.L)); return q >= 1 ? 0 : (RAMP.F * (1 + Math.cos(Math.PI * Math.pow(q, 2.0)))) / 2; };
+function rampMask() {
+  const pts = ["M0,0", `L${RAMP.L * 1000},0`];
+  for (let i = 1; i < 80; i++) { const X = RAMP.L + ((1 - 2 * RAMP.L) * i) / 80; pts.push(`L${(X * 1000).toFixed(1)},${(rampY(X) * 1000).toFixed(1)}`); }
+  pts.push(`L${(1 - RAMP.L) * 1000},0`, "L1000,0");
+  for (let i = 1; i < 80; i++) { const X = 1 - i / 80; pts.push(`L${(X * 1000).toFixed(1)},${(Math.pow(1 - Math.pow(Math.abs(X - 0.5) / 0.5, RAMP.m), 1 / RAMP.m) * 1000).toFixed(1)}`); }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path d="${pts.join(" ")}Z"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)");
 const WIDE = matchMedia("(min-width: 1080px)");
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -425,7 +445,17 @@ async function alive() {
       p.uGlow.value.copy(p.night.glow); p.uTint.value.copy(p.night.tint); p.uStar.value.copy(p.night.star); p.uTip.value.y = p.night.tip;
     }
   }
-  const themeWatch = new MutationObserver(() => { for (const m of [c, ...cast.members.map((q) => q.c), ...Object.values(pops.who).map((q) => q.c)]) lookOf(m); });
+  // the peach of Zip's skating shoes. By day the page turns the colours of every drawing (play.css: towards blue, and
+  // stronger), which made peach a yellow: by day the paint is a soft pink that the page turns into the same peach.
+  const skateMats = [];
+  function skateLook() {
+    const day = root.dataset.theme === "day";
+    for (const p of skateMats) {
+      if (day) { p.color.setHSL(297 / 360, 0.5, 0.6); p.emissive.setHSL(297 / 360, 0.5, 0.3); }
+      else { p.color.setHex(0xff3d6e); p.emissive.setHex(0xff2a5c); }
+    }
+  }
+  const themeWatch = new MutationObserver(() => { for (const m of [c, ...cast.members.map((q) => q.c), ...Object.values(pops.who).map((q) => q.c)]) lookOf(m); skateLook(); });
   themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   bye.signal.addEventListener("abort", () => themeWatch.disconnect());
   lookOf(c);
@@ -458,7 +488,22 @@ async function alive() {
       const left = mid + (x - m.actualBoundingBoxLeft - mid) * KX, right = mid + (x + m.actualBoundingBoxRight - mid) * KX;
       return { left, right, top: base - m.actualBoundingBoxAscent, cx: (left + right) / 2 };
     });
-    T = clamp(fs * 0.37, 60, 190);                                         // her height on her name (it is big: she is a third of a letter)
+    {                                                                      // the u's ramp: where the font's u has its ink, in the letter's own (unwidened) box
+      const el = letters[1], m = ink.measureText("u");
+      el.style.setProperty("--ux", (0.2 * fs - m.actualBoundingBoxLeft).toFixed(1) + "px");   // (its coloured face begins .2em before the letter: play.css)
+      el.style.setProperty("--uy", (probe.offsetTop - el.offsetTop - m.actualBoundingBoxAscent).toFixed(1) + "px");
+      el.style.setProperty("--uw", (m.actualBoundingBoxLeft + m.actualBoundingBoxRight).toFixed(1) + "px");
+      el.style.setProperty("--uh", m.actualBoundingBoxAscent.toFixed(1) + "px");
+      if (!el.style.getPropertyValue("--um")) el.style.setProperty("--um", rampMask());
+      word.classList.add("ramp");
+      const soft = document.querySelector("#curl-smooth feGaussianBlur");   // how round the letters' corners are: by their size
+      // (only the very corners: Divya, 9 Dec, of a fuller rounding, fs * 0.028: "the font looks very bad: I asked
+      // for a minute corner-edge smoothing". The cut is made as steep as keeps the edges one pixel soft.)
+      const sd = Math.max(1.2, fs * 0.007), k = Math.max(3, 2.2 * sd), cut = document.querySelector("#curl-smooth feColorMatrix");
+      if (soft) soft.setAttribute("stdDeviation", sd.toFixed(2));
+      if (cut) cut.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${k.toFixed(2)} ${(-(k - 1) / 2).toFixed(2)}`);
+    }
+    T = clamp(fs * 0.37, 60, 190);                                        // her height on her name (it is big: she is a third of a letter)
     const [C, u, r, l] = G;
     const edge = Math.min(innerWidth, docRect(main).right) - T * 0.6;
     Object.assign(spots.l, { x: l.cx, y: l.top, tall: T, letter: 3 });
@@ -741,7 +786,7 @@ async function alive() {
   // dancing to her music; and all three are as tall as Curl on the l.
   const FRIENDS = [
     { id: "dash", spot: "C", letter: 0, base: "idle", mood: "pleased", look: [{ id: "hat_capback" }, { id: "top_varsity" }], every: [2600, 4400] },
-    { id: "zip", spot: "u", letter: 1, base: "idle", mood: "excited", look: [{ id: "shoes_skates" }, { id: "headband_curl" }], every: [4200, 7000] },
+    { id: "zip", spot: "u", letter: 1, base: "idle", mood: "excited", look: [{ id: "headband_curl" }], every: [4200, 7000] },
     { id: "bop", spot: "r", letter: 2, base: "listen", mood: "joy", look: [{ id: "headphones_black" }], every: [2400, 3800] },
   ];
   const FRIEND = 1;                                                        // their height, as a share of hers: the same (Divya, 9 Dec)
@@ -797,6 +842,7 @@ async function alive() {
         if (x > s.L + 8) out.r.stem = (x - s.L) / s.w;
       }
     } catch (e) { /* the shares above */ }
+    out.u = { left: RAMP.L, right: 1 - RAMP.L, foot: RAMP.F };             // (the u is the ramp now, not the font's)
     INSIDE = out;
     return out;
   }
@@ -820,7 +866,7 @@ async function alive() {
     // the upper half of her is seen inside the round, slanting up and to the right (her feet as if she stood: she is
     // turned about her middle)
     const g = G[0], w = g.right - g.left, h = base - g.top, ex = g.left + I.C.edge * w, top = g.top + I.C.top * h, foot = g.top + I.C.foot * h;
-    return { x: ex + size * 0.4, y: lerp(top, foot, 0.62) + size * 0.45, size, up: -1, lie: LEAN, behind: true, pipe: null };
+    return { x: ex + size * 0.4, y: lerp(top, foot, 0.62) + size * 0.45, size, up: -1, lie: LEAN, behind: true, pipe: null, hide: -(I.C.edge * w / 2 + size * 0.4) };   // (hide: how far to her left she is all behind the C's left side)
   }
   // Each is her own person (Divya: "each Curl on the letters should show a different emotion, character, behaviour"):
   //   Dash, the cool one, in the round of the C: a quiet smile always (mood), and she waves, again and again
@@ -848,11 +894,12 @@ async function alive() {
       show(m) { later(m, 0.2, () => { m.c.play(m.base); }); later(m, 0.5, () => m.c.aside("dance", 3.2)); },
     },
     zip: {
-      idle(m, r) { if (r < 0.36) spinOf(m); else if (r < 0.68) m.c.play("hop"); else if (r < 0.9) m.c.aside("excited", 1.5); else m.c.play(m.c.actions.tada ? "tada" : "hop"); },
-      poke(m) { if (!m.c.busy) m.c.play("hop"); spinOf(m); },
-      guest(m) { m.c.aside("excited", 1.5); },
-      cheer(m) { spinOf(m); m.c.aside("excited", 1.6); },
-      show(m) { later(m, 0.25, () => spinOf(m)); later(m, 0.45, () => m.c.aside("excited", 1.6)); },
+      // (no hops and no turns of her own while she skates: on the ramp they looked like jumps. Only her face.)
+      idle(m, r) { m.c.showFace(r < 0.5 ? "joy" : r < 0.8 ? "happy" : "wink", 1.6); },
+      poke(m) { m.c.showFace("surprised", 0.8); later(m, 0.6, () => m.c.showFace("joy", 1.4)); },
+      guest(m) { m.c.showFace("happy", 1.5); },
+      cheer(m) { m.c.showFace("joy", 1.8); },
+      show(m) { later(m, 0.3, () => m.c.showFace("joy", 1.8)); },
     },
   };
   let blobTex = null;
@@ -895,6 +942,49 @@ async function alive() {
     holder.add(blob);
     const w = new Wardrobe(m2, "./wear/");
     await w.show(F.look);
+    if (F.id === "zip") {
+      // Her skating shoes, made here (Divya, 9 Dec, with a picture of a quad roller skate: "look like a skating
+      // shoe: the wheels a little visible, the shoe higher"; then "design the skating shoe better"). J's skates
+      // are too small to read at her size on this page, so Zip wears a pair drawn for it: a dark boot with a dark
+      // cuff, a toe cap and a strap in her cyan, a dark plate, and four big cyan wheels with pale hubs, a toe stop
+      // in front. Each is tied to one of her foot bones, as J's stiff pieces are (wear.js), so it steps with her
+      // foot; and she is lifted by the height of the wheels under her (LIFT, in her model's own units).
+      const BIG = 1.5, R = 0.0115, LIFT = 0.022 * BIG;                      // (BIG: drawn half as big again as a shoe her foot's size, so that it is seen)
+      let skel = null;
+      m2.root.traverse((o) => { if (!skel && o.isSkinnedMesh && o.skeleton) skel = o.skeleton; });
+      const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...more });
+      const white = paint(0xf4f7f9), dark = paint(0x15181d, { roughness: 0.7 }), hers = paint(0xff3d6e, { roughness: 0.35, emissive: 0xff2a5c, emissiveIntensity: 0.55 });   // a neon pink-red, near the pink of J's own skates' wheels (Divya, 9 Dec, of a peach: "like neon peach or red: some colour you gave earlier is preferred")   // peach (Divya, 9 Dec: "this shoe looks pretty: change the colour to peach"); it was her cyan, 0x19cdf6
+      skateMats.push(hers);
+      skateLook();
+      const wheelG = new THREE.CylinderGeometry(R, R, 0.009, 24), hubG = new THREE.CylinderGeometry(R * 0.45, R * 0.45, 0.0098, 16), truckG = new THREE.BoxGeometry(0.02, 0.006, 0.006);
+      wheelG.rotateZ(Math.PI / 2); hubG.rotateZ(Math.PI / 2);
+      const plateG = new THREE.BoxGeometry(0.021, 0.004, 0.054), ballG = new THREE.SphereGeometry(1, 24, 16), cuffG = new THREE.CylinderGeometry(0.0138, 0.0125, 0.02, 20);
+      const strapG = new THREE.BoxGeometry(0.032, 0.0055, 0.009), stopG = new THREE.CylinderGeometry(0.0045, 0.0055, 0.007, 14);
+      let worn = 0;
+      if (skel) for (const [name, sx] of [["foot_L", 1], ["foot_R", -1]]) {
+        const bone = m2.bones[name], bi = skel.bones.indexOf(bone);
+        if (!bone || bi < 0) continue;
+        const g = new THREE.Group(), put = (geo, mat, x, y, z, scale = null, rx = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (scale) o.scale.set(...scale); o.rotation.x = rx; o.frustumCulled = false; g.add(o); };
+        for (const z of [-0.016, 0.02]) {
+          put(truckG, dark, 0, R, z);
+          for (const x of [-0.0125, 0.0125]) { put(wheelG, hers, x, R, z); put(hubG, white, x, R, z); }
+        }
+        put(plateG, dark, 0, 2 * R + 0.001, 0.002);
+        put(ballG, dark, 0, 0.036, 0.003, [0.0155, 0.0125, 0.03]);          // the boot: dark, so that it stands off her white
+        put(ballG, hers, 0, 0.0335, 0.022, [0.0138, 0.0095, 0.0125]);       // its toe cap
+        put(cuffG, dark, 0, 0.052, -0.008);                                  // its cuff, up her ankle
+        put(strapG, hers, 0, 0.0465, 0.005, null, -0.5);                     // its strap
+        put(stopG, hers, 0, 0.012, 0.036, null, 0.5);                        // its toe stop
+        g.scale.setScalar(BIG);
+        g.position.set(sx * 0.0414 * 1.12, -LIFT, 0.003);                          // where her foot is in her file, the wheels under it
+        g.updateMatrix();
+        g.matrix.premultiply(skel.boneInverses[bi]);
+        g.matrix.decompose(g.position, g.quaternion, g.scale);
+        bone.add(g);
+        worn++;
+      }
+      if (worn) turn.position.y = LIFT * m2.root.scale.y;
+    }
     m2.kept = F.mood;                                                      // the face she keeps while nothing else is on it: her own
     // tx, ty, rot: where her canvas is, from her place on her name (page pixels; a turn about her middle);
     // on: she stands on her letter (and goes with it when it gives); door: a line below which she is hidden (the car's)
@@ -902,6 +992,48 @@ async function alive() {
       squash: 0, squashV: 0, spin: 0, popAt: 0, popT: 1, nextIdle: 0, look: { x: 0, y: 0 }, yaw: 0, watch: null, timers: [],
       home: { x: 0, y: 0 }, face: { x: 0, y: 0 }, w2: 0, h2: 0, fx: 0, fy: 0, dt: 0,
       size: 0, up: 0, lie: 0, pipe: null, behind: false, onAt: 0, heading: 0, way: 0, at: { x: 0, y: 0, rot: 0 } };   // her own size and place (castLayout()); where her canvas is drawn just now
+    // (Her skateboard is not used: Divya, 9 Dec, with a picture of a quad roller skate, "change to shoe skating for the U letter": she is on J's roller skates again. BOARD brings the board back.)
+    if (BOARD && F.id === "zip") {
+      // Zip's skateboard (Divya, 9 Dec: "the skating board: can you place it for our U Curl"): made here, a dark deck
+      // with an edge in her cyan, on four pale wheels; under her feet while she is on the ramp, its length along
+      // the way she goes (across the screen). She stands on it, so she is lifted by its height. (Her roller skates
+      // are taken off: FRIENDS.)
+      const board = new THREE.Group(), L = 0.74 * H, Wd = 0.25 * H, th = 0.04 * H, r = 0.052 * H, up = 0.115 * H;   // (shorter than at first, 0.92: Divya, 9 Dec)
+      const sh = new THREE.Shape(), a = L / 2 - Wd / 2;
+      sh.moveTo(-a, -Wd / 2);
+      for (let i = 1; i <= 16; i++) sh.lineTo(-a + (2 * a * i) / 16, -Wd / 2);   // (points all along its sides, so that it can be bent)
+      sh.absarc(a, 0, Wd / 2, -Math.PI / 2, Math.PI / 2, false);
+      for (let i = 1; i <= 16; i++) sh.lineTo(a - (2 * a * i) / 16, Wd / 2);
+      sh.absarc(-a, 0, Wd / 2, Math.PI / 2, (3 * Math.PI) / 2, false);
+      const deckGeo = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 16 });
+      deckGeo.rotateX(-Math.PI / 2);
+      {                                                                    // the classic shape (Divya, 9 Dec: "bend it round the corner past the wheels ... design it classically"): flat between its wheels, its nose and its tail curved up past them
+        const pos = deckGeo.attributes.position, flat = L * 0.3 + 0.03 * H, k = (0.085 * H) / Math.pow(L / 2 - flat, 2);
+        for (let i = 0; i < pos.count; i++) { const d = Math.max(0, Math.abs(pos.getX(i)) - flat); pos.setY(i, pos.getY(i) + k * d * d); }
+        deckGeo.computeVertexNormals();
+      }
+      const deck = new THREE.Mesh(deckGeo, [new THREE.MeshStandardMaterial({ color: 0x14181d, roughness: 0.85 }), new THREE.MeshBasicMaterial({ color: 0x19cdf6 })]);
+      deck.position.y = up;
+      board.add(deck);
+      const wheelGeo = new THREE.CylinderGeometry(r, r, 0.06 * H, 20), wheelMat = new THREE.MeshStandardMaterial({ color: 0xf2f6f8, roughness: 0.4 });
+      const truckGeo = new THREE.BoxGeometry(0.05 * H, up - r, Wd * 0.8), truckMat = new THREE.MeshStandardMaterial({ color: 0x8f98a2, roughness: 0.4, metalness: 0.6 });
+      wheelGeo.rotateX(Math.PI / 2);
+      const hubGeo = new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.066 * H, 14), hubMat = new THREE.MeshBasicMaterial({ color: 0x19cdf6 });   // a hub in her cyan in each wheel
+      hubGeo.rotateX(Math.PI / 2);
+      for (const sx of [-1, 1]) {
+        const truck = new THREE.Mesh(truckGeo, truckMat);
+        truck.position.set(sx * L * 0.3, (up + r) / 2, 0);
+        board.add(truck);
+        for (const sz of [-1, 1]) { const wh = new THREE.Mesh(wheelGeo, wheelMat), hub = new THREE.Mesh(hubGeo, hubMat); wh.position.set(sx * L * 0.3, r, sz * Wd * 0.42); hub.position.copy(wh.position); board.add(wh, hub); }
+      }
+      const right = new THREE.Vector3().crossVectors(st.view.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+      board.rotation.y = Math.atan2(-right.z, right.x);
+      board.traverse((o) => { o.frustumCulled = false; });
+      board.visible = false;
+      holder.add(board);
+      m.board = board;
+      m.lift = up + th;
+    }
     lookOf(m2);
     cast.members.push(m);
     who[F.id] = m;
@@ -912,7 +1044,7 @@ async function alive() {
     const sr = docRect(word.parentElement);
     for (const m of cast.members) {
       const p = friendSpot(m), size = p.size, w = Math.ceil(size * 2.1), h = Math.ceil(size * 2.3);
-      Object.assign(m, { size, up: p.up, lie: p.lie, pipe: p.pipe, behind: p.behind });
+      Object.assign(m, { size, up: p.up, lie: p.lie, pipe: p.pipe, behind: p.behind, hide: p.hide || 0 });
       m.blob.visible = !p.lie;                                             // (slanting, her shadow would lie askew with her)
       if (!arriving()) m.cv.classList.toggle("behind", p.behind);            // (while her name arrives she is in front until she is in her place)
       m.w2 = w; m.h2 = h; m.fx = Math.round(w / 2); m.fy = Math.round(h - size * 0.3);
@@ -1017,7 +1149,7 @@ async function alive() {
     // her squash, a spring (she lands; her letter lands under her)
     m.squashV += (-70 * m.squash - 11 * m.squashV) * dt;
     m.squash += m.squashV * dt;
-    m.holder.scale.set((1 + 0.12 * m.squash) * m.pop, (1 - 0.2 * m.squash) * m.pop, (1 + 0.12 * m.squash) * m.pop);
+    { const sq = m.squash + (m.on ? m.crouch || 0 : 0); m.holder.scale.set((1 + 0.12 * sq) * m.pop, (1 - 0.2 * sq) * m.pop, (1 + 0.12 * sq) * m.pop); }   // (crouch: Zip, with her speed on the ramp)
     // her eyes, and a little of her face, on the mouse, or on what she is watching
     let gx = 0, gy = 0, tx = null, ty = null;
     if (m.watch && now < m.watch.until) { tx = m.watch.x; ty = m.watch.y; }
@@ -1031,7 +1163,8 @@ async function alive() {
     c2.face.texture.offset.set(-m.look.x * EYES.x, m.look.y * EYES.y);
     m.yaw += (m.look.x * 0.3 - m.yaw) * (1 - Math.exp(-dt * 4));
     m.way += (m.heading - m.way) * (1 - Math.exp(-dt * 7));               // Zip turns the way she skates
-    let turnY = m.yaw + m.way * 0.55;
+    if (m.board) { m.board.visible = m.on; m.turn.position.y = m.on ? m.lift : 0; }   // her skateboard: under her while she is on the ramp
+    let turnY = m.yaw + m.way * (m.board ? 0.5 : 1.0);                    // (on a board she stands sideways to the way she goes: half turned to you)
     if (m.spin) {                                                          // a whole turn on her skates
       const k = clamp((now - m.spin) / 640, 0, 1);
       turnY += Math.PI * 2 * ease(k);
@@ -1051,21 +1184,56 @@ async function alive() {
       if (!m.onAt) m.onAt = now;
       rot += m.lie;
       if (m.up >= 0) { const p = springs[m.letter]; if (p && p.on) y += p.y + m.up * p.s; }   // (her floor: this high over her letter's foot)
+      if (m.hide) {
+        // Dash hides and shows up (Divya, 9 Dec: "I want the C letter's Curl to hide and show up like that"): out in
+        // the round for a few seconds, waving; then back behind the C's left side, all of her; a moment; and out
+        // she pops again, with a wave
+        const OUT = 3.4, IN = 1.3, t = (now - m.onAt) / 1000 + 0.5, P = 0.5 + OUT + 0.45 + IN, u = t % P, turn2 = Math.floor(t / P);
+        const k = u < 0.5 ? backOut(u / 0.5) : u < 0.5 + OUT ? 1 : u < 0.95 + OUT ? 1 - easeIn((u - 0.5 - OUT) / 0.45) : 0;
+        x += m.hide * (1 - k);
+        const seen = clamp(k * 5, 0, 1).toFixed(2);                       // (the C's side is hardly wider than she is: gone from sight for the moment she is behind it)
+        if (m.cv.style.opacity !== seen) m.cv.style.opacity = seen;
+        if (turn2 !== m.peekN) { if (m.peekN !== undefined && turn2 > 0) m.c.play("hello"); m.peekN = turn2; }
+      }
       if (m.pipe) {
         // the ramp: she swings like a weight on a string, slow at each top and quick through the cup; a moment on
         // the top of the left side first. th: -90 degrees at the top left, 0 in the cup, 90 at the top right
         // (Divya, 9 Dec: "give a second's wait at both the left and the right extreme, then skate": WAIT at each top,
         // then RUN across)
-        const WAIT = 1.0, RUN = 1.65, t = (now - m.onAt) / 1000, n = Math.floor(t / (WAIT + RUN)), q = clamp((t - n * (WAIT + RUN) - WAIT) / RUN, 0, 1), way = n % 2 ? -1 : 1;
-        const th = -way * (Math.PI / 2) * Math.cos(Math.PI * q), drop = Math.pow(Math.cos(th), 0.62);
-        x += (Math.sin(th) + 1) / 2 * m.pipe.across;
-        y += drop * m.pipe.down;
-        rot -= Math.sin(2 * th) * 0.62;                                    // leaning with the ramp, upright at each top and in the cup
+        const WAIT = 1.0, RUN = 3.8,   /* (RUN was 1.65, then 2.5; Divya, 9 Dec: "reduce the speed of skating ... a little slow") */ t = (now - m.onAt) / 1000, n = Math.floor(t / (WAIT + RUN)), q = clamp((t - n * (WAIT + RUN) - WAIT) / RUN, 0, 1), way = n % 2 ? -1 : 1;
+        // her feet ride the ramp's own curve (rampY: from the middle of one deck, over its lip, down through the
+        // bowl and up to the middle of the other), and she stands square to it: turned by its slope about her
+        // middle, and moved so that her feet stay on it
+        // (Divya, 9 Dec: "I still feel like it's falling down: it didn't feel like skating". She went evenly from
+        // side to side, so on the walls, which are steep, she dropped nearly straight down, upright, facing you. Now
+        // she goes evenly ALONG the ramp (its length is measured: arc), gathering speed down into the bowl and
+        // losing it up the other wall; she is turned side-on, the way she goes, and crouches with her speed.)
+        const g = G[m.letter], w = g.right - g.left, h = base - g.top, X0 = RAMP.L / 2, e = 0.012;
+        let arc = m.pipe.arc;
+        if (!arc || arc.w !== w || arc.h !== h) {
+          arc = m.pipe.arc = { w, h, xs: [X0], ls: [0] };
+          for (let i = 1; i <= 240; i++) {
+            const Xa = X0 + ((1 - 2 * X0) * (i - 1)) / 240, Xb = X0 + ((1 - 2 * X0) * i) / 240;
+            arc.xs.push(Xb);
+            arc.ls.push(arc.ls[i - 1] + Math.hypot((Xb - Xa) * w, (rampY(Xb) - rampY(Xa)) * h));
+          }
+        }
+        const go = (1 - Math.cos(Math.PI * q)) / 2, want0 = (way > 0 ? go : 1 - go) * arc.ls[240];
+        let i = 1;
+        while (i < 240 && arc.ls[i] < want0) i++;
+        const X = lerp(arc.xs[i - 1], arc.xs[i], clamp((want0 - arc.ls[i - 1]) / Math.max(1e-6, arc.ls[i] - arc.ls[i - 1]), 0, 1)), drop = rampY(X);
+        m.crouch = 0.45 * Math.sin(Math.PI * q);
+        const want = clamp(Math.atan(((rampY(X + e) - rampY(X - e)) * h) / (2 * e * w)), -1.2, 1.2);
+        m.tilt = (m.tilt || 0) + (want - (m.tilt || 0)) * 0.3;
+        const d = m.size * 0.45;
+        x += (X - X0) * w + d * Math.sin(m.tilt);
+        y += drop * h + d * (1 - Math.cos(m.tilt));
+        rot += m.tilt;
         m.heading = way * Math.sin(Math.PI * q);
         const p = springs[m.letter];
-        if (p && p.on) y -= drop * m.pipe.down * p.s;                      // (her floor is lower in the cup: it gives less there)
+        if (p && p.on) y -= drop * h * p.s;                                // (her floor is lower in the bowl: it gives less there)
       }
-    } else { m.onAt = 0; m.heading = 0; }
+    } else { m.onAt = 0; m.heading = 0; if (m.hide && m.cv.style.opacity) m.cv.style.opacity = ""; }
     m.at.x = x; m.at.y = y; m.at.rot = rot;
     m.cv.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)` + (rot ? ` rotate(${rot.toFixed(4)}rad)` : "");
     // the car's door hides her below it while she sits in it
@@ -1538,6 +1706,10 @@ async function alive() {
       return;
     }
     const tip = c.anchor("tip").clone();
+    // its string is tied at the back of her head, not to the tip of her curl (Divya, 9 Dec: "tie the string of the
+    // balloon to the back of Curl's head instead of tying it to Curl's curl"): a point on her body's bone, high up
+    // and behind; the string comes up from behind her head, and the balloon floats over it, as high as before
+    const tie = c.bones.body.localToWorld(new THREE.Vector3(0, 0.86 * c.info.bones.body, -0.27 * H));
     // straight over her head (Divya, 8 Dec: "I want Curl with the balloon to stand straight"). It stays with her now,
     // and on a low window her head on the l is close under the buttons at the top: there its string is shorter
     if (tick % 30 === 0) barFoot = barEl ? barEl.getBoundingClientRect().bottom : 0;
@@ -1548,14 +1720,14 @@ async function alive() {
     const up = (onSpot && !move ? clamp(avail - 0.4 * small, 0.16, 0.3) : 0.3) + 0.225 * small;
     b.size += (small - b.size) * (1 - Math.exp(-dt * 5));
     b.g.scale.setScalar(b.size);
-    const want = new THREE.Vector3(tip.x + Math.sin(now / 640) * 0.02 * H, tip.y + up * H, tip.z);
+    const want = new THREE.Vector3(tie.x + Math.sin(now / 640) * 0.02 * H, tip.y + up * H, tip.z);
     b.v.addScaledVector(want.sub(b.g.position), 60 * dt);
     b.v.multiplyScalar(Math.exp(-7 * dt));
     b.g.position.addScaledVector(b.v, dt);
-    b.g.rotation.z = -(b.g.position.x - tip.x) / H * 0.6;                  // it leans with its string
+    b.g.rotation.z = -(b.g.position.x - tie.x) / H * 0.6;                  // it leans with its string
     const kx = b.g.position.x + Math.sin(b.g.rotation.z) * 0.22 * H * b.size, ky = b.g.position.y - Math.cos(b.g.rotation.z) * 0.225 * H * b.size;
     for (let i = 0; i < 14; i++) {
-      const t = i / 13, x = lerp(tip.x, kx, t) + Math.sin(Math.PI * t) * 0.018 * H, y = lerp(tip.y, ky, t), z = lerp(tip.z, b.g.position.z, t);
+      const t = i / 13, x = lerp(tie.x, kx, t) + Math.sin(Math.PI * t) * 0.018 * H, y = lerp(tie.y, ky, t), z = lerp(tie.z, b.g.position.z, t);
       b.pts[i * 6] = x - 0.015 * H; b.pts[i * 6 + 1] = y; b.pts[i * 6 + 2] = z;
       b.pts[i * 6 + 3] = x + 0.015 * H; b.pts[i * 6 + 4] = y; b.pts[i * 6 + 5] = z;
     }
