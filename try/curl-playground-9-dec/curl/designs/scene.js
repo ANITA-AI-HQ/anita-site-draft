@@ -219,7 +219,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   // ---------------------------------------------------------------- where the camera stands for each part of the page
   const hasFilm = sections.some((q) => q.kind === "film");
   const gi0 = sections.findIndex((s) => s.kind === "shot" || s.kind === "part"), gN = sections.filter((s) => s.kind === "shot" || s.kind === "part").length;
-  const GCAM = { ring: [GX + 0.75 * H, 1.06 * H, 5.9, 0.15], deck: [GX + 0.55 * H, 1.06 * H, 6.0, 0.15], flip: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13] }[gallery];
+  const GCAM = { ring: [GX + 0.75 * H, 1.06 * H, 5.9, 0.15], deck: [GX + 0.55 * H, 1.06 * H, 6.0, 0.15], flip: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13], slide: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13] }[gallery];
   const stops = sections.map((s, i) => {
     if (s.kind === "top") return [0, 1.62 * H, 11.8, 10, 6, 0];
     if (s.kind === "who") return [RINK.x + 0.2 * H, 0.66 * H, 5.6, 16, 6, 0.24];
@@ -242,8 +242,26 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   measure(); addEventListener("resize", measure); new ResizeObserver(measure).observe(document.body);
   // (option 2's page, Divya 11 Dec: "smooth like ANITA's flythrough when I scroll". As there: the page scrolls as any
   // page does, and the 3D follows an eased copy of where it is, so a notch of the wheel is a glide, never a jump.)
-  let sy = scrollY;
+  let sy = scrollY, movedAt = 0, settling = false;
   const easeTo = (dt) => { const d = scrollY - sy; sy = !easeScroll || Math.abs(d) < 0.2 ? scrollY : sy + d * (1 - Math.exp(-dt * 1000 / 80)); };
+  // (option 2, Divya 12 Dec: "when I scroll half-way it looks bad".) Let go between two parts and the page glides on to
+  // the nearer one, so it never rests half-way between them; any scroll of hers takes over again at once.
+  if (easeScroll) {
+    addEventListener("scroll", () => { movedAt = performance.now(); }, { passive: true });
+    for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => { settling = false; }, { passive: true });
+  }
+  function settle() {
+    if (!easeScroll || settling || !centres.length || performance.now() - movedAt < 260 || (paused && paused())) return;
+    const v = scrollY + innerHeight / 2, foot = document.documentElement.scrollHeight - innerHeight;
+    if (scrollY <= 2 || scrollY >= foot - 2) return;
+    let best = 0; for (let i = 1; i < centres.length; i++) if (Math.abs(centres[i] - v) < Math.abs(centres[best] - v)) best = i;
+    const y = clamp(centres[best] - innerHeight / 2, 0, foot);
+    if (Math.abs(y - scrollY) < innerHeight * 0.06) return;
+    const lastFoot = sections[best] && sections[best].kind === "last";
+    if (lastFoot && scrollY > y) return;                                   // (past her last words, down into the foot, she may stay)
+    settling = true; scrollTo({ top: y, behavior: "smooth" });
+    setTimeout(() => { settling = false; }, 900);
+  }
   function where() {
     const v = sy + innerHeight / 2;
     if (v <= centres[0]) return 0;
@@ -353,7 +371,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     if (pace) pace(Math.min((t - last) / 1000, 0.1));
     const dt = Math.min((t - last) / 1000, 0.1);
     last = t;
-    easeTo(dt);
+    easeTo(dt); settle();
     const f = where(), i0 = Math.floor(f), i1 = Math.min(i0 + 1, stops.length - 1), u = smooth(f - i0), a = stops[i0], b = stops[i1];
     if (showT >= 0) showT += Math.min(dt, 1 / 24);
     const tau = showT;
@@ -380,7 +398,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     if (act1 !== now) arrive(act1);
     // A part's words are shown only once the camera has come to that part: while it is still on its way (past her
     // name, past the film's screen) they stay away, so they never lie over something dark going by behind them.
-    { const st = stops[act1], there = Math.abs(camNow.x - st[0]) < 1.0 * H && Math.abs(camNow.d - st[2]) < 0.9 && Math.abs(f - act1) < 0.4, show = there ? act1 : -1;
+    { const st = stops[act1], there = gallery === "slide" || (Math.abs(camNow.x - st[0]) < 1.0 * H && Math.abs(camNow.d - st[2]) < 0.9 && Math.abs(f - act1) < 0.4), show = there ? act1 : -1;   // (option 2: always the nearest part's words, never none)
       if (show !== wordsOf) { wordsOf = show; sections.forEach((q, k) => q.el.classList.toggle("here", k === show)); } }
 
     // her name, a letter each, and who brings it. Everything eases in and out: nothing starts or stops at once.
@@ -466,7 +484,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     const inG = f > gi0 - 0.6, pastG = f > gi0 + gN - 0.45;
     filmG.visible = hasFilm && f < gi0 + 0.6;                                        // the film's screen is gone once the app's screens have come: it no longer shows at the window's edge further down
     let pos, part;
-    if (gallery === "flip") { const pi = clamp(Math.round(g), 0, gN - 1); part = parts[pi]; pos = g; shotNow = firstOf[part]; }
+    if (gallery === "flip" || gallery === "slide") { const pi = clamp(Math.round(g), 0, gN - 1); part = parts[pi]; pos = g; shotNow = firstOf[part]; }
     else { pos = clamp(g, -0.6, gN - 1 + 1.2); shotNow = clamp(Math.round(pos), 0, shots.length - 1); part = partOf[shotNow]; }
     let hover = null;
     if (mouse.in && inG) { const hit = aimRay(mouse.cx, mouse.cy).intersectObjects(seen(), false)[0]; if (hit) hover = hit.object.userData.item; }
@@ -491,6 +509,18 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         if (kq >= 0) { P.position.set(sx + kq * 0.5 * H + it.hot * 0.1 * H, PY + bob + Math.min(kq, 1) * 0.06 * H + it.hot * 0.05 * H, sz - kq * 1.15 * H); P.rotation.set(-0.03, -0.1 * Math.min(kq, 1), 0); P.scale.setScalar(1); }
         else { const o = smooth(clamp(-kq, 0, 1)); P.position.set(sx - o * 3.1 * H, PY + bob, sz + o * 0.5 * H); P.rotation.set(-0.03, o * 1.25, 0); P.scale.setScalar(1 - o * 0.35); P.visible = P.visible && o < 0.98; }
         it.front = Math.abs(kq) < 0.6;
+      } else if (gallery === "slide") {                                   // (option 2, Divya 12 Dec: "half-way it looks bad")
+        // three in a row, as the signs stand, but they never turn edge-on: the next part's three come in from the right as
+        // these go out to the left, all the while facing her, a little turned the way they are going, a little smaller off
+        // the middle; so wherever the scroll stops, what is seen is phones, not their edges
+        const pi = parts.indexOf(partOf[i]), kk = i - firstOf[partOf[i]], n = countOf[partOf[i]], off = (kk - (n - 1) / 2) * (PW + 0.16 * H);
+        // (and the ones going never pass over her words or her: they shrink away where they stand, as the next come in)
+        const dk = pi - pos, ad = Math.abs(dk), SLIDE = 3 * (PW + 0.16 * H) + 1.4 * H, k = dk >= 0 ? 1 - 0.12 * Math.min(1, dk) : Math.max(0.001, 1 + 0.95 * dk);
+        P.visible = dk < 1.2 && k > 0.04;
+        P.position.set(GX + 0.85 * H + off * k + (dk >= 0 ? dk * SLIDE : dk * 0.35 * SLIDE), PY + bob + it.hot * 0.06 * H - (1 - k) * PH * 0.35, -Math.abs(off) * 0.16 - Math.min(1, ad) * 0.6 * H + it.hot * 0.4 * H);
+        P.rotation.set(-0.03, lerp(-off * 0.16 / H, 0, it.hot) - clamp(dk, -1, 1) * 0.32, 0);
+        P.scale.setScalar(k);
+        it.front = ad < 0.5;
       } else {                                                            // three in a row that turn about like signs
         const pi = parts.indexOf(partOf[i]), kk = i - firstOf[partOf[i]], n = countOf[partOf[i]], off = (kk - (n - 1) / 2) * (PW + 0.16 * H);
         const ang = clamp((pi - pos + (kk - (n - 1) / 2) * 0.1) * 2.2, -1, 1) * (Math.PI / 2);
