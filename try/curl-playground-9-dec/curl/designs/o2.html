@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curl, option 2</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F6F6F3">
+<link rel="icon" type="image/png" sizes="64x64" href="../img/icon-64.png">
+<!-- OPTION 2 (Divya, 11 Dec 2026): a blank page; Curl peeks in, confused; there are four of her; they build her name;
+     her house builds itself up round it; she goes in. Then ("Meet Curl") her home page, without its letters again.
+     Option 1 is home.html (the house straight away). A DESIGN TO LOOK AT, not the site: the landing page before Curl's home page. Her house,
+     from above at an angle, as the app shows it, drawn the light way round; she goes from room to room, and a line
+     of the App Store text says what she is doing (house.js). "Meet Curl", or the way into her TV, goes on to her app's part of this same page (app.js). -->
+<script type="importmap">{"imports":{"three":"../3d/three/three.module.min.js","three/addons/":"../3d/three/examples/jsm/"}}</script>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="app.css?v=2">
+<style>
+/* one page (Divya, 11 Dec): her story first, held in the window (scrolling moves it on); out of her TV, her app's
+   part of the page, which scrolls as a page does */
+html:not(.app),html:not(.app) body{height:100%;overflow:hidden}
+/* out of her TV: by then its light fills the window in the page's own colour, so her house simply gives way to it; her
+   app's part rises in out of that light, its words a moment after (Divya, 11 Dec: one smooth surface, no second window) */
+.approom{opacity:0;transform:scale(.94);transition:opacity 1s .15s,transform 1.4s .15s cubic-bezier(.2,.8,.2,1)}
+html.app .approom{opacity:1;transform:none}
+html.app .house{opacity:0;pointer-events:none;transition:opacity .35s}
+main,#foot,.meter{transition:opacity .8s .7s}
+html:not(.app) main,html:not(.app) #foot,html:not(.app) .meter,html:not(.app) .count{visibility:hidden;opacity:0}
+html.tvin .intro,html.tvin .now,html.tvin .dots,html.tvin .more,html.tvin .themes,html.tvin .enter{opacity:0!important;pointer-events:none;transition:opacity .5s}
+body{background:#F6F6F3}
+.house{position:fixed;inset:0;--night:0;background:radial-gradient(120% 90% at 50% 40%,#FFFFFF 0%,#F4F4F0 60%,#ECECE6 100%)}
+.house::after{content:"";position:absolute;inset:0;pointer-events:none;background:#DCE6F5;mix-blend-mode:multiply;opacity:calc(var(--night) * .55);transition:opacity .2s}
+.house::before{content:"";position:absolute;inset:0;z-index:1;/* (under the words only: over her she looked washed out) */pointer-events:none;background:linear-gradient(90deg,rgba(246,246,243,.92) 0%,rgba(246,246,243,.6) 22%,rgba(246,246,243,0) 40%),linear-gradient(0deg,rgba(246,246,243,.9) 0%,rgba(246,246,243,0) 20%)}
+.house canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}
+.house.live canvas{opacity:1}
+.house .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 12.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:opacity .5s}
+.house.live .wait{opacity:0}
+.bar .pill.plain{margin-left:0}
+.snd{width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:rgba(255,255,255,.85);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.snd svg{width:18px;height:18px}.snd .off{display:none}.snd[aria-pressed=false] .on{display:none}.snd[aria-pressed=false] .off{display:block}
+.intro{position:fixed;left:var(--pad);top:96px;z-index:20;max-width:420px;pointer-events:none}
+.intro h1{font-weight:700;font-size:clamp(30px,3.2vw,48px);line-height:1.02;letter-spacing:-.035em;margin:0 0 10px}
+.intro p{margin:0;color:var(--soft);font-size:16.5px}
+.now{position:fixed;left:0;right:0;bottom:clamp(96px,14vh,130px);z-index:20;text-align:center;pointer-events:none;padding:0 20px}
+.now .room{display:inline-block;font:600 11.5px/1 var(--text);letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:12px}
+.now p{margin:0 auto;max-width:24em;font:600 clamp(20px,2.2vw,30px)/1.25 var(--display);letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.now>*{transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
+.now.out>*{opacity:0;transform:translateY(10px)}
+.enter{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:10px}
+.dots{position:fixed;right:var(--pad);bottom:24px;z-index:20;width:128px;height:44px}
+.dots svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dots svg polyline{fill:none;stroke:#D6D6D0;stroke-width:1}
+.dots i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#CFCFC9;transition:background .3s,transform .3s}
+.dots i.was{background:#8E9099}
+.dots i.on{background:var(--ink);transform:scale(1.45)}
+html.dark .dots svg polyline{stroke:#2a2e36}html.dark .dots i.was{background:#59606c}
+/* scroll to move on (she can also just watch: it plays by itself) */
+.more{position:fixed;left:var(--pad);bottom:34px;z-index:25;display:flex;align-items:center;gap:8px;font:600 12px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);pointer-events:none;transition:opacity .6s}
+.more b{display:block;width:16px;height:24px;border:1.6px solid currentColor;border-radius:9px;position:relative}
+.more b::after{content:"";position:absolute;left:50%;top:5px;width:2px;height:5px;margin-left:-1px;border-radius:2px;background:currentColor;animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(7px)}}
+.more.gone{opacity:0}
+.more.fast{color:var(--blue)}
+@media (max-width:760px){.intro{top:78px}.intro p{display:none}.dots{display:none}}
+.themes{position:fixed;right:var(--pad);top:70px;z-index:30;display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(255,255,255,.75);border:1px solid var(--rule);font:600 12.5px/1 var(--text)}
+.themes a{padding:7px 12px;border-radius:99px;text-decoration:none;color:var(--soft)}
+.themes a[aria-current]{background:var(--ink);color:#fff}
+/* the black version */
+html.dark body{background:#050608;color:#F1F3F7}
+html.dark .house{background:radial-gradient(120% 90% at 50% 40%,#0c0f14 0%,#06070a 60%,#030305 100%)}
+html.dark .house::before{background:linear-gradient(90deg,rgba(5,6,8,.92) 0%,rgba(5,6,8,.55) 22%,rgba(5,6,8,0) 40%),linear-gradient(0deg,rgba(5,6,8,.9) 0%,rgba(5,6,8,0) 20%)}
+html.dark .house::after{background:#000;mix-blend-mode:normal;opacity:calc(var(--night) * .35)}
+html.dark .intro p{color:#9BA2B0}
+html.dark .now p{color:#F1F3F7}
+html.dark .now .room{color:#19C4EE}
+html.dark .pill.go{background:#fff;color:#0C0D10}
+html.dark .snd{background:rgba(20,22,28,.8);border-color:#2a2e36;color:#E8EBF0}
+html.dark .mark small{color:#7d8492}
+html.dark .dots i{background:#2a2e36}html.dark .dots i.on{background:#fff}
+html.dark .themes{background:rgba(20,22,28,.8);border-color:#2a2e36}html.dark .themes a{color:#9BA2B0}html.dark .themes a[aria-current]{background:#fff;color:#0C0D10}
+html.dark .house .wait{color:#59606c}
+.intro,.dots,.themes{transition:opacity .8s}
+.house::before{display:none}   /* no fog at the corners (Divya, 11 Dec) */
+html:not(.housed) .intro,html:not(.housed) .dots{opacity:0}
+</style>
+</head>
+<body>
+<div class="approom" id="approom" aria-hidden="true"><canvas id="appworld"></canvas></div>
+<div class="house" id="house" aria-hidden="true"><span class="wait"></span><canvas id="world"></canvas></div>
+<header class="bar">
+  <a class="mark" href="home.html" aria-label="Curl by ANITA"><img src="../img/icon-128.png" alt="" width="128" height="128"><span>Curl <small>by ANITA</small></span></a>
+  <button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <a class="pill go" id="store" href="#">Free on the App Store</a>
+</header>
+<nav class="themes" aria-label="Black or white"><a href="o2.html?theme=light" id="tl">White</a><a href="o2.html?theme=dark" id="td">Black</a></nav>
+<div class="intro"><h1>Curl lives in a little house on your phone.</h1><p>A tiny companion with a big memory. Watch her for a moment.</p></div>
+<div class="now out" id="now" aria-live="polite"><span class="room" id="room"></span><p id="line"></p></div>
+<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="more" id="more"><b></b><span id="moretext">Scroll to move on</span></div>
+<div class="enter"><a class="pill go" id="meet" href="#talk">Meet Curl <span aria-hidden="true">→</span></a></div>
+<div class="meter" aria-hidden="true"><i id="meter"></i></div>
+<span class="count" id="count"></span>
+<main id="main"></main>
+<div id="foot"></div>
+
+<script type="module">
+import { STORE } from "./content.js";
+const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
+if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
+document.getElementById(theme === "dark" ? "td" : "tl").setAttribute("aria-current", "page");
+import { makeSound } from "./sound.js?v=18";
+document.getElementById("store").href = STORE;
+const now = document.getElementById("now"), room = document.getElementById("room"), line = document.getElementById("line"), dots = [...document.querySelectorAll("#dots i")];
+const ORDER = ["tv", "desk", "kitchen", "rain", "gym", "bed", "door"];   // (option 2: "word" and "home" come first, with no dot)
+const root = document.documentElement;
+let house = null, app = null, appOn = false, holdUntil = 0;
+// her app's part of the page: made ready while she sits down to her TV, shown as the camera comes out of it
+const ensureApp = () => app || (app = import("./app.js?v=2").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+async function goApp() {
+  if (appOn) return; appOn = true;
+  root.classList.add("tvin");
+  try { await ensureApp(); } catch (e) { console.warn(e); }
+  holdUntil = performance.now() + 1400;                                  // (a scroll still going from the story does not run on down the page)
+  scrollTo(0, 0); root.classList.add("app");
+  setTimeout(() => house && house.stop(), 1300);
+}
+addEventListener("wheel", (e) => { if (performance.now() < holdUntil) e.preventDefault(); }, { passive: false });
+document.getElementById("meet").addEventListener("click", (e) => { e.preventDefault(); goApp(); });
+function onStop(k, s) {
+  if (k === "tv") ensureApp();
+  now.classList.add("out");
+  setTimeout(() => { room.textContent = s.room; line.textContent = s.line; now.classList.remove("out"); }, 380);
+  const at = ORDER.indexOf(k);
+  dots.forEach((d, i) => { d.classList.toggle("on", i === at); d.classList.toggle("was", at >= 0 && i < at); });
+}
+// the dots in the corner: a loose zig-zag, a little off the straight, joined by a fine line (Divya, 11 Dec)
+{ const pts = dots.map((d, i) => { const r = Math.sin(i * 12.9898 + 4.1) * 43758.5453, j = r - Math.floor(r); return [8 + i * 18.5 + (j - 0.5) * 6, (i % 2 ? 34 : 10) + (j - 0.5) * 10]; });
+  dots.forEach((d, i) => { d.style.left = pts[i][0] + "px"; d.style.top = pts[i][1] + "px"; });
+  document.getElementById("dotline").setAttribute("points", pts.map((p) => p.join(",")).join(" ")); }
+const names = await fetch("../3d/curl/companion.json").then((r) => r.json()).then((j) => j.sounds || []).catch(() => []);
+let sound = null;
+sound = makeSound("../sounds/", names); const snd = document.getElementById("snd");
+if (!sound) snd.hidden = true;
+else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
+try {
+  const { startHouse } = await import("./house.js?v=51");
+  house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, onPhase: (p) => {
+    if (p === "house") document.documentElement.classList.add("housed");
+    if (p === "tvin") root.classList.add("tvin");                        // the camera begins into her TV: the words step aside
+    if (p === "film") { goApp(); return new Promise(() => {}); }           // out of her TV: her app's part of the same page
+  } });
+  document.getElementById("house").classList.add("live");
+  // scroll (or swipe, or the down keys) to move her story on faster; let go and it plays on by itself (Divya, 11 Dec)
+  { let boost = 0, shown = 1, lastT = performance.now();
+    const more = document.getElementById("more"), moreText = document.getElementById("moretext");
+    const push = (n) => { boost = Math.min(2, boost + n); };              // (at most three times as fast: faster ran jerky)
+    addEventListener("wheel", (e) => { if (!appOn && e.deltaY > 0) push(Math.min(0.9, e.deltaY / 160)); }, { passive: true });
+    let ty = null; addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
+    addEventListener("touchmove", (e) => { if (appOn || ty === null) return; const dy = ty - e.touches[0].clientY; ty = e.touches[0].clientY; if (dy > 0) push(dy / 60); }, { passive: true });
+    addEventListener("keydown", (e) => { if (!appOn && ["ArrowDown", "PageDown", " "].includes(e.key)) push(0.8); });
+    const run = (t) => { requestAnimationFrame(run); const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+      if (appOn) return;
+      boost *= Math.exp(-dt * 1.2); shown += (1 + boost - shown) * (1 - Math.exp(-dt * 2.5)); house.speed(shown);
+      const fast = shown > 1.3; more.classList.toggle("fast", fast); moreText.textContent = fast ? "Moving on ×" + shown.toFixed(1).replace(/\.0$/, "") : "Scroll to move on"; };
+    requestAnimationFrame(run); }
+} catch (e) {
+  console.warn(e);
+  document.querySelector(".wait").textContent = "Curl’s house needs 3D.";
+  goApp();
+}
+</script>
+</body>
+</html>

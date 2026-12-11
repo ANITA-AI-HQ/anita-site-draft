@@ -1,0 +1,553 @@
+/* Curl's site as one white room in 3D, second take (Divya, 10 Dec 2026, fifth round: "I like the second one ... the
+   walking space is high ... each letter of CURL to come one by one, landing, as we planned before, then the movement
+   towards the video ... I don't like the walking 3D Curl: from the video on, make something different").
+   - Her name is brought in, a letter each: the c rolls in, the u drops, the r slides in, the l drops; one of her
+     lands on a letter after each, dressed her own way, and Curl pops up in front. Then they take turns performing.
+   - Scroll: the camera travels to a big screen where her film plays (she sits on its top).
+   - Then the app's screens, in one place, with no walking. Three ways (`gallery`):
+       "ring": all twelve phones stand in a ring that turns, bringing each to the front;
+       "deck": they wait in a line going back into the room; each comes to the front and leaves to the side, and
+               she leans out from behind the front one, in new clothes for each part;
+       "flip": three phones stand in a row and turn about like signs to show the next part's screens.
+   Her model, moves and faces are her own code (../3d/curl/, unchanged); what she wears is J's (../wear/). */
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { Companion, Stage } from "../3d/curl/companion.js";
+import { Wardrobe } from "../wear/wear.js";
+import { LETTERS, SEAT as U_SEAT, WIDE as WORD_W } from "./curlword.js";   // her name in DM Sans Bold (Divya, 11 Dec)
+
+const FOLDER = new URL("../3d/curl/", import.meta.url).href, WEAR = new URL("../wear/", import.meta.url).href;
+const rad = (d) => (d * Math.PI) / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (t) => t * t * (3 - 2 * t), outCubic = (t) => 1 - Math.pow(1 - t, 3);
+const bounce = (t) => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375; return n * (t -= 2.625 / d) * t + 0.984375; };
+const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
+const LOOP = { dance: 2.8, excited: 2, talk: 2.4, listen: 2.4, look_around: 2.4, think: 2.4, giggle: 1.6 };
+const WEARS = { talk: ["headphones_black"], day: ["hat_capcurl", "top_merch"], memory: [], map: ["hat_bucket", "top_tee"], import: ["hat_capback", "top_varsity"], life: ["hoodie_down"], replies: [] };
+const DOES = { talk: ["talk", 2.6], day: ["excited", 2.2], memory: ["think", 2.6], map: ["look_around", 2.6], import: ["idea"], life: ["dance", 3], replies: ["listen", 2.6] };
+
+function rounded(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+const box = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.lineTo(x, y + h); s.closePath(); return s; };
+const arc = (cx, cy, ro, ri, a0, a1) => { const s = new THREE.Shape(); s.absarc(cx, cy, ro, a0, a1, false); s.absarc(cx, cy, ri, a1, a0, true); s.closePath(); return s; };
+const flatUV = (geo, w, h) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return geo; };
+
+export async function startScene({ canvas, sections, shots, parts, film, gallery = "ring", onPhone, onShot, sound = null, foot = null, onLanded = null, skip = false }) {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const [buf, info, faces, marks] = await Promise.all([fetch(FOLDER + "companion.glb").then((r) => r.arrayBuffer()), json(FOLDER + "companion.json"), json(FOLDER + "faces.json"), json(FOLDER + "marks.json")]);
+  const make = async (voice = null) => new Companion(await loader.parseAsync(buf.slice(0), FOLDER), info, faces, marks, voice, FOLDER);
+  const QUIET = ["servo_up", "servo_down", "servo_tick", "snore"];
+  const c = await make(sound && sound.voice(1, QUIET));
+  const stage = new Stage(canvas, { background: "white", controls: false });
+  stage._place = () => {};
+  stage.add(c);
+  const H = c.height, cam = stage.camera, scene = stage.scene;
+  cam.fov = 30; cam.far = 90 * H; cam.near = 0.2 * H;
+  stage.final.uniforms.uHaze.value = 0.2;
+  const walker = new THREE.Group(), turn = new THREE.Group();
+  walker.add(turn); turn.add(c.root); scene.add(walker);
+  const wardrobe = new Wardrobe(c, WEAR);
+  const sun = scene.children.find((o) => o.isDirectionalLight);
+  Object.assign(sun.shadow.camera, { left: -5.5 * H, right: 5.5 * H, top: 5.5 * H, bottom: -5.5 * H, far: 16 * H });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 9;
+  stage.floor.material.opacity = 0.2;
+  const ink = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.05 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.35, metalness: 0.3 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
+
+  // ---------------------------------------------------------------- her name: four solid letters, each brought in
+  // (Divya, 10 Dec: "the C's landing is perfect: I want its Curl to come with it, kicking it from the corner, walking,
+  // and jumping on it. The L can have the balloon landing, slow. The r can have the skating Curl. The U can have the
+  // music Curl sitting in its bottom, shaking her legs, vibing to her music. And make every landing a proper one: it
+  // feels like a fast fall.") So nothing drops any more: the c is kicked and rolls, the u is let down gently with her
+  // sitting in it, the r glides in beside the skater, and the l floats down under Curl's balloon.
+  const FLOOR = gallery === "deck" ? 0 : -0.06 * H;
+  const U = 1.55 * H, EX = { depth: 0.36, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 4, curveSegments: 40 };
+  const WIDE = WORD_W, ZL = -0.5 * H;
+  const LET = LETTERS.map((L) => ({ x: L.x, w: L.w, h: L.h, shapes: L.c.map((c) => new THREE.Shape(Array.from({ length: c.length / 2 }, (_, n) => new THREE.Vector2(c[2 * n], c[2 * n + 1])))) }));
+  const word = new THREE.Group();
+  for (const L of LET) {
+    const g = new THREE.Group(), p = new THREE.Group();
+    for (const sh of L.shapes) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, EX), ink); m.castShadow = true; m.position.set(-L.w / 2, -L.h / 2, -EX.depth / 2); p.add(m); }
+    g.add(p); g.scale.setScalar(U);
+    L.home = new THREE.Vector3((L.x + L.w / 2 - WIDE / 2) * U, (L.h / 2) * U + FLOOR, ZL);
+    L.g = g; L.p = p;
+    word.add(g);
+  }
+  scene.add(word);
+  const [LC, LU, LR, LL] = LET;
+  // one flows into the next: the u is on its way before the first of them is up on the c, the r before the u's is seated, the l as the r settles
+  const TIME = { c0: 0.2, c1: 3.2, cwalk: 4.9, up: 5.8, u0: 3.6, u1: 6.3, ubehind: 7.1, useat: 7.9, r0: 6.6, r1: 9.4, l0: 9.0, l1: 12.8 }, WHOLE = 13.2, CX0 = -4.4 * U, UX0 = 4.4 * U;
+  const TOPC = new THREE.Vector3(LC.home.x, LC.home.y + (LC.h / 2 + 0.02) * U, ZL);
+  // her seat in the u: at the front of its cup, as on a swing, so that her legs hang out over its front and swing there
+  const SEAT = new THREE.Vector3(LU.home.x, FLOOR + (U_SEAT + 0.04) * U, ZL + 0.5 * H)   /* (her arms in front of the u's sides, not in them) */, UFRONT = new THREE.Vector3(LU.home.x, FLOOR, ZL + 1.05 * H);
+  const FSPOT = new THREE.Vector3(13 * H - 2.15 * H, FLOOR, 0.95 * H);        // where the skater stands by the film's screen
+  const RINK = new THREE.Vector3(LR.home.x - 0.3 * U, FLOOR, ZL + 1.0 * H), RIN = new THREE.Vector3(LR.home.x, FLOOR, ZL + 1.0 * H), LTOP = new THREE.Vector3(LL.home.x, LL.home.y + (LL.h / 2 + 0.025) * U, ZL);
+  const CAST = [
+    { id: "dash", wear: ["top_varsity"], face: "pleased", yaw: 0.25, acts: ["nod", "giggle", "look_around"] },
+    { id: "bop", wear: ["headphones_black"], face: "joy", yaw: 0.05, acts: [] },
+    { id: "zip", wear: ["headband_curl", "shoes_skates"], face: "excited", yaw: -0.2, acts: [] },
+  ];
+  // The skater's shoes: the pair drawn for the playground page, which Divya chose there (a dark boot with a dark
+  // cuff, a toe cap, a strap and four big wheels in a neon pink-red, pale hubs, a toe stop), each tied to one of her
+  // foot bones so that it moves with her foot. J's own skates (wear/shoes_skates) are too small to be seen at her
+  // size here. Returns how far she is lifted by the wheels under her.
+  function skates(m) {
+    const BIG = 1.5, R = 0.0115, LIFT = 0.022 * BIG;
+    let skel = null;
+    m.root.traverse((o) => { if (!skel && o.isSkinnedMesh && o.skeleton) skel = o.skeleton; });
+    if (!skel) return 0;
+    const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...more });
+    const pale = paint(0xf4f7f9), dark = paint(0x15181d, { roughness: 0.7 }), hers = paint(0xff3d6e, { roughness: 0.35, emissive: 0xff2a5c, emissiveIntensity: 0.4 });
+    const wheelG = new THREE.CylinderGeometry(R, R, 0.009, 24), hubG = new THREE.CylinderGeometry(R * 0.45, R * 0.45, 0.0098, 16), truckG = new THREE.BoxGeometry(0.02, 0.006, 0.006);
+    wheelG.rotateZ(Math.PI / 2); hubG.rotateZ(Math.PI / 2);
+    const plateG = new THREE.BoxGeometry(0.021, 0.004, 0.054), ballG = new THREE.SphereGeometry(1, 24, 16), cuffG = new THREE.CylinderGeometry(0.0138, 0.0125, 0.02, 20);
+    const strapG = new THREE.BoxGeometry(0.032, 0.0055, 0.009), stopG = new THREE.CylinderGeometry(0.0045, 0.0055, 0.007, 14);
+    let worn = 0;
+    for (const [name, sx] of [["foot_L", 1], ["foot_R", -1]]) {
+      const bone = m.bones[name], bi = skel.bones.indexOf(bone);
+      if (!bone || bi < 0) continue;
+      const g = new THREE.Group(), put = (geo, mat, x, y, z, scale = null, rx = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (scale) o.scale.set(...scale); o.rotation.x = rx; o.frustumCulled = false; o.castShadow = true; g.add(o); };
+      for (const z of [-0.016, 0.02]) { put(truckG, dark, 0, R, z); for (const x of [-0.0125, 0.0125]) { put(wheelG, hers, x, R, z); put(hubG, pale, x, R, z); } }
+      put(plateG, dark, 0, 2 * R + 0.001, 0.002);
+      put(ballG, dark, 0, 0.036, 0.003, [0.0155, 0.0125, 0.03]);
+      put(ballG, hers, 0, 0.0335, 0.022, [0.0138, 0.0095, 0.0125]);
+      put(cuffG, dark, 0, 0.052, -0.008);
+      put(strapG, hers, 0, 0.0465, 0.005, null, -0.5);
+      put(stopG, hers, 0, 0.012, 0.036, null, 0.5);
+      g.scale.setScalar(BIG);
+      g.position.set(sx * 0.0414 * 1.12, -LIFT, 0.003);
+      g.updateMatrix();
+      g.matrix.premultiply(skel.boneInverses[bi]);
+      g.matrix.decompose(g.position, g.quaternion, g.scale);
+      bone.add(g);
+      worn++;
+    }
+    return worn ? LIFT * m.root.scale.y : 0;
+  }
+  function nudge(bone, axis, by) {
+    if (!bone) return;
+    const u = bone.userData.nudge || (bone.userData.nudge = {}), was = u[axis] || { set: NaN, by: 0 };
+    const base = bone.rotation[axis] === was.set ? was.set - was.by : bone.rotation[axis];   // untouched since last frame: take last frame's nudge off
+    bone.rotation[axis] = base + by;
+    u[axis] = { set: bone.rotation[axis], by };
+  }
+  const cast = [];
+  const castReady = (async () => {
+    for (const C of CAST) {
+      try {
+        const m = await make(sound && sound.voice(0.75, QUIET));
+        m.face.cache = c.face.cache; m.camera = cam;
+        if (m.screen) { m.screen.material.envMap = stage.glassSky; m.screen.material.needsUpdate = true; }
+        const g = new THREE.Group();
+        g.add(m.root); g.visible = false;
+        scene.add(g, m.marks.group);
+        const w = new Wardrobe(m, WEAR);
+        await w.show(C.wear.map((id) => ({ id })));
+        if (faces.faces[C.face]) m.kept = C.face;
+        { const u = m.body && m.body.material.userData.uniforms; if (u && u.uRim) u.uRim.value.set(u.uRim.value.x * 1.7, u.uRim.value.y * 0.5); }
+        const lift = 0;                                                  // (the pair drawn here, skates(), is not used: Divya, 10 Dec, "the old skating shoes were good")
+        if (C.id === "zip") g.rotation.order = "YXZ";                   // her lean and her sway are her own, whichever way she is turned
+        cast.push({ m, g, w, C, n: 0, key: "", pulse: 0, lift });
+      } catch (e) { console.warn("one of the three stays away:", e); }
+    }
+  })();
+  // Curl's balloon: she comes down on the l under it, and keeps it while she stands there
+  const balloon = new THREE.Group(), bits = [];
+  let string = null;
+  const KNOT = new THREE.Vector3(0.34 * H, 1.42 * H, -0.24 * H);        // (her other side now: Divya, 10 Dec, "carried in the opposite hand")
+  { const blue = new THREE.MeshStandardMaterial({ color: 0x19c4ee, roughness: 0.25, emissive: 0x0a6f92, emissiveIntensity: 0.3 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.25 * H, 32, 24), blue);
+    b.scale.y = 1.15; b.position.set(KNOT.x, KNOT.y + 0.31 * H, KNOT.z); b.castShadow = true; balloon.userData.ball = b;
+    const knot = new THREE.Mesh(new THREE.ConeGeometry(0.04 * H, 0.06 * H, 12), blue); knot.position.set(KNOT.x, KNOT.y + 0.015 * H, KNOT.z);
+    // its string: from her right hand, behind her, up to its knot (Divya, 10 Dec: "tied to its right hand, backside"); drawn anew each frame, since her hand moves
+    string = new THREE.Mesh(new THREE.CylinderGeometry(0.007 * H, 0.007 * H, 1, 6), new THREE.MeshBasicMaterial({ color: 0x7d808a }));
+    balloon.add(b, knot, string); walker.add(balloon);
+    for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03 * H, 8, 6), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x8ff2ff : 0xffffff })); m.visible = false; const a = (i / 14) * Math.PI * 2 + ((i * 37) % 10) * 0.04; m.userData.v = new THREE.Vector3(Math.cos(a), Math.sin(a), ((i % 5) - 2) * 0.2).multiplyScalar(H * (0.9 + ((i * 53) % 8) * 0.09)); scene.add(m); bits.push(m); } }
+
+  // ---------------------------------------------------------------- the film's screen
+  const FX = 13 * H, FW = 5.0 * H, FH = (FW * 9) / 16, FY = FH / 2 + 0.22 * H;
+  const filmG = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(rounded(FW + 0.16 * H, FH + 0.16 * H, 0.16 * H), { depth: 0.08 * H, bevelEnabled: true, bevelSize: 0.02 * H, bevelThickness: 0.02 * H, bevelSegments: 3, curveSegments: 12 }), shell);
+  rim.castShadow = true; rim.position.z = -0.1 * H;
+  const tex = new THREE.TextureLoader();
+  const poster = film.poster ? tex.load(film.poster) : null; if (poster) poster.colorSpace = THREE.SRGBColorSpace;   // (no film now: Divya, 11 Dec)
+  const vmap = new THREE.VideoTexture(film); vmap.colorSpace = THREE.SRGBColorSpace;
+  const filmScreen = new THREE.Mesh(flatUV(new THREE.ShapeGeometry(rounded(FW, FH, 0.1 * H), 12), FW, FH), new THREE.MeshBasicMaterial({ map: poster, toneMapped: false }));
+  filmScreen.position.z = 0.012 * H;
+  filmG.add(rim, filmScreen);
+  filmG.position.set(FX + 0.6 * H, FY, -0.2 * H);
+  scene.add(filmG);
+  const ON_FILM = new THREE.Vector3(FX + 0.6 * H + FW * 0.3, FY + FH / 2 + 0.1 * H, -0.2 * H);
+
+  // ---------------------------------------------------------------- the app's screens
+  const GX = sections.some((q) => q.kind === "film") ? FX + 10.5 * H : FX;   // (no film now, Divya 11 Dec: the phones stand where its screen stood, so nothing empty goes by)
+  const PW = 0.9 * H, PH = PW * (1305 / 600), PD = 0.05 * H, PR = 0.13 * H, PY = PH / 2 + 0.07 * H;
+  const bodyGeo = new THREE.ExtrudeGeometry(rounded(PW, PH, PR), { depth: PD, bevelEnabled: true, bevelSize: PD * 0.3, bevelThickness: PD * 0.3, bevelSegments: 4, curveSegments: 16 });
+  bodyGeo.translate(0, 0, -PD / 2);
+  const SW = PW * 0.95, SH = PH * 0.976;
+  const screenGeo = flatUV(new THREE.ShapeGeometry(rounded(SW, SH, PR * 0.8), 16), SW, SH);
+  const phones = shots.map((s, i) => {
+    const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, shell);
+    body.castShadow = true;
+    const map = tex.load(s.src); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+    screen.position.z = PD / 2 + PD * 0.3 + 0.0006;
+    g.add(body, screen); g.visible = false;
+    scene.add(g);
+    const it = { g, body, i, hot: 0, phase: i * 1.7 };
+    body.userData.item = it;
+    return it;
+  });
+  const partOf = shots.map((s) => s.part), firstOf = {}, countOf = {};
+  shots.forEach((s, i) => { if (!(s.part in firstOf)) firstOf[s.part] = i; countOf[s.part] = (countOf[s.part] || 0) + 1; });
+  // where she stands beside them (ring, flip): on a low round step
+  const SPOT = gallery === "deck" ? new THREE.Vector3(GX + 0.75 * H + PW / 2 + 0.2 * H, 0, 0.3 * H) : new THREE.Vector3(GX - (gallery === "ring" ? 0.55 : 1.4) * H, 0, (gallery === "ring" ? 0.7 : 0.75) * H);
+  let stepMesh = null;
+  if (gallery !== "deck") { const st = stepMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * H, 0.66 * H, 0.06 * H, 64), white); st.position.set(SPOT.x, -0.03 * H + 0.001, SPOT.z); st.castShadow = true; scene.add(st); stage.floor.position.y = -0.06 * H; }
+
+  // ---------------------------------------------------------------- where the camera stands for each part of the page
+  const hasFilm = sections.some((q) => q.kind === "film");
+  const gi0 = sections.findIndex((s) => s.kind === "shot" || s.kind === "part"), gN = sections.filter((s) => s.kind === "shot" || s.kind === "part").length;
+  const GCAM = { ring: [GX + 0.75 * H, 1.06 * H, 5.9, 0.15], deck: [GX + 0.55 * H, 1.06 * H, 6.0, 0.15], flip: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13] }[gallery];
+  const stops = sections.map((s, i) => {
+    if (s.kind === "top") return [0, 1.62 * H, 11.8, 10, 6, 0];
+    if (s.kind === "who") return [RINK.x + 0.2 * H, 0.66 * H, 5.6, 16, 6, 0.24];
+    if (s.kind === "film") return [FX + 0.15 * H, 1.78 * H, 9.6, 7, 3, 0.12];
+    if (s.kind === "know") return [SPOT.x, 0.6 * H, 4.8, 18, 5, 0.22];
+    if (s.kind === "about") return [SPOT.x, 0.6 * H, 4.8, -18, 5, 0.22];   // (from option 2: her first words, after the screens)
+    if (s.kind === "last") return [SPOT.x, 0.8 * H, 4.0, -10, 2, 0.3];
+    return [GCAM[0], GCAM[1], GCAM[2], ((i - gi0) % 2 ? 4 : -4), 4, GCAM[3]];
+  });
+
+  // ---------------------------------------------------------------- the window, the mouse, the scroll
+  let W = 1, Hh = 1;
+  const fit = () => { W = canvas.clientWidth || 1; Hh = canvas.clientHeight || 1; stage.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1700 / W)); stage.resize(); };
+  new ResizeObserver(fit).observe(canvas); fit();
+  const mouse = { x: 0, y: 0, cx: -1, cy: -1, in: false };
+  addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.in = e.target === canvas; }, { passive: true });
+  let centres = [];
+  const measure = () => { centres = sections.map((s) => { const r = s.el.getBoundingClientRect(); return r.top + scrollY + r.height / 2; }); };
+  measure(); addEventListener("resize", measure); new ResizeObserver(measure).observe(document.body);
+  function where() {
+    const v = scrollY + innerHeight / 2;
+    if (v <= centres[0]) return 0;
+    for (let i = 0; i < centres.length - 1; i++) if (v < centres[i + 1]) return i + (v - centres[i]) / (centres[i + 1] - centres[i]);
+    return centres.length - 1;
+  }
+  const ray = new THREE.Raycaster(), point = new THREE.Vector2();
+  const aimRay = (px, py) => { const r = canvas.getBoundingClientRect(); point.set(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1); ray.setFromCamera(point, cam); return ray; };
+  const seen = () => phones.filter((p) => p.g.visible && p.front).map((p) => p.body);
+  function act(m, name, secs) {
+    if (!m.clips[name]) return;
+    if (m.clips[name].loop) { m.play(name); setTimeout(() => m.current === name && m.play("idle"), (secs || LOOP[name] || 2) * 1000); } else m.play(name);
+  }
+  const perform = (q) => (q.C.acts.length ? act(q.m, q.C.acts[q.n++ % q.C.acts.length]) : q.m.showFace("giggle", 1.8));
+  const everyone = () => [...cast.filter((q) => q.g.visible).map((q) => ({ m: q.m, q })), ...(walker.visible ? [{ m: c, q: null }] : [])];
+  function curlAt(r) {
+    let best = null;
+    for (const one of everyone()) { for (const mesh of one.m.meshes) if (mesh.isSkinnedMesh) mesh.computeBoundingSphere(); const h = r.intersectObjects(one.m.meshes, false)[0]; if (h && (!best || h.distance < best.h.distance)) best = { ...one, h }; }
+    return best;
+  }
+  // What they say (Divya, 10 Dec: "each Curl to talk on the context: one or two words, or at least a sound").
+  // Only her own sounds, one at a time (the words beside each call are notes, never shown). Her own little sounds put
+  // into words, or a few words of the page itself. (For Dee: these are new words on Curl's site.)
+  let speak = null;
+  function say(who, text, snd) {
+    if (!who) return;
+    const t = performance.now();
+    if (speak && t < speak.until - 500 && speak.who !== who) return;     // someone is still speaking: wait your turn
+    speak = { who, until: t + 1500 };                                   // (the words are only notes here: Divya, 10 Dec, "I don't want text shown: sound")
+    if (snd && sound) sound.one(snd, 0.85);
+  }
+  const WORDS = { talk: ["Hello!", "hello"], day: ["Yay!", "yay"], memory: ["Hmm.", "hmm"], map: ["Oh!", "oh"], import: ["Ding!", "ding"], life: ["Hee hee!", "giggle"], replies: ["Mhm.", "mhm"] };
+  let reactUntil = 0;
+  const free = (ms = 1500) => { const t = performance.now(); if (t < reactUntil) return false; reactUntil = t + ms; return true; };
+  const popAt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let mainPulse = 0, overCurl = null, lastLook = 0, popped = -1, landed = false;
+  canvas.addEventListener("click", (e) => {
+    if (!landed) return;
+    const r = aimRay(e.clientX, e.clientY);
+    const hit = r.intersectObjects(seen(), false)[0];
+    if (hit) return onPhone && onPhone(hit.object.userData.item.i);
+    if (balloon.visible && popped < 0 && walker.visible) {               // her balloon, popped: a click on it, or just beside it
+      const P = balloon.userData.ball.getWorldPosition(new THREE.Vector3()), a = P.clone().project(cam), b = P.clone().setY(P.y + 0.3 * H).project(cam), rc = canvas.getBoundingClientRect();
+      const px = rc.left + ((a.x + 1) / 2) * rc.width, py = rc.top + ((1 - a.y) / 2) * rc.height, rr = Math.max(18, (Math.abs(b.y - a.y) / 2) * rc.height * 1.25);
+      if (Math.hypot(e.clientX - px, e.clientY - py) <= rr) { popped = performance.now(); popAt.copy(P); if (sound) { sound.snap(); sound.one("pop_1", 0.9); } c.play("surprised"); say("main", "Oh!"); return; }
+    }
+    const who = curlAt(r);
+    if (!who || !free()) return;
+    { const b0 = who.m.boneAt(who.h) || "", id0 = who.q && who.q.C.id;
+      say(who.q || "main", id0 === "zip" ? "Wee!" : id0 === "bop" ? "Hee hee!" : who.h.object === who.m.screen ? "Oh!" : b0.startsWith("curl") ? "Boing!" : b0.startsWith("foot") ? "Hup!" : "Hey!"); }
+    if (who.q) {                                                          // each of the four answers her own way, with her own sound
+      who.q.pulse = 1;
+      if (who.q.C.id === "zip") { who.m.showFace("joy", 1.6); if (sound) sound.one("wee", 0.9); }
+      else if (who.q.C.id === "bop") { who.q.kick = 1; who.m.showFace("giggle", 1.8); if (sound) sound.one("giggle", 0.9); }
+      else { const bone = who.m.boneAt(who.h) || ""; if (!who.m._react(bone.startsWith("curl") ? "boing" : bone.startsWith("foot") ? "hop" : "poke")) { who.m.showFace("joy", 1.6); if (sound) sound.one("heh", 0.9); } }
+    }
+    else { mainPulse = 1; if (!c.tap(who.h)) { c.showFace("joy", 1.6); if (sound) sound.one("heh", 0.8); } }
+  });
+  canvas.addEventListener("pointermove", (e) => {                         // the mouse comes over one of them: big eyes for a moment
+    const t = performance.now();
+    if (t - lastLook < 110) return;
+    lastLook = t;
+    const who = curlAt(aimRay(e.clientX, e.clientY));
+    const m = who ? who.m : null;
+    if (m && m !== overCurl && performance.now() > reactUntil) m.showFace("wow", 0.9);
+    overCurl = m;
+  });
+  let turnOf = 0, T0 = -1, showT = -1, now = -1, hotShot = -1;
+  setInterval(() => {                                                    // once her name is whole: Dash on the c and Curl on the l take turns
+    if (now > 1 || document.hidden || !landed || showT < WHOLE + 1 || !free(2200)) return;
+    const dash = cast.find((q) => q.C.id === "dash");
+    if (turnOf++ % 2 && dash) perform(dash); else if (place === "front") act(c, ["hello", "look_around", "nod"][turnOf % 3]);
+  }, 5200);
+  Promise.race([castReady, new Promise((r) => setTimeout(r, 12000))]).then(() => {
+    for (const q of cast) { q.g.position.set(0, -60 * H, 0); q.g.visible = true; }
+    setTimeout(() => { T0 = 1; showT = skip ? WHOLE + 0.6 : 0; }, skip ? 300 : 900);   // (skip: from option 2, where her name was built already)
+  });
+
+  // ---------------------------------------------------------------- her: where she is, what she has on
+  let filmGo = 0, popY = 0, wordsOf = -2, rim0 = null;
+  const fired = {}, once = (name, when, tau, fn) => { if (tau >= when && !fired[name]) { fired[name] = true; if (tau < when + 0.5) fn(); } };
+  let place = "front", worn = null, wornWant = null, spin = 0, out = 1, shotNow = -1, mainSaid = false;
+  function dress(part) {                                                 // a quick turn about, and she has other clothes on
+    if (part === worn) return;
+    worn = part; spin = 1;
+    wardrobe.show((WEARS[part] || []).map((id) => ({ id })));
+  }
+  function arrive(i) {
+    now = i;
+    const kind = sections[i].kind;
+    clearTimeout(filmGo);
+    const zip = cast.find((q) => q.C.id === "zip");
+    if (kind === "film") {                                                // the skater starts her film: a jump, and it plays
+      filmGo = setTimeout(() => { const p = film.play(); if (p && p.catch) p.catch(() => {}); filmScreen.material.map = vmap; if (zip) { act(zip.m, "excited", 1.6); say(zip, "Yay!"); } }, 1500);
+    } else if (!film.paused) film.pause();
+    if (kind === "know") { act(c, "nod"); setTimeout(() => say("main", "Ask me!", "heh"), 500); }
+    if (kind === "last") { c.showFace("love", 2.2); setTimeout(() => say("main", "Aww.", "aww"), 600); }
+  }
+
+  const camNow = { x: 0, y: 0, d: 10, az: 0, el: 0, sh: 0 }, tmp = new THREE.Vector3();
+  let last = performance.now(), first = true, yaw = 0, lean = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = t; return; }
+    const dt = Math.min((t - last) / 1000, 0.1);
+    last = t;
+    const f = where(), i0 = Math.floor(f), i1 = Math.min(i0 + 1, stops.length - 1), u = smooth(f - i0), a = stops[i0], b = stops[i1];
+    if (showT >= 0) showT += Math.min(dt, 1 / 24);
+    const tau = showT;
+    if (!landed && tau >= WHOLE) { landed = true; if (onLanded) onLanded(); }                            // seconds since her name began to arrive
+    const intro = (1 - smooth(clamp(tau / WHOLE, 0, 1))) * (1 - clamp(f * 2.5, 0, 1));
+    const far = Math.sin(Math.PI * u) * Math.min(2, (Math.abs(b[0] - a[0]) / H) * 0.2);
+    const want = { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), d: lerp(a[2], b[2], u) + far, az: lerp(a[3], b[3], u), el: lerp(a[4], b[4], u), sh: lerp(a[5], b[5], u) };
+    const k = first ? 1 : 1 - Math.exp(-dt * 3.4);
+    for (const key in want) camNow[key] += (want[key] - camNow[key]) * k;
+    first = false;
+    const narrow = W / Hh < 1.7 ? 1.7 / (W / Hh) : 1;
+    const az = rad(camNow.az - 8 * intro) + mouse.x * 0.14, el = rad(camNow.el) - mouse.y * 0.06, d = camNow.d * H * narrow;
+    camNow.x += 0;
+    const lookX = camNow.x;
+    cam.position.set(lookX + Math.sin(az) * Math.cos(el) * d, camNow.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
+    cam.lookAt(tmp.set(lookX, camNow.y, 0));
+    const cover = foot ? Math.max(0, innerHeight - foot.getBoundingClientRect().top) : 0;   // as the foot of the page comes up over the room, the room moves up with it, so she still looks over its edge
+    cam.setViewOffset(W, Hh, -camNow.sh * W, cover * 0.62, W, Hh);
+    cam.updateMatrixWorld();
+    sun.position.set(camNow.x - 0.6 * H, 6 * H, 1.6 * H); sun.target.position.set(camNow.x, 0, 0); sun.target.updateMatrixWorld();
+    stage.floor.position.x = camNow.x;
+    const half = Math.tan(rad(15)) * d * (W / Hh) + 1.2 * H;              // how far to each side the camera sees
+    const act1 = Math.round(f);
+    if (act1 !== now) arrive(act1);
+    // A part's words are shown only once the camera has come to that part: while it is still on its way (past her
+    // name, past the film's screen) they stay away, so they never lie over something dark going by behind them.
+    { const st = stops[act1], there = Math.abs(camNow.x - st[0]) < 1.0 * H && Math.abs(camNow.d - st[2]) < 0.9 && Math.abs(f - act1) < 0.4, show = there ? act1 : -1;
+      if (show !== wordsOf) { wordsOf = show; sections.forEach((q, k) => q.el.classList.toggle("here", k === show)); } }
+
+    // her name, a letter each, and who brings it. Everything eases in and out: nothing starts or stops at once.
+    const near = camNow.x < 11 * H, sec = t / 1000, io = (q) => (q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2), span = (a, b) => clamp((tau - a) / (b - a), 0, 1);
+    word.visible = near;
+    const begin = (L, from) => { L.g.visible = near && tau >= from; L.g.position.copy(L.home); L.p.rotation.z = 0; return L.g.visible; };
+    let cOff = 0, uOff = 0, rOff = 0, rQ = 1, lY = 0, lX = 0;
+    const so = (q) => Math.sin((q * Math.PI) / 2);                        // moving from the first moment, and slowing to rest
+    if (begin(LC, TIME.c0)) { cOff = CX0 * (1 - so(span(TIME.c0, TIME.c1))); LC.g.position.x += cOff; LC.p.rotation.z = -cOff / (0.56 * U); }
+    if (begin(LU, TIME.u0)) { const q = span(TIME.u0, TIME.u1); uOff = UX0 * (1 - so(q)); LU.g.position.x += uOff; LU.p.rotation.z = 0.05 * Math.sin(q * Math.PI); }
+    if (begin(LR, TIME.r0)) { rQ = span(TIME.r0, TIME.r1); rOff = (1 - so(rQ)) * 6.5 * U; LR.g.position.x += rOff; LR.p.rotation.z = 0.07 * (1 - so(rQ)); }
+    if (begin(LL, TIME.l0)) { const q = span(TIME.l0, TIME.l1); lY = (1 - so(q)) * 3.6 * U; lX = Math.sin(tau * 1.5) * 0.12 * U * (1 - q); LL.g.position.y += lY; LL.g.position.x += lX; LL.p.rotation.z = Math.sin(tau * 1.5 + 0.8) * 0.045 * (1 - q); }
+    once("croll", TIME.c0, tau, () => sound && sound.roll(TIME.c1 - TIME.c0 - 0.3, 0.9)); once("upush", TIME.u0, tau, () => sound && sound.roll(TIME.u1 - TIME.u0 - 0.2, 0.7, 260)); once("rslide", TIME.r0, tau, () => sound && sound.roll(TIME.r1 - TIME.r0 - 0.3, 0.6, 700)); once("lfloat", TIME.l0, tau, () => sound && sound.breeze(TIME.l1 - TIME.l0 - 0.4));
+    once("cland", TIME.c1 - 0.3, tau, () => sound && sound.thud(0.4, 70)); once("uland", TIME.u1 - 0.25, tau, () => sound && sound.thud(0.4, 62));
+    // each of them makes a small sound as she takes her place (the c's and the l's from their own moves; these two here)
+    once("bopin", TIME.useat - 0.25, tau, () => { const b = cast.find((q) => q.C.id === "bop"); if (b) b.m.showFace("joy", 1.6); say(b, "La la!", "yay"); });
+    once("zipin", TIME.r1 + 0.1, tau, () => { const z = cast.find((q) => q.C.id === "zip"); if (z) z.m.showFace("giggle", 1.4); say(z, "Heh!", "heh"); });
+ once("rland", TIME.r1 - 0.3, tau, () => sound && sound.thud(0.4, 74)); once("lland", TIME.l1 - 0.15, tau, () => sound && sound.thud(0.4, 58));
+    for (const q of cast) {
+      const G = q.g, id = q.C.id;
+      let key = "", show = false, skate = 0;
+      if (id !== "zip") G.rotation.set(0, q.C.yaw, 0);
+      if (near && tau >= 0 && id !== "zip") {
+        if (id === "dash") {                                               // she is there first, and waves; the c rolls in past her; she goes a few steps after it and jumps up onto it
+          show = true;
+          const by = LC.home.x - 0.86 * U, zb = ZL - 0.42 * H;
+          if (tau < TIME.c1 - 0.5) show = false;
+          else if (tau < TIME.cwalk) { const e = io(span(TIME.c1 - 0.5, TIME.c1 + 0.35)), back = io(span(TIME.cwalk - 0.35, TIME.cwalk)); G.position.set(lerp(LC.home.x - 0.2 * U, by, e), FLOOR, lerp(zb, ZL, back)); G.rotation.y = 0.35; G.rotation.z = 0.32 * e * (1 - back); key = "nod:a"; }
+          else if (tau < TIME.up) { const k = span(TIME.cwalk, TIME.up), e = io(k); G.position.set(lerp(by, TOPC.x, e), lerp(FLOOR, TOPC.y, e) + Math.sin(k * Math.PI) * 0.42 * U, ZL); G.rotation.y = lerp(0.35, q.C.yaw, e); key = "jump"; }
+          else { G.position.copy(TOPC); key = "nod:b"; }
+        } else if (id === "bop" && tau >= TIME.u0) {                       // she pushes the u in from its side; goes round behind it; and pops up into its cup, to sit
+          show = true;
+          const side = LU.home.x + 0.98 * U;
+          if (tau < TIME.u1) { G.position.set(side + uOff, FLOOR, ZL); G.rotation.y = -1.3; G.rotation.z = 0.1 * (1 - so(span(TIME.u0, TIME.u1))); key = "walk:a"; }
+          else if (tau < TIME.ubehind) { const e = io(span(TIME.u1, TIME.ubehind)); G.position.set(lerp(side, SEAT.x, e), FLOOR, lerp(ZL, ZL - 0.75 * H, Math.sin(e * Math.PI * 0.5))); G.rotation.y = lerp(-1.3, -2.4, e); key = "walk:b"; }
+          else if (tau < TIME.useat) { const k = span(TIME.ubehind, TIME.useat), e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); G.position.set(SEAT.x, lerp(SEAT.y - 0.85 * H, SEAT.y, e), lerp(ZL - 0.2 * H, SEAT.z, io(k))); G.rotation.y = q.C.yaw; key = "sit"; }   // up, a little past her seat, and back down onto it
+          else { key = "sit"; const sw = Math.sin(sec * 2.2); G.position.set(SEAT.x, SEAT.y, SEAT.z + sw * 0.035 * H); G.rotation.x = -sw * 0.07; G.rotation.z = Math.sin(sec * 2.7) * 0.04; }   // rocking a little, as on a swing
+        }
+      }
+      if (id === "zip" && tau >= 0 && (tau >= TIME.r0 || f > 0.4) && camNow.x < 13 * H + 9 * H) {   // the skater: in beside the r; she stays in front of it, gliding a little to and fro; then, with the scroll, over to the film's screen
+        show = true; key = "idle";
+        const e = tau - TIME.r1, goRaw = hasFilm ? clamp(f - 1, 0, 1) : 0;   // (with no film she stays by her r)
+        let tx, tz, turnTo;
+        if (e < 0 && f < 0.4) { tx = RIN.x + rOff - 0.3 * U * so(rQ); tz = RIN.z; turnTo = lerp(-1.2, -0.15, io(clamp((rQ - 0.6) / 0.4, 0, 1))); skate = 1 - so(rQ) * 0.6; q.px = tx; q.pz = tz; q.yw = turnTo; }
+        else {
+          const calm = io(clamp(f, 0, 1)), ph = Math.max(0, e) * 0.9, sway = Math.sin(ph) * (1 - calm), go = io(goRaw);
+          tx = lerp(RINK.x - sway * 0.3 * U, FSPOT.x, go); tz = lerp(RINK.z, FSPOT.z, go);
+          const onWay = goRaw > 0.03 && goRaw < 0.97;
+          turnTo = onWay ? 1.2 : goRaw >= 0.97 ? 0.85 : lerp(-0.15 - Math.cos(ph) * 0.4 * (1 - calm), rad(camNow.az) * 0.5 - 0.1, calm);   // she looks the way she glides, a little; never right round
+        }
+        if (q.px === undefined) { q.px = tx; q.pz = tz; q.yw = turnTo; }
+        const k2 = 1 - Math.exp(-dt * 3), ox = q.px, oz = q.pz;
+        q.px += (tx - q.px) * k2; q.pz += (tz - q.pz) * k2;
+        q.yw += (turnTo - q.yw) * (1 - Math.exp(-dt * 3.5));
+        const sp = Math.hypot(q.px - ox, q.pz - oz) / Math.max(dt, 0.001) / H;   // how fast she goes, in her heights a second
+        skate = Math.max(skate, clamp(sp / 0.5, 0, 1));
+        G.position.set(q.px, FLOOR + q.lift, q.pz);
+        G.rotation.set(0.08 * clamp(sp / 1.5, 0, 1), q.yw, 0);
+      }
+      G.visible = true;
+      if (!show) { q.key = ""; G.position.set(0, -60 * H, 0); continue; }                // (out of sight, but drawn)
+      if (key !== q.key) { q.key = key; if (key !== "idle") q.m.play(key.split(":")[0]); }
+      q.pulse = Math.max(0, q.pulse - dt * 2.4);
+      G.scale.setScalar(1);
+      q.w.step(dt); q.m.update(dt);
+      const B = q.m.bones;
+      if (id === "bop" && key === "sit" && tau > TIME.useat + 0.4) {      // her legs swing out over the front of the u, one after the other; faster for a moment when she is touched
+        q.kick = Math.max(0, (q.kick || 0) - dt * 0.7);
+        q.legs = (q.legs || 0) + dt * (2.6 + 2.2 * q.kick);                 // slowly, one leg and then the other; a little quicker for a moment when she is touched
+        const a = Math.sin(q.legs) * (0.34 + 0.12 * q.kick);
+        nudge(B.foot_L, "x", -0.3 + a); nudge(B.foot_R, "x", -0.3 - a);
+      }
+      if (id === "zip") {                                 // skating: one skate pushes back and out as the other glides, her arms swing, and she sways from side to side
+        const st = Math.sin(sec * 2.4), amt = Math.min(1, skate);        // slowly: her left skate, then her right
+        nudge(B.foot_L, "x", st * 0.26 * amt); nudge(B.foot_R, "x", -st * 0.26 * amt);
+        nudge(B.arm_L, "x", -st * 0.22 * amt); nudge(B.arm_R, "x", st * 0.22 * amt);
+        G.rotation.z = st * 0.06 * amt;
+      }
+    }
+
+    // the app's screens
+    const g = clamp(f - gi0, -1, gN);                                     // where we are among them (0: the first)
+    const inG = f > gi0 - 0.6, pastG = f > gi0 + gN - 0.45;
+    filmG.visible = hasFilm && f < gi0 + 0.6;                                        // the film's screen is gone once the app's screens have come: it no longer shows at the window's edge further down
+    let pos, part;
+    if (gallery === "flip") { const pi = clamp(Math.round(g), 0, gN - 1); part = parts[pi]; pos = g; shotNow = firstOf[part]; }
+    else { pos = clamp(g, -0.6, gN - 1 + 1.2); shotNow = clamp(Math.round(pos), 0, shots.length - 1); part = partOf[shotNow]; }
+    let hover = null;
+    if (mouse.in && inG) { const hit = aimRay(mouse.cx, mouse.cy).intersectObjects(seen(), false)[0]; if (hit) hover = hit.object.userData.item; }
+    canvas.style.cursor = hover ? "zoom-in" : overCurl ? "pointer" : "";
+    for (const it of phones) {
+      const i = it.i, P = it.g;
+      it.front = false;
+      if ((!inG && Math.abs(GX - camNow.x) > 14 * H) || pastG) { P.visible = false; continue; }
+      const isHot = it === hover || i === hotShot;
+      it.hot += ((isHot ? 1 : 0) - it.hot) * (1 - Math.exp(-dt * 8));
+      const bob = Math.sin((t / 1000) * 0.8 + it.phase) * 0.012 * H;
+      if (gallery === "ring") {                                           // a ring that turns: this one's place on it
+        const R = 3.1 * H, al = (i - clamp(pos, 0, shots.length - 1)) * rad(30), cz = -2.8 * H;
+        P.visible = al > -rad(15) && al < rad(112);                         // one that has gone by leaves at once: she stands there                         // the one that has just gone by is still seen; those before it are not (they would stand behind her)
+        P.position.set(GX + 1.35 * H + Math.sin(al) * R, PY + bob + it.hot * 0.05 * H, cz + Math.cos(al) * R);
+        P.rotation.set(-0.03, al, 0);
+        P.scale.setScalar(al < 0 ? clamp(1 + al / rad(15), 0.001, 1) : 1);
+        it.front = Math.abs(al) < rad(50);
+      } else if (gallery === "deck") {                                    // a line going back: to the front, then away to the side
+        const kq = i - pos, sx = GX + 0.75 * H, sz = 0.55 * H;
+        P.visible = kq > -1.3 && kq < 5.5;
+        if (kq >= 0) { P.position.set(sx + kq * 0.5 * H + it.hot * 0.1 * H, PY + bob + Math.min(kq, 1) * 0.06 * H + it.hot * 0.05 * H, sz - kq * 1.15 * H); P.rotation.set(-0.03, -0.1 * Math.min(kq, 1), 0); P.scale.setScalar(1); }
+        else { const o = smooth(clamp(-kq, 0, 1)); P.position.set(sx - o * 3.1 * H, PY + bob, sz + o * 0.5 * H); P.rotation.set(-0.03, o * 1.25, 0); P.scale.setScalar(1 - o * 0.35); P.visible = P.visible && o < 0.98; }
+        it.front = Math.abs(kq) < 0.6;
+      } else {                                                            // three in a row that turn about like signs
+        const pi = parts.indexOf(partOf[i]), kk = i - firstOf[partOf[i]], n = countOf[partOf[i]], off = (kk - (n - 1) / 2) * (PW + 0.16 * H);
+        const ang = clamp((pi - pos + (kk - (n - 1) / 2) * 0.1) * 2.2, -1, 1) * (Math.PI / 2);
+        P.visible = Math.abs(ang) < Math.PI / 2 - 0.02;
+        P.position.set(GX + 0.85 * H + off, PY + bob + it.hot * 0.06 * H, -Math.abs(off) * 0.16 + it.hot * 0.4 * H);
+        P.rotation.set(-0.03, lerp(-off * 0.16 / H, 0, it.hot) + ang, 0);
+        it.front = Math.abs(ang) < 0.5;
+      }
+    }
+    if (inG && onShot) onShot(shotNow, part);
+
+    // where she is. She never walks: when her place changes she is moved while the camera cannot see her.
+    const wantPlace = now < gi0 ? "front" : "spot";
+    if (wantPlace !== place && Math.abs(walker.position.x - camNow.x) > half) {
+      place = wantPlace;
+      c.play(place === "film" ? "sit" : "idle");
+      if (place !== "spot") { worn = null; wardrobe.show([]); }
+    }
+    let face = rad(camNow.az) * 0.5 + mouse.x * 0.4, wantLean = 0;
+    const pe = popped < 0 ? -1 : (t - popped) / 1000;
+    balloon.visible = place === "front" && pe < 0;
+    if (balloon.visible && c.bones.arm_L) {                                // the string, from her hand as it is just now
+      walker.updateMatrixWorld(true);
+      const hand = balloon.worldToLocal(c.bones.arm_L.localToWorld(tmp.set(0, (c.info.bones.arm_L || 0.07) * 0.95, 0))), dirS = KNOT.clone().sub(hand), len = dirS.length();
+      string.position.copy(hand).addScaledVector(dirS, 0.5); string.scale.set(1, len, 1); string.quaternion.setFromUnitVectors(UP, dirS.multiplyScalar(1 / len));
+    }
+    for (const m of bits) { m.visible = pe >= 0 && pe < 0.7; if (m.visible) { m.position.copy(popAt).addScaledVector(m.userData.v, pe * 1.6); m.position.y -= pe * pe * 2.2 * H; m.scale.setScalar(1 - pe / 0.7); } }
+    if (place === "front") {                                             // on the l, under her balloon
+      walker.visible = near && tau >= TIME.l0; walker.scale.setScalar(1);
+      walker.position.set(LTOP.x + lX, LTOP.y + lY, LTOP.z);
+      balloon.rotation.z = Math.sin(sec * 1.3) * 0.06 - lX / U * 0.4;
+      if (tau > TIME.l1 + 0.2 && !mainSaid) { mainSaid = true; act(c, "hello"); say("main", "Hello!"); }
+      face += -0.3;
+    } else if (place === "film") { walker.visible = true; walker.scale.setScalar(1); walker.position.copy(ON_FILM); face += -0.25; }
+    else {
+      walker.visible = true;
+      const after = sections[now].kind === "know" || sections[now].kind === "last";
+      if (gallery === "deck") {                                           // she leans out from behind the front phone; she ducks back to change
+        const wantOut = after ? 1.7 : part === worn ? 1 : 0;
+        out += (wantOut - out) * (1 - Math.exp(-dt * 7));
+        if (!after && part !== worn && out < 0.06) { worn = part; wardrobe.show((WEARS[part] || []).map((id) => ({ id }))); wornWant = part; }
+        if (after && out > 1.5 && worn !== "") { worn = ""; }
+        walker.position.set(GX + 0.75 * H + PW / 2 - 0.42 * H + out * 0.62 * H, 0, 0.55 * H - 0.3 * H + (after ? (out - 1) * 0.5 * H : 0));
+        wantLean = after ? 0 : -0.3 * clamp(out, 0, 1);
+        face += -0.2;
+      } else {
+        const end = sections[now].kind === "last";                       // at the end she pops up in the window's corner and looks at you
+        popY += ((end ? 1 : 0) - popY) * (1 - Math.exp(-dt * (end ? 5 : 9)));
+        walker.position.set(SPOT.x, SPOT.y - (end ? lerp(1.5, -0.02, Math.min(1, popY * 1.08)) : popY * 0.1) * H, SPOT.z);
+        if (stepMesh) stepMesh.visible = popY < 0.5 && !end;
+        if (end) { wantLean = 0.2; face += -0.5; } else face += 0.45;
+        if (inG && !after) dress(part);
+      }
+      if (inG && !after && wornWant !== shotNow + ":" + part && (gallery !== "deck" || out > 0.9)) { wornWant = shotNow + ":" + part; const dd = shotNow === firstOf[part] ? DOES[part] : ["nod"]; act(c, dd[0], dd[1]); if (shotNow === firstOf[part] && WORDS[part]) setTimeout(() => say("main", WORDS[part][0], WORDS[part][1]), 450); }
+    }
+    mainPulse = Math.max(0, mainPulse - dt * 2.4);
+    walker.scale.setScalar(1);
+    { const u = c.body && c.body.material.userData.uniforms; if (u && u.uRim) { if (rim0 === null) rim0 = u.uRim.value.clone(); const near2 = clamp((6.2 - camNow.d) / 1.6, 0, 1); u.uRim.value.set(rim0.x * (1.7 + 0.6 * near2), rim0.y * (0.5 - 0.3 * near2)); }
+      const bm = c.body && c.body.material; if (bm) { if (bm.userData.env0 === undefined) bm.userData.env0 = bm.envMapIntensity; const near3 = clamp((4.8 - camNow.d) / 1.2, 0, 1); bm.envMapIntensity = bm.userData.env0 * (1 - 0.55 * near3); if ("clearcoat" in bm) { if (bm.userData.cc0 === undefined) bm.userData.cc0 = bm.clearcoat; bm.clearcoat = bm.userData.cc0 * (1 - 0.7 * near3); } } }
+    if (spin > 0) { spin = Math.max(0, spin - dt * 1.6); face += smooth(spin) * Math.PI * 2; }
+    yaw += (face - yaw) * Math.min(1, dt * (spin > 0 ? 20 : 6));
+    lean += (wantLean - lean) * Math.min(1, dt * 7);
+    turn.rotation.y = yaw; walker.rotation.z = lean;
+    wardrobe.step(dt);
+    stage.render(dt);
+  }
+  requestAnimationFrame(frame);
+  return {
+    again() { showT = 0; landed = false; speak = null; mainSaid = false; popped = -1; for (const q of cast) q.key = ""; for (const k in fired) delete fired[k]; },   // her name is brought in once more
+    hot(i) { hotShot = i == null ? -1 : i; },
+  };
+}

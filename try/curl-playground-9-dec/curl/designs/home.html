@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curl, at home</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F6F6F3">
+<link rel="icon" type="image/png" sizes="64x64" href="../img/icon-64.png">
+<!-- A DESIGN TO LOOK AT, not the site (Divya, 10 Dec 2026): the landing page before Curl's home page. Her house,
+     from above at an angle, as the app shows it, drawn the light way round; she goes from room to room, and a line
+     of the App Store text says what she is doing (house.js). "Meet Curl" goes on to the home page (w.html). -->
+<script type="importmap">{"imports":{"three":"../3d/three/three.module.min.js","three/addons/":"../3d/three/examples/jsm/"}}</script>
+<link rel="stylesheet" href="shared.css">
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:#F6F6F3}
+.house{position:fixed;inset:0;--night:0;background:radial-gradient(120% 90% at 50% 40%,#FFFFFF 0%,#F4F4F0 60%,#ECECE6 100%)}
+.house::after{content:"";position:absolute;inset:0;pointer-events:none;background:#DCE6F5;mix-blend-mode:multiply;opacity:calc(var(--night) * .55);transition:opacity .2s}
+.house::before{content:"";position:absolute;inset:0;z-index:1;/* (under the words only: over her she looked washed out) */pointer-events:none;background:linear-gradient(90deg,rgba(246,246,243,.92) 0%,rgba(246,246,243,.6) 22%,rgba(246,246,243,0) 40%),linear-gradient(0deg,rgba(246,246,243,.9) 0%,rgba(246,246,243,0) 20%)}
+.house canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}
+.house.live canvas{opacity:1}
+.house .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 12.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:opacity .5s}
+.house.live .wait{opacity:0}
+.bar .pill.plain{margin-left:0}
+.snd{width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:rgba(255,255,255,.85);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.snd svg{width:18px;height:18px}.snd .off{display:none}.snd[aria-pressed=false] .on{display:none}.snd[aria-pressed=false] .off{display:block}
+.intro{position:fixed;left:var(--pad);top:96px;z-index:20;max-width:420px;pointer-events:none}
+.intro h1{font-weight:700;font-size:clamp(30px,3.2vw,48px);line-height:1.02;letter-spacing:-.035em;margin:0 0 10px}
+.intro p{margin:0;color:var(--soft);font-size:16.5px}
+.now{position:fixed;left:0;right:0;bottom:clamp(96px,14vh,130px);z-index:20;text-align:center;pointer-events:none;padding:0 20px}
+.now .room{display:inline-block;font:600 11.5px/1 var(--text);letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:12px}
+.now p{margin:0 auto;max-width:24em;font:600 clamp(20px,2.2vw,30px)/1.25 var(--display);letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+.now>*{transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
+.now.out>*{opacity:0;transform:translateY(10px)}
+.enter{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:10px}
+.dots{position:fixed;right:var(--pad);bottom:30px;z-index:20;display:flex;gap:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#CFCFC9;transition:background .3s,transform .3s}
+.dots i.on{background:var(--ink);transform:scale(1.3)}
+@media (max-width:760px){.intro{top:78px}.intro p{display:none}.dots{display:none}}
+.themes{position:fixed;right:var(--pad);top:70px;z-index:30;display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(255,255,255,.75);border:1px solid var(--rule);font:600 12.5px/1 var(--text)}
+.themes a{padding:7px 12px;border-radius:99px;text-decoration:none;color:var(--soft)}
+.themes a[aria-current]{background:var(--ink);color:#fff}
+/* the black version */
+html.dark body{background:#050608;color:#F1F3F7}
+html.dark .house{background:radial-gradient(120% 90% at 50% 40%,#0c0f14 0%,#06070a 60%,#030305 100%)}
+html.dark .house::before{background:linear-gradient(90deg,rgba(5,6,8,.92) 0%,rgba(5,6,8,.55) 22%,rgba(5,6,8,0) 40%),linear-gradient(0deg,rgba(5,6,8,.9) 0%,rgba(5,6,8,0) 20%)}
+html.dark .house::after{background:#000;mix-blend-mode:normal;opacity:calc(var(--night) * .35)}
+html.dark .intro p{color:#9BA2B0}
+html.dark .now p{color:#F1F3F7}
+html.dark .now .room{color:#19C4EE}
+html.dark .pill.go{background:#fff;color:#0C0D10}
+html.dark .snd{background:rgba(20,22,28,.8);border-color:#2a2e36;color:#E8EBF0}
+html.dark .mark small{color:#7d8492}
+html.dark .dots i{background:#2a2e36}html.dark .dots i.on{background:#fff}
+html.dark .themes{background:rgba(20,22,28,.8);border-color:#2a2e36}html.dark .themes a{color:#9BA2B0}html.dark .themes a[aria-current]{background:#fff;color:#0C0D10}
+html.dark .house .wait{color:#59606c}
+</style>
+</head>
+<body>
+<div class="house" id="house" aria-hidden="true"><span class="wait">Curl is at home</span><canvas id="world"></canvas></div>
+<header class="bar">
+  <a class="mark" href="home.html" aria-label="Curl by ANITA"><img src="../img/icon-128.png" alt="" width="128" height="128"><span>Curl <small>by ANITA</small></span></a>
+  <button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <a class="pill go" id="store" href="#">Free on the App Store</a>
+</header>
+<nav class="themes" aria-label="Black or white"><a href="home.html?theme=light" id="tl">White</a><a href="home.html?theme=dark" id="td">Black</a></nav>
+<div class="intro"><h1>Curl lives in a little house on your phone.</h1><p>A tiny companion with a big memory. Watch her for a moment.</p></div>
+<div class="now out" id="now" aria-live="polite"><span class="room" id="room"></span><p id="line"></p></div>
+<div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="enter"><a class="pill go" href="w.html">Meet Curl <span aria-hidden="true">→</span></a></div>
+
+<script type="module">
+import { STORE } from "./content.js";
+const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
+if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
+document.getElementById(theme === "dark" ? "td" : "tl").setAttribute("aria-current", "page");
+import { makeSound } from "./sound.js?v=18";
+document.getElementById("store").href = STORE;
+const now = document.getElementById("now"), room = document.getElementById("room"), line = document.getElementById("line"), dots = [...document.querySelectorAll("#dots i")];
+const ORDER = ["tv", "desk", "kitchen", "rain", "gym", "bed", "door"];
+function onStop(k, s) {
+  now.classList.add("out");
+  setTimeout(() => { room.textContent = s.room; line.textContent = s.line; now.classList.remove("out"); }, 380);
+  dots.forEach((d, i) => d.classList.toggle("on", ORDER[i] === k));
+}
+const names = await fetch("../3d/curl/companion.json").then((r) => r.json()).then((j) => j.sounds || []).catch(() => []);
+const sound = makeSound("../sounds/", names), snd = document.getElementById("snd");
+if (!sound) snd.hidden = true;
+else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
+try {
+  const { startHouse } = await import("./house.js?v=27");
+  await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme });
+  document.getElementById("house").classList.add("live");
+} catch (e) {
+  console.warn(e);
+  document.querySelector(".wait").textContent = "Curl’s house needs 3D. Meet her on the next page.";
+}
+</script>
+</body>
+</html>
