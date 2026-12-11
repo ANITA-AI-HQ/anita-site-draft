@@ -39,7 +39,7 @@ export async function startApp({ canvas, sound = null }) {
   const open = zoomer();
   const film = document.createElement("video");                          // (no film now; the room is handed an empty one)
   let shown = -1;
-  const { startScene } = await import("./scene.js?v=35");
+  const { startScene } = await import("./scene.js?v=36");
   const scene = await startScene({ canvas, sections, shots, parts: PARTS.map((p) => p.id), film, gallery: "slide", sound, skip: true, foot, easeScroll: true, paused: () => !document.documentElement.classList.contains("app"), onLanded: () => {}, onPhone: (i) => open(shots[i]),
     onShot(i) { if (i === shown) return; shown = i; count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${shots.length}`; } });
   for (const b of main.querySelectorAll(".lines button")) { b.addEventListener("pointerenter", () => scene.hot(+b.dataset.n)); b.addEventListener("pointerleave", () => scene.hot(null)); b.addEventListener("click", () => open(shots[+b.dataset.n])); }

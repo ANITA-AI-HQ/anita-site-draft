@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="film">
+<html lang="en" class="opening">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,7 +18,7 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=62">
+<link rel="modulepreload" href="house.js?v=63">
 <link rel="modulepreload" href="sound.js?v=19">
 <link rel="modulepreload" href="lighter.js?v=2">
 <link rel="modulepreload" href="curlword.js">
@@ -122,20 +122,36 @@ html.phone .phoneframe{top:calc(var(--pt) - 12px);bottom:calc(var(--pt) - 12px);
 html.dark .phoneframe{border-color:#2a2e36}html.dark .phoneframe::before{background:#2a2e36}
 html.phone .intro,html.phone .dots,html.phone .more{opacity:0!important;transition:opacity .5s}
 html.app .phoneframe{opacity:0;transition:opacity .35s}
+/* her app's own screen on the phone: comes up once the phone has formed round her house (sized to the phone: cqw/cqh) */
+.phoneframe{container-type:size}
+.appui{position:absolute;inset:0;opacity:0;pointer-events:none;color:#0d0e11;transition:opacity .4s;border-radius:44px;overflow:hidden}
+html.phone:not(.app) .appui{opacity:1;transition:opacity .8s 1.6s}
+.au-status{position:absolute;top:2.4cqh;left:9cqw;right:8cqw;display:flex;justify-content:space-between;align-items:center;font:600 3.9cqw/1 var(--text)}
+.au-status svg{display:block;width:11cqw;fill:currentColor}
+.au-top{position:absolute;top:7.6cqh;left:5.5cqw;right:5.5cqw;display:flex;align-items:center;justify-content:space-between}
+.au-me{width:10cqw;height:10cqw;border-radius:50%;background:rgba(13,14,17,.07);display:grid;place-items:center}.au-me svg{width:6cqw}
+.au-name{font:300 5.6cqw/1 var(--text);letter-spacing:.45em;margin-right:-.45em}
+.au-day{font:400 4.2cqw/1 var(--text);opacity:.55}
+.au-chips{position:absolute;top:14.6cqh;left:5.5cqw;right:0;display:flex;gap:2.2cqw;white-space:nowrap;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.au-chips span{flex:none;padding:2.2cqw 3.4cqw;border-radius:99px;border:1px solid rgba(13,14,17,.12);background:rgba(255,255,255,.8);font:500 3.4cqw/1 var(--text)}
+.au-say{position:absolute;left:8cqw;right:8cqw;bottom:25cqh;margin:0;text-align:center;font:500 5.6cqw/1.25 var(--display);text-wrap:balance}
+.au-up{position:absolute;left:50%;bottom:19.6cqh;width:2.6cqw;height:2.6cqw;margin-left:-1.3cqw;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);opacity:.35}
+.au-bar{position:absolute;left:0;right:0;bottom:0;height:17cqh;display:flex;align-items:center;justify-content:space-evenly;padding-bottom:2cqh;background:rgba(246,246,243,.94);border-top:1px solid rgba(13,14,17,.06)}
+.au-ic{width:6.6cqw;height:6.6cqw}
+.au-big{display:grid;justify-items:center;gap:1.4cqw}
+.au-big b{width:16.5cqw;height:16.5cqw;border-radius:50%;background:#19c4ee;display:grid;place-items:center;box-shadow:0 0 6cqw rgba(25,196,238,.45)}.au-big b svg{width:7cqw}
+.au-big small{font:500 2.8cqw/1 var(--text);opacity:.6}
+html.dark .appui{color:#fff}html.dark .au-me{background:rgba(255,255,255,.12)}html.dark .au-chips span{background:rgba(20,22,28,.85);border-color:rgba(255,255,255,.14)}html.dark .au-bar{background:rgba(12,13,17,.95);border-color:rgba(255,255,255,.06)}
 .house{transition:clip-path 2s cubic-bezier(.65,0,.35,1),opacity .5s}
 /* the phone at the end: its words beside it on a wide window, below it on a narrow one (Divya, 12 Dec: they lay across it) */
 @media (min-width:761px){
   html.phone .now{left:var(--pad);right:auto;top:50%;bottom:auto;transform:translateY(-50%);text-align:left;padding:0;max-width:calc(var(--pl) - var(--pad) - 48px)}
   html.phone .now p{margin:0;max-width:none}
 }
-/* her film's opening (Divya, 12 Dec: "exactly like the reference video"): on black, as in her film, with nothing else on
-   the page; when she has landed and waved, the lights come up to the page's own colour and the page comes in round her */
-.filmbg{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.4s ease}
-html.film .filmbg{opacity:1}
-.filmbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 64% 30% at 50% var(--floory,80%),rgba(20,110,118,.72) 0%,rgba(9,58,64,.42) 46%,rgba(0,0,0,0) 74%);opacity:0;transition:opacity .7s ease}
-html.filmfloor .filmbg::after{opacity:1}
+/* her film's opening (Divya, 12 Dec: "as in the film", then "on the white page"): on the page's own white, with nothing
+   else on it until she has landed; then the page comes in round her */
 .bar,.enter,.more,.now{transition:opacity .9s .25s}
-html.film .bar,html.film .themes,html.film .enter,html.film .more,html.film .intro,html.film .dots,html.film .now{opacity:0!important;pointer-events:none}
+html.opening .bar,html.opening .themes,html.opening .enter,html.opening .more,html.opening .intro,html.opening .dots,html.opening .now{opacity:0!important;pointer-events:none}
 /* back to the front of the page, her house (Divya, 12 Dec: "if I scroll back it should go to the front page; we need a
    back option to the home page"): this button, the mark at the top, the browser's own Back, or scrolling up past the top */
 .backhome{position:fixed;left:var(--pad);top:76px;z-index:31;height:36px;padding:0 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s}
@@ -146,8 +162,24 @@ html.app{overscroll-behavior-y:contain}
 </head>
 <body>
 <div class="approom" id="approom" aria-hidden="true"><canvas id="appworld"></canvas></div>
-<div class="house" id="house" aria-hidden="true"><div class="filmbg"></div><span class="wait"></span><canvas id="world"></canvas></div>
-<div class="phoneframe" aria-hidden="true"></div>
+<div class="house" id="house" aria-hidden="true"><span class="wait"></span><canvas id="world"></canvas></div>
+<!-- the phone at the end, as her app looks (Divya, 12 Dec, from a picture of the app: "name it Curl, not ANITA"): its own
+     top and foot round her house; the words are the app's own -->
+<div class="phoneframe" aria-hidden="true"><div class="appui">
+  <div class="au-status"><b>9:41</b><span><svg viewBox="0 0 34 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="22" y="1" width="11" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="24" y="3" width="6" height="6" rx="1.5"/></svg></span></div>
+  <div class="au-top"><span class="au-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.4-3.2 3.8-4.6 6.5-4.6s5.1 1.4 6.5 4.6"/></svg></span><span class="au-name">CURL</span><span class="au-day">day 6</span></div>
+  <div class="au-chips"><span>✦ affirmation</span><span>✎ creativity</span><span>◌ let’s chat</span><span>? questions</span></div>
+  <p class="au-say">Hold to talk. I’ll remember.</p>
+  <i class="au-up"></i>
+  <div class="au-bar">
+    <svg class="au-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v5h14v-5"/></svg>
+    <svg class="au-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>
+    <span class="au-big"><b><svg viewBox="0 0 24 24" fill="none" stroke="#0d0e11" stroke-width="2.2" stroke-linecap="round"><path d="M6 10v4M9 7v10M12 9v6M15 6v12M18 10v4"/></svg></b><small>hold to talk</small></span>
+    <span class="au-big"><b><svg viewBox="0 0 24 24" fill="none" stroke="#0d0e11" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3z"/></svg></b><small>video call</small></span>
+    <svg class="au-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.3A3 3 0 0 0 8 17h1.5V4.5zM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.3A3 3 0 0 1 16 17h-1.5V4.5zM9.5 20l1-3M14.5 20l-1-3"/></svg>
+    <svg class="au-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14.5 13h-5l-1.1 1.8A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4z"/><path d="M7.5 10.5v3M6 12h3M15.5 11.5h.01M17.5 12.5h.01"/></svg>
+  </div>
+</div></div>
 <header class="bar">
   <a class="mark" id="markhome" href="#top" aria-label="Curl by ANITA, her house"><img src="../img/icon-128.png" alt="" width="128" height="128"><span>Curl <small>by ANITA</small></span></a>
   <button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
@@ -177,7 +209,7 @@ const ORDER = ["desk", "dress", "gym", "kitchen", "rain", "phone"];   // (option
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0, storyDone = false, busyUntil = 0;
 // her app's part of the page: made ready while her name stands still, shown as her house's phone opens out into it
-const ensureApp = () => app || (app = import("./app.js?v=7").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+const ensureApp = () => app || (app = import("./app.js?v=8").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
 // where the phone's screen is at the end (centred; small enough on a narrow window to leave room for its words below)
 const phoneBox = () => {
   const narrow = innerWidth <= 760, ph = narrow ? Math.min(innerHeight * 0.56, 600) : Math.min(innerHeight * 0.74, 760), pw = Math.min(ph * 0.47, innerWidth * 0.86);
@@ -239,11 +271,10 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=62");
+  const { startHouse } = await import("./house.js?v=63");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
-    if (p === "floor") { root.style.setProperty("--floory", (arg * 100).toFixed(1) + "%"); root.classList.add("filmfloor"); }   // her film's teal floor, under her feet
-    if (p === "lights") root.classList.remove("film");                   // the lights come up: the page comes in round her
+    if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her
     if (p === "house") root.classList.add("housed");
     if (p === "phone") { const box = phoneBox(); root.classList.add("phone"); return box; }   // her house comes to sit on a phone's screen
     if (p === "film") { storyDone = true; if (!appOn) goApp(); }          // and out of it, her app's part of the same page
@@ -265,7 +296,7 @@ try {
     requestAnimationFrame(run); }
 } catch (e) {
   console.warn(e);
-  root.classList.remove("film");
+  root.classList.remove("opening");
   document.querySelector(".wait").textContent = "Curl’s house needs 3D.";
   goApp();
 }

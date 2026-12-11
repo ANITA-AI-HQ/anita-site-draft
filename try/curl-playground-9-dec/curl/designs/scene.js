@@ -198,14 +198,14 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   const SW = PW * 0.95, SH = PH * 0.976;
   const screenGeo = flatUV(new THREE.ShapeGeometry(rounded(SW, SH, PR * 0.8), 16), SW, SH);
   const phones = shots.map((s, i) => {
-    const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, shell);
+    const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, gallery === "slide" ? shell.clone() : shell);   // (option 2: its own, so it can fade)
     body.castShadow = true;
     const map = tex.load(s.src); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map, toneMapped: false }));
     screen.position.z = PD / 2 + PD * 0.3 + 0.0006;
     g.add(body, screen); g.visible = false;
     scene.add(g);
-    const it = { g, body, i, hot: 0, phase: i * 1.7 };
+    const it = { g, body, screen, i, hot: 0, phase: i * 1.7 };
     body.userData.item = it;
     return it;
   });
@@ -242,25 +242,49 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   measure(); addEventListener("resize", measure); new ResizeObserver(measure).observe(document.body);
   // (option 2's page, Divya 11 Dec: "smooth like ANITA's flythrough when I scroll". As there: the page scrolls as any
   // page does, and the 3D follows an eased copy of where it is, so a notch of the wheel is a glide, never a jump.)
-  let sy = scrollY, movedAt = 0, settling = false;
+  let sy = scrollY;
   const easeTo = (dt) => { const d = scrollY - sy; sy = !easeScroll || Math.abs(d) < 0.2 ? scrollY : sy + d * (1 - Math.exp(-dt * 1000 / 80)); };
-  // (option 2, Divya 12 Dec: "when I scroll half-way it looks bad".) Let go between two parts and the page glides on to
-  // the nearer one, so it never rests half-way between them; any scroll of hers takes over again at once.
+  // (option 2, Divya 12 Dec: "if I scroll, the next one straight away, not a small or half-way useless state, whether I
+  // scroll fully or half".) One turn of the wheel, one swipe or one key press: the next part (or the one before), the page
+  // gliding to it in 0.65 s; the rest of that same turn of the wheel is let go. The foot of the page is the last stop.
   if (easeScroll) {
-    addEventListener("scroll", () => { movedAt = performance.now(); }, { passive: true });
-    for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => { settling = false; }, { passive: true });
-  }
-  function settle() {
-    if (!easeScroll || settling || !centres.length || performance.now() - movedAt < 260 || (paused && paused())) return;
-    const v = scrollY + innerHeight / 2, foot = document.documentElement.scrollHeight - innerHeight;
-    if (scrollY <= 2 || scrollY >= foot - 2) return;
-    let best = 0; for (let i = 1; i < centres.length; i++) if (Math.abs(centres[i] - v) < Math.abs(centres[best] - v)) best = i;
-    const y = clamp(centres[best] - innerHeight / 2, 0, foot);
-    if (Math.abs(y - scrollY) < innerHeight * 0.06) return;
-    const lastFoot = sections[best] && sections[best].kind === "last";
-    if (lastFoot && scrollY > y) return;                                   // (past her last words, down into the foot, she may stay)
-    settling = true; scrollTo({ top: y, behavior: "smooth" });
-    setTimeout(() => { settling = false; }, 900);
+    const active = () => !(paused && paused());
+    const stopsY = () => { const foot = document.documentElement.scrollHeight - innerHeight, ys = centres.map((c, i) => (i === 0 ? 0 : clamp(c - innerHeight / 2, 0, foot))); ys.push(foot); return ys; };
+    const nowAt = (ys) => { let b = 0; for (let i = 1; i < ys.length; i++) if (Math.abs(ys[i] - scrollY) < Math.abs(ys[b] - scrollY)) b = i; return b; };
+    let glide = null, lastWheel = 0, ty0 = null, swiped = false;
+    const glideTo = (y) => {
+      const y0 = scrollY, t0 = performance.now(), ms = 650;
+      glide = { y };
+      const step = (t) => { if (!glide) return; const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo(0, y0 + (y - y0) * e); if (k < 1) requestAnimationFrame(step); else glide = null; };
+      requestAnimationFrame(step);
+    };
+    const turn = (dir) => { const ys = stopsY(), i = nowAt(ys), j = clamp(i + dir, 0, ys.length - 1); if (j !== i) glideTo(ys[j]); };
+    addEventListener("wheel", (e) => {
+      if (!active() || e.ctrlKey) return;
+      e.preventDefault();
+      const now = performance.now(), fresh = now - lastWheel > 220; lastWheel = now;
+      if (glide || !fresh || Math.abs(e.deltaY) < 2) return;
+      turn(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+    addEventListener("touchstart", (e) => {
+      const panel = e.target.closest && e.target.closest(".panel");
+      ty0 = active() && !(panel && panel.scrollHeight > panel.clientHeight + 4) ? e.touches[0].clientY : null; swiped = false;   // (a card whose words scroll keeps its own scrolling)
+    }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (ty0 === null || !active()) return;
+      e.preventDefault();
+      const dy = ty0 - e.touches[0].clientY;
+      if (!swiped && !glide && Math.abs(dy) > 40) { swiped = true; turn(dy > 0 ? 1 : -1); }
+    }, { passive: false });
+    addEventListener("touchend", () => { ty0 = null; }, { passive: true });
+    addEventListener("keydown", (e) => {
+      if (!active() || e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      if (["ArrowDown", "PageDown", " "].includes(k)) { e.preventDefault(); if (!glide) turn(1); }
+      else if (["ArrowUp", "PageUp"].includes(k)) { e.preventDefault(); if (!glide) turn(-1); }
+      else if (k === "Home") { e.preventDefault(); glideTo(0); }
+      else if (k === "End") { e.preventDefault(); glideTo(stopsY().pop()); }
+    });
   }
   function where() {
     const v = sy + innerHeight / 2;
@@ -371,7 +395,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     if (pace) pace(Math.min((t - last) / 1000, 0.1));
     const dt = Math.min((t - last) / 1000, 0.1);
     last = t;
-    easeTo(dt); settle();
+    easeTo(dt);
     const f = where(), i0 = Math.floor(f), i1 = Math.min(i0 + 1, stops.length - 1), u = smooth(f - i0), a = stops[i0], b = stops[i1];
     if (showT >= 0) showT += Math.min(dt, 1 / 24);
     const tau = showT;
@@ -514,12 +538,16 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         // these go out to the left, all the while facing her, a little turned the way they are going, a little smaller off
         // the middle; so wherever the scroll stops, what is seen is phones, not their edges
         const pi = parts.indexOf(partOf[i]), kk = i - firstOf[partOf[i]], n = countOf[partOf[i]], off = (kk - (n - 1) / 2) * (PW + 0.16 * H);
-        // (and the ones going never pass over her words or her: they shrink away where they stand, as the next come in)
-        const dk = pi - pos, ad = Math.abs(dk), SLIDE = 3 * (PW + 0.16 * H) + 1.4 * H, k = dk >= 0 ? 1 - 0.12 * Math.min(1, dk) : Math.max(0.001, 1 + 0.95 * dk);
-        P.visible = dk < 1.2 && k > 0.04;
-        P.position.set(GX + 0.85 * H + off * k + (dk >= 0 ? dk * SLIDE : dk * 0.35 * SLIDE), PY + bob + it.hot * 0.06 * H - (1 - k) * PH * 0.35, -Math.abs(off) * 0.16 - Math.min(1, ad) * 0.6 * H + it.hot * 0.4 * H);
-        P.rotation.set(-0.03, lerp(-off * 0.16 / H, 0, it.hot) - clamp(dk, -1, 1) * 0.32, 0);
-        P.scale.setScalar(k);
+        // (Divya, 12 Dec: "no tiny phones"): the ones going fade out where they stand, moving a little aside, as the next fade
+        // in from a little to the right; never small, never over her words or her
+        const dk = pi - pos, ad = Math.abs(dk), SLIDE = 3 * (PW + 0.16 * H) + 1.4 * H, fade = (a, b, v) => { const q = clamp((v - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+        const op = dk >= 0 ? 1 - fade(0.05, 0.6, dk) : 1 - fade(0.05, 0.45, -dk);
+        P.visible = op > 0.01;
+        P.position.set(GX + 0.85 * H + off + (dk >= 0 ? dk * 0.55 * SLIDE : dk * 0.22 * SLIDE), PY + bob + it.hot * 0.06 * H, -Math.abs(off) * 0.16 - Math.min(1, ad) * 0.4 * H + it.hot * 0.4 * H);
+        P.rotation.set(-0.03, lerp(-off * 0.16 / H, 0, it.hot) - clamp(dk, -1, 1) * 0.25, 0);
+        P.scale.setScalar(1 - 0.05 * Math.min(1, ad));
+        for (const m of [it.body.material, it.screen.material]) { m.opacity = op; m.transparent = op < 0.999; m.depthWrite = op > 0.6; }
+        it.body.castShadow = op > 0.5;
         it.front = ad < 0.5;
       } else {                                                            // three in a row that turn about like signs
         const pi = parts.indexOf(partOf[i]), kk = i - firstOf[partOf[i]], n = countOf[partOf[i]], off = (kk - (n - 1) / 2) * (PW + 0.16 * H);
