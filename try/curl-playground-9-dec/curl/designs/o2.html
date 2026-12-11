@@ -14,7 +14,7 @@
      of the App Store text says what she is doing (house.js). "Meet Curl", or the way into her TV, goes on to her app's part of this same page (app.js). -->
 <script type="importmap">{"imports":{"three":"../3d/three/three.module.min.js","three/addons/":"../3d/three/examples/jsm/"}}</script>
 <link rel="stylesheet" href="shared.css">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=4">
 <style>
 /* one page (Divya, 11 Dec): her story first, held in the window (scrolling moves it on); out of her TV, her app's
    part of the page, which scrolls as a page does */
@@ -31,7 +31,7 @@ body{background:#F6F6F3}
 .house{position:fixed;inset:0;--night:0;background:radial-gradient(120% 90% at 50% 40%,#FFFFFF 0%,#F4F4F0 60%,#ECECE6 100%)}
 .house::after{content:"";position:absolute;inset:0;pointer-events:none;background:#DCE6F5;mix-blend-mode:multiply;opacity:calc(var(--night) * .55);transition:opacity .2s}
 .house::before{content:"";position:absolute;inset:0;z-index:1;/* (under the words only: over her she looked washed out) */pointer-events:none;background:linear-gradient(90deg,rgba(246,246,243,.92) 0%,rgba(246,246,243,.6) 22%,rgba(246,246,243,0) 40%),linear-gradient(0deg,rgba(246,246,243,.9) 0%,rgba(246,246,243,0) 20%)}
-.house canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s}
+.house canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}   /* (she peeks in within a second of the page opening: Divya, 11 Dec) */
 .house.live canvas{opacity:1}
 .house .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 12.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);transition:opacity .5s}
 .house.live .wait{opacity:0}
@@ -82,11 +82,35 @@ html.dark .house .wait{color:#59606c}
 .intro,.dots,.themes{transition:opacity .8s}
 .house::before{display:none}   /* no fog at the corners (Divya, 11 Dec) */
 html:not(.housed) .intro,html:not(.housed) .dots{opacity:0}
+/* phones and narrow windows (Divya, 11 Dec: "any size of computer or phone"): the black/white switch goes to the foot,
+   clear of the headline; the scroll hint gives way to the button; the headline a little smaller */
+@media (max-width:760px){
+  .themes{top:64px;right:12px;font-size:11.5px}.themes a{padding:6px 10px}
+  .intro{top:108px;max-width:none;right:var(--pad)}.intro h1{font-size:26px}
+  .count{display:none}
+  .more{display:none}
+  .now{bottom:calc(86px + env(safe-area-inset-bottom))}.now p{font-size:18px}
+  .enter{bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media (max-width:420px){.mark small{display:none}}
+/* the end of her story (Divya, 11 Dec: "not the TV; a better idea"): the window closes in round her house until it
+   is a phone's screen, a phone's frame round it, the page's own colour outside: she lives in a little house on your
+   phone. --pt/--pl: where the phone's screen is, set as it begins. */
+.house{clip-path:inset(0px 0px 0px 0px round 0px);transition:clip-path 2s cubic-bezier(.65,0,.35,1)}
+html.phone .house{clip-path:inset(var(--pt) var(--pl) var(--pt) var(--pl) round 44px)}
+.phoneframe{position:fixed;z-index:2;pointer-events:none;top:-12px;bottom:-12px;left:-12px;right:-12px;border:12px solid #0d0e11;border-radius:0;opacity:0;
+  transition:top 2s cubic-bezier(.65,0,.35,1),bottom 2s cubic-bezier(.65,0,.35,1),left 2s cubic-bezier(.65,0,.35,1),right 2s cubic-bezier(.65,0,.35,1),border-radius 2s,opacity .6s,box-shadow 2s}
+.phoneframe::before{content:"";position:absolute;top:9px;left:50%;width:84px;height:24px;margin-left:-42px;border-radius:13px;background:#0d0e11}
+html.phone .phoneframe{top:calc(var(--pt) - 12px);bottom:calc(var(--pt) - 12px);left:calc(var(--pl) - 12px);right:calc(var(--pl) - 12px);border-radius:56px;opacity:1;box-shadow:0 30px 80px rgba(12,13,16,.16)}
+html.dark .phoneframe{border-color:#2a2e36}html.dark .phoneframe::before{background:#2a2e36}
+html.phone .intro,html.phone .dots,html.phone .more{opacity:0!important;transition:opacity .5s}
+html.app .phoneframe{opacity:0;transition:opacity .35s}
 </style>
 </head>
 <body>
 <div class="approom" id="approom" aria-hidden="true"><canvas id="appworld"></canvas></div>
 <div class="house" id="house" aria-hidden="true"><span class="wait"></span><canvas id="world"></canvas></div>
+<div class="phoneframe" aria-hidden="true"></div>
 <header class="bar">
   <a class="mark" href="home.html" aria-label="Curl by ANITA"><img src="../img/icon-128.png" alt="" width="128" height="128"><span>Curl <small>by ANITA</small></span></a>
   <button class="snd" id="snd" type="button" aria-label="Sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
@@ -95,7 +119,7 @@ html:not(.housed) .intro,html:not(.housed) .dots{opacity:0}
 <nav class="themes" aria-label="Black or white"><a href="o2.html?theme=light" id="tl">White</a><a href="o2.html?theme=dark" id="td">Black</a></nav>
 <div class="intro"><h1>Curl lives in a little house on your phone.</h1><p>A tiny companion with a big memory. Watch her for a moment.</p></div>
 <div class="now out" id="now" aria-live="polite"><span class="room" id="room"></span><p id="line"></p></div>
-<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="more" id="more"><b></b><span id="moretext">Scroll to move on</span></div>
 <div class="enter"><a class="pill go" id="meet" href="#talk">Meet Curl <span aria-hidden="true">→</span></a></div>
 <div class="meter" aria-hidden="true"><i id="meter"></i></div>
@@ -104,18 +128,18 @@ html:not(.housed) .intro,html:not(.housed) .dots{opacity:0}
 <div id="foot"></div>
 
 <script type="module">
-import { STORE } from "./content.js";
+import { STORE } from "./content.js?v=2";
 const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
 document.getElementById(theme === "dark" ? "td" : "tl").setAttribute("aria-current", "page");
-import { makeSound } from "./sound.js?v=18";
+import { makeSound } from "./sound.js?v=19";
 document.getElementById("store").href = STORE;
 const now = document.getElementById("now"), room = document.getElementById("room"), line = document.getElementById("line"), dots = [...document.querySelectorAll("#dots i")];
-const ORDER = ["tv", "desk", "kitchen", "rain", "gym", "bed", "door"];   // (option 2: "word" and "home" come first, with no dot)
+const ORDER = ["desk", "dress", "gym", "kitchen", "rain", "phone"];   // (option 2: "word" and "home" come first, with no dot; one at a time, Divya 11 Dec)
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0;
 // her app's part of the page: made ready while she sits down to her TV, shown as the camera comes out of it
-const ensureApp = () => app || (app = import("./app.js?v=2").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+const ensureApp = () => app || (app = import("./app.js?v=5").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
 async function goApp() {
   if (appOn) return; appOn = true;
   root.classList.add("tvin");
@@ -127,7 +151,7 @@ async function goApp() {
 addEventListener("wheel", (e) => { if (performance.now() < holdUntil) e.preventDefault(); }, { passive: false });
 document.getElementById("meet").addEventListener("click", (e) => { e.preventDefault(); goApp(); });
 function onStop(k, s) {
-  if (k === "tv") ensureApp();
+  if (k === "word") ensureApp();                                       // (her app's part is made ready while her name stands still: a moment with nothing moving, so the work of it is not seen)
   now.classList.add("out");
   setTimeout(() => { room.textContent = s.room; line.textContent = s.line; now.classList.remove("out"); }, 380);
   const at = ORDER.indexOf(k);
@@ -139,28 +163,34 @@ function onStop(k, s) {
   document.getElementById("dotline").setAttribute("points", pts.map((p) => p.join(",")).join(" ")); }
 const names = await fetch("../3d/curl/companion.json").then((r) => r.json()).then((j) => j.sounds || []).catch(() => []);
 let sound = null;
-sound = makeSound("../sounds/", names); const snd = document.getElementById("snd");
+sound = makeSound("../sounds/", names, { clean: true }); const snd = document.getElementById("snd");
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=51");
-  house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, onPhase: (p) => {
+  const { startHouse } = await import("./house.js?v=61");
+  const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
+  house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p) => {
     if (p === "house") document.documentElement.classList.add("housed");
-    if (p === "tvin") root.classList.add("tvin");                        // the camera begins into her TV: the words step aside
+    if (p === "phone") {                                                 // her house comes to sit on a phone's screen
+      const ph = Math.min(innerHeight * 0.78, 760), pw = Math.min(ph * 0.47, innerWidth * 0.86);
+      root.style.setProperty("--pt", ((innerHeight - ph) / 2).toFixed(1) + "px"); root.style.setProperty("--pl", ((innerWidth - pw) / 2).toFixed(1) + "px");
+      root.classList.add("phone");
+      return { w: pw, h: ph };
+    }
     if (p === "film") { goApp(); return new Promise(() => {}); }           // out of her TV: her app's part of the same page
   } });
   document.getElementById("house").classList.add("live");
   // scroll (or swipe, or the down keys) to move her story on faster; let go and it plays on by itself (Divya, 11 Dec)
   { let boost = 0, shown = 1, lastT = performance.now();
     const more = document.getElementById("more"), moreText = document.getElementById("moretext");
-    const push = (n) => { boost = Math.min(2, boost + n); };              // (at most three times as fast: faster ran jerky)
+    const push = (n) => { boost = Math.min(1.5, boost + n); };            // (at most two and a half times as fast: faster ran jerky)
     addEventListener("wheel", (e) => { if (!appOn && e.deltaY > 0) push(Math.min(0.9, e.deltaY / 160)); }, { passive: true });
     let ty = null; addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
     addEventListener("touchmove", (e) => { if (appOn || ty === null) return; const dy = ty - e.touches[0].clientY; ty = e.touches[0].clientY; if (dy > 0) push(dy / 60); }, { passive: true });
     addEventListener("keydown", (e) => { if (!appOn && ["ArrowDown", "PageDown", " "].includes(e.key)) push(0.8); });
     const run = (t) => { requestAnimationFrame(run); const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
       if (appOn) return;
-      boost *= Math.exp(-dt * 1.2); shown += (1 + boost - shown) * (1 - Math.exp(-dt * 2.5)); house.speed(shown);
+      boost *= Math.exp(-dt * 1.2); shown += (1 + boost - shown) * (1 - Math.exp(-dt * 1.8)); house.speed(Math.max(shown, FAST));
       const fast = shown > 1.3; more.classList.toggle("fast", fast); moreText.textContent = fast ? "Moving on ×" + shown.toFixed(1).replace(/\.0$/, "") : "Scroll to move on"; };
     requestAnimationFrame(run); }
 } catch (e) {

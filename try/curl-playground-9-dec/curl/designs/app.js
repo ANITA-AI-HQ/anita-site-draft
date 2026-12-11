@@ -2,7 +2,7 @@
 // house, out of her TV, the app's screens as signs, then her first words, the questions, the last word and the foot.
 // The same parts, words and 3D room as w.html coming from option 2 (w.html?from=o2); built here into the page that
 // already holds her house, so nothing is loaded as a new page. Every word and picture: content.js.
-import { TOP, PARTS, KNOW, LAST, STORE, rowsHTML, stepsHTML, smallHTML, knowHTML, footHTML } from "./content.js";
+import { TOP, PARTS, KNOW, LAST, STORE, rowsHTML, stepsHTML, smallHTML, knowHTML, footHTML, nenaiHTML } from "./content.js?v=2";
 import { zoomer } from "./shared.js";
 
 export async function startApp({ canvas, sound = null }) {
@@ -20,6 +20,7 @@ export async function startApp({ canvas, sound = null }) {
     n += p.shots.length;
   });
   html += WHO;
+  html += `<section class="part" id="nenai" data-kind="about"><div class="panel">${nenaiHTML()}</div></section>`;   // her memory: Nenai (Divya, 11 Dec)
   html += `<section class="part" id="know" data-kind="know"><div class="panel"><h2>${KNOW.h}</h2>${knowHTML()}</div></section>
 <section class="part" id="last" data-kind="last"><div class="panel"><h2>${LAST.h}</h2><p class="lead">${LAST.p}</p><div class="acts">${LAST.acts.map(btn).join("")}</div></div></section>`;
   main.innerHTML = html;
@@ -38,8 +39,8 @@ export async function startApp({ canvas, sound = null }) {
   const open = zoomer();
   const film = document.createElement("video");                          // (no film now; the room is handed an empty one)
   let shown = -1;
-  const { startScene } = await import("./scene.js?v=24");
-  const scene = await startScene({ canvas, sections, shots, parts: PARTS.map((p) => p.id), film, gallery: "flip", sound, skip: true, foot, onLanded: () => {}, onPhone: (i) => open(shots[i]),
+  const { startScene } = await import("./scene.js?v=33");
+  const scene = await startScene({ canvas, sections, shots, parts: PARTS.map((p) => p.id), film, gallery: "flip", sound, skip: true, foot, easeScroll: true, paused: () => !document.documentElement.classList.contains("app"), onLanded: () => {}, onPhone: (i) => open(shots[i]),
     onShot(i) { if (i === shown) return; shown = i; count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${shots.length}`; } });
   for (const b of main.querySelectorAll(".lines button")) { b.addEventListener("pointerenter", () => scene.hot(+b.dataset.n)); b.addEventListener("pointerleave", () => scene.hot(null)); b.addEventListener("click", () => open(shots[+b.dataset.n])); }
   return scene;

@@ -4,7 +4,11 @@
    is kicked or comes to rest. A browser lets a page make sound only after a click, a tap or a key, so the first
    arrival of her name is silent unless the visitor has clicked; "play it again" is heard whole.
    Off and on with the loudspeaker button; the choice lasts while the tab is open (sessionStorage, no cookie). */
-export function makeSound(folder, names) {
+export function makeSound(folder, names, { clean = false } = {}) {
+  // clean (option 2, Divya 11 Dec: "no sync in voice and reaction"): her voice comes at the frame of the move that
+  // makes it, never dropped for a sound before it: a new word of hers cuts the one before short (so there is still
+  // only one at a time), and her little noises (sparkles, pops, pats) are left out while she is talking. Each of her
+  // can be given `live`, so only the one the camera is on is heard, and a Curl that is touched is always heard.
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   const ctx = new Ctx(), out = ctx.createGain();
@@ -16,6 +20,31 @@ export function makeSound(folder, names) {
   const buffers = new Map();
   for (const name of names) fetch(folder + name + ".mp3").then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d)).then((b) => buffers.set(name, b)).catch(() => {});
   let lastVoice = 0, busy = 0;                                            // one of her noises at a time: a new one waits out the one before it
+  const WORDS = new Set(["aww", "boing", "boop", "gasp", "giggle", "heh", "hello", "hmm", "huh", "hup", "love", "mhm", "mm", "nuhuh", "oh", "sigh", "snore", "tada", "wee", "woozy", "yawn", "yay", "dance"]);
+  let talking = null, lastBit = 0;                                         // (clean: the word of hers now playing)
+  function startClean(name, gain, playing, forced) {
+    const buffer = buffers.get(name);
+    if (!on || !buffer || ctx.state !== "running") return null;
+    const now = ctx.currentTime, word = WORDS.has(name);
+    if (word) {
+      if (talking && talking.ends > now) {
+        if (talking.forced && !forced && talking.ends - now > 0.15) return null;   // (what a touch made her say is not cut by her story)
+        talking.volume.gain.setValueAtTime(talking.volume.gain.value, now); talking.volume.gain.linearRampToValueAtTime(0, now + 0.06); talking.source.stop(now + 0.08);
+      }
+    } else {
+      if (talking && talking.ends > now + 0.05) return null;
+      if (now - lastBit < 0.14) return null;
+      lastBit = now; gain *= 0.7;
+    }
+    const source = ctx.createBufferSource(), volume = ctx.createGain();
+    source.buffer = buffer; volume.gain.value = gain;
+    source.connect(volume).connect(out); source.start();
+    const one = { source, volume, name, ends: now + buffer.duration, forced };
+    if (word) talking = one;
+    playing.add(one);
+    source.onended = () => { playing.delete(one); if (talking === one) talking = null; };
+    return one;
+  }
   function start(name, gain, playing) {
     const buffer = buffers.get(name);
     if (!on || !buffer || ctx.state !== "running") return null;
@@ -34,12 +63,13 @@ export function makeSound(folder, names) {
     get heard() { return on && ctx.state === "running"; },
     set(v) { on = v; sessionStorage.setItem("curl-sound", v ? "on" : "off"); out.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.05); if (v) ctx.resume(); },
     // what one of her is given as her voice (the shape her own code expects): `gain` how loud she is, `skip` the noises she leaves out
-    voice(gain = 1, skip = []) {
+    voice(gain = 1, skip = [], { live = null, forced = null } = {}) {
       const playing = new Set();
       return {
         ctx, playing,
         play(name, g = 1) {
           if (skip.includes(name)) return null;
+          if (clean) { const f = !!(forced && forced()); if (!f && live && !live()) return null; return startClean(name, g * gain, playing, f); }
           if (name === "hello" || name === "yay") { if (ctx.currentTime - lastVoice < 1.2) return null; lastVoice = ctx.currentTime; }   // never two hellos at once
           return start(name, g * gain, playing);
         },
@@ -50,7 +80,20 @@ export function makeSound(folder, names) {
         mouth() { return null; },
       };
     },
-    one(name, gain = 1) { return start(name, gain, new Set()); },
+    one(name, gain = 1) { return clean ? startClean(name, gain, new Set(), false) : start(name, gain, new Set()); },
+    // a letter comes to rest (clean): one soft, round note, like a wooden marimba bar; each letter a step higher
+    note(freq = 523.25, strength = 1) {
+      if (!on || ctx.state !== "running") return;
+      const t = ctx.currentTime, lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = "lowpass"; lp.frequency.value = 2600; g.gain.value = 0.22 * strength;
+      lp.connect(g).connect(out);
+      for (const [mul, amp, len] of [[1, 1, 0.9], [4, 0.14, 0.18], [2.01, 0.12, 0.45]]) {
+        const o = ctx.createOscillator(), e = ctx.createGain();
+        o.type = "sine"; o.frequency.value = freq * mul;
+        e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(amp, t + 0.006); e.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(e).connect(lp); o.start(t); o.stop(t + len + 0.05);
+      }
+    },
     // a balloon pops: a short burst of noise and a falling note (as on the playground page)
     snap() {
       if (!on || ctx.state !== "running") return;

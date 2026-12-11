@@ -16,6 +16,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Companion, Stage } from "../3d/curl/companion.js";
 import { Wardrobe } from "../wear/wear.js";
 import { LETTERS, SEAT as U_SEAT, WIDE as WORD_W } from "./curlword.js";   // her name in DM Sans Bold (Divya, 11 Dec)
+import { lighten } from "./lighter.js?v=2";
 
 const FOLDER = new URL("../3d/curl/", import.meta.url).href, WEAR = new URL("../wear/", import.meta.url).href;
 const rad = (d) => (d * Math.PI) / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -36,7 +37,7 @@ const box = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lin
 const arc = (cx, cy, ro, ri, a0, a1) => { const s = new THREE.Shape(); s.absarc(cx, cy, ro, a0, a1, false); s.absarc(cx, cy, ri, a1, a0, true); s.closePath(); return s; };
 const flatUV = (geo, w, h) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return geo; };
 
-export async function startScene({ canvas, sections, shots, parts, film, gallery = "ring", onPhone, onShot, sound = null, foot = null, onLanded = null, skip = false }) {
+export async function startScene({ canvas, sections, shots, parts, film, gallery = "ring", onPhone, onShot, sound = null, foot = null, onLanded = null, skip = false, easeScroll = false, paused = null }) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const [buf, info, faces, marks] = await Promise.all([fetch(FOLDER + "companion.glb").then((r) => r.arrayBuffer()), json(FOLDER + "companion.json"), json(FOLDER + "faces.json"), json(FOLDER + "marks.json")]);
@@ -53,10 +54,12 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   walker.add(turn); turn.add(c.root); scene.add(walker);
   const wardrobe = new Wardrobe(c, WEAR);
   const sun = scene.children.find((o) => o.isDirectionalLight);
+  if (easeScroll) sun.shadow.blurSamples = 8;                               // (option 2: a lighter soft shadow, the same look, steady frames on an ordinary laptop)
   Object.assign(sun.shadow.camera, { left: -5.5 * H, right: 5.5 * H, top: 5.5 * H, bottom: -5.5 * H, far: 16 * H });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 9;
+  if (easeScroll) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4.5; }   // (option 2: the same soft shadow from a quarter of the work: a third of every frame on an ordinary laptop)
   stage.floor.material.opacity = 0.2;
   const ink = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.05 });
   const shell = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.35, metalness: 0.3 });
@@ -229,15 +232,20 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
 
   // ---------------------------------------------------------------- the window, the mouse, the scroll
   let W = 1, Hh = 1;
-  const fit = () => { W = canvas.clientWidth || 1; Hh = canvas.clientHeight || 1; stage.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1700 / W)); stage.resize(); };
+  const pace = easeScroll ? lighten(stage) : null;                        // (option 2: steady frames on any computer or phone)
+  const fit = () => { W = canvas.clientWidth || 1; Hh = canvas.clientHeight || 1; if (!pace) stage.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, 1700 / W)); stage.resize(); };
   new ResizeObserver(fit).observe(canvas); fit();
   const mouse = { x: 0, y: 0, cx: -1, cy: -1, in: false };
   addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.in = e.target === canvas; }, { passive: true });
   let centres = [];
   const measure = () => { centres = sections.map((s) => { const r = s.el.getBoundingClientRect(); return r.top + scrollY + r.height / 2; }); };
   measure(); addEventListener("resize", measure); new ResizeObserver(measure).observe(document.body);
+  // (option 2's page, Divya 11 Dec: "smooth like ANITA's flythrough when I scroll". As there: the page scrolls as any
+  // page does, and the 3D follows an eased copy of where it is, so a notch of the wheel is a glide, never a jump.)
+  let sy = scrollY;
+  const easeTo = (dt) => { const d = scrollY - sy; sy = !easeScroll || Math.abs(d) < 0.2 ? scrollY : sy + d * (1 - Math.exp(-dt * 1000 / 80)); };
   function where() {
-    const v = scrollY + innerHeight / 2;
+    const v = sy + innerHeight / 2;
     if (v <= centres[0]) return 0;
     for (let i = 0; i < centres.length - 1; i++) if (v < centres[i + 1]) return i + (v - centres[i]) / (centres[i + 1] - centres[i]);
     return centres.length - 1;
@@ -337,11 +345,15 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
 
   const camNow = { x: 0, y: 0, d: 10, az: 0, el: 0, sh: 0 }, tmp = new THREE.Vector3();
   let last = performance.now(), first = true, yaw = 0, lean = 0;
+  let drawn = 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    if (document.hidden) { last = t; return; }
+    if (document.hidden || (paused && drawn > 2 && paused())) { last = t; return; }   // (made ready, then still until it is shown: never two 3D scenes drawn at once)
+    drawn++;
+    if (pace) pace(Math.min((t - last) / 1000, 0.1));
     const dt = Math.min((t - last) / 1000, 0.1);
     last = t;
+    easeTo(dt);
     const f = where(), i0 = Math.floor(f), i1 = Math.min(i0 + 1, stops.length - 1), u = smooth(f - i0), a = stops[i0], b = stops[i1];
     if (showT >= 0) showT += Math.min(dt, 1 / 24);
     const tau = showT;

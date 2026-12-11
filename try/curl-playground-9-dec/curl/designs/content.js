@@ -59,6 +59,18 @@ export const KNOW = { id: "know", nav: "Good to know", h: "Good to know.", qa: [
   ["Who is she for?", "Adults, 18 and over."], ["What does she cost?", "She is free, with nothing to buy."],
   ["When can I meet her?", "She is on the App Store for iPhone, free, in India, the UK and the US. Android is being built."], ["Who makes her?", "ANITA, an AI company from Chennai."]] };
 
+// Her memory: Nenai (Divya, 11 Dec: "talk about Curl using Nenai, and Nenai's specification"). Every word but the first
+// line and the kicker is the ANITA site's own Nenai part, word for word (anita-website, options/flythrough-d.html,
+// #nenai). FOR DEE: the first line, "Curl remembers with Nenai.", is new words on Curl's site; Divya says it is true.
+export const NENAI = { id: "nenai", kicker: "Her memory · Nenai", h: "Curl remembers with Nenai.", sub: "Nenai. Your life, remembered.",
+  lead: "Most AI forgets you when the chat ends. Nenai is the memory that stays: your people, your plans and your dates, kept in your own words, ready in the apps you already use.",
+  chat: { label: "You, weeks later", me: "Any ideas for Amma’s birthday?", it: "It’s this Friday. You said she loves jasmine, and that she wanted to see the new temple in Mylapore.", src: "From what you said on 2 March and 19 April" },
+  rows: [["In your own words", "Kept as you said it, with the day you said it."], ["Shows its sources", "Every answer points back to where it came from."], ["Yours alone", "See all of it, fix it, or delete it any time."]],
+  tag: "Coming soon" };
+export const nenaiHTML = () => `<p class="kicker">${NENAI.kicker}</p><h2>${NENAI.h}</h2><p class="also">${NENAI.sub}</p><p class="lead">${NENAI.lead}</p>
+<div class="nchat" aria-label="An example: weeks after you mention your mother's birthday, Nenai helps you plan it and shows where it learned each detail."><span class="label">${NENAI.chat.label}</span><p class="me">${NENAI.chat.me}</p><p class="it">${NENAI.chat.it}</p><span class="src"><i></i>${NENAI.chat.src}</span></div>
+<ul class="rows">${NENAI.rows.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul><p class="small">Nenai on its own: ${NENAI.tag.toLowerCase()}.</p>`;
+
 export const LAST = { h: "No starting over. No explaining yourself again.", p: "Meet Curl, who remembers you. Free on the App Store for iPhone. The app’s pictures use made-up names.", acts: [["Free on the App Store", STORE], ["Made by ANITA", "https://aneeta.ai/"]] };
 
 // small pieces every design writes the same way

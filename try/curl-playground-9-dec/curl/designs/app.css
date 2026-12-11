@@ -50,3 +50,24 @@ main{position:relative;z-index:2;pointer-events:none}
   box-shadow:0 12px 28px -12px rgba(12,13,16,.4),0 0 0 1px var(--rule);opacity:0;transform:translate(-50%,calc(-100% - 12px)) scale(.6);transform-origin:50% 100%;transition:opacity .18s,transform .35s cubic-bezier(.3,1.6,.5,1)}
 .say-bubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:11px;height:11px;margin-left:-5.5px;background:#fff;transform:rotate(45deg);box-shadow:1px 1px 0 0 var(--rule)}
 .say-bubble.on{opacity:1;transform:translate(-50%,calc(-100% - 12px)) scale(1)}
+
+/* her memory: Nenai (Divya, 11 Dec), the same example as on ANITA's site */
+#nenai .kicker{font:600 11.5px/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:#5B34C4;margin:0 0 12px}
+#nenai .also{color:#5B34C4}
+.nchat{margin:14px 0 6px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.9);border:1px solid var(--rule);display:grid;gap:7px}
+.nchat .label{font:600 10.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.nchat p{margin:0;font-size:13.5px;line-height:1.4;padding:8px 11px;border-radius:13px;max-width:92%}
+.nchat .me{justify-self:end;background:var(--ink);color:#fff}
+.nchat .it{background:#F0ECFB;color:var(--ink)}
+.nchat .src{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--soft)}
+.nchat .src i{width:7px;height:7px;border-radius:50%;background:#5B34C4}
+html.dark .nchat{background:rgba(20,22,28,.85);border-color:#2a2e36}html.dark .nchat .it{background:#221a3a;color:#F1F3F7}html.dark .nchat .me{background:#fff;color:#0C0D10}
+
+/* phones and narrow windows: each part's words in a card along the foot of the screen, her 3D above it */
+@media (max-width:760px){
+  .panel{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;max-height:50vh;overflow:auto;padding:16px 16px 14px;border-radius:20px;background:rgba(246,246,243,.94);border:1px solid var(--rule);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .part:not(.here) .panel{transform:translateY(14px)}
+  .panel h1,.panel h2{font-size:24px}
+  .panel .lead{font-size:14.5px}
+  html.dark .panel{background:rgba(8,9,12,.92);border-color:#2a2e36}
+}
