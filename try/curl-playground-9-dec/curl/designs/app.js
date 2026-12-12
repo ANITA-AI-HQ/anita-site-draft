@@ -28,7 +28,9 @@ export async function startApp({ canvas, sound = null }) {
   // her memory: Nenai (Divya, 11 Dec), and since 12 Dec (later) Curl and Nenai shaking hands, a character each, joined
   html.push(`<section class="part npair" id="nenai" data-kind="nenai"><div class="nwrap">${nenaiHTML()}</div></section>`);
   html.push(`<section class="part" id="know" data-kind="know"><div class="panel"><h2>${KNOW.h}</h2>${knowHTML()}</div></section>`);
-  html.push(`<section class="part" id="last" data-kind="last"><div class="panel"><h2>${LAST.h}</h2><p class="lead">${LAST.p}</p><div class="acts">${LAST.acts.map(btn).join("")}</div></div></section>`);
+  // (12 Dec, very last: her last words a sentence a line: "No starting over." / "No explaining yourself again.")
+  const lines = (t) => t.split(/(?<=[.!?])\s+/).map((x) => `<span class="ln">${x}</span>`).join(" ");
+  html.push(`<section class="part" id="last" data-kind="last"><div class="panel"><h2>${lines(LAST.h)}</h2><p class="lead">${LAST.p}</p><div class="acts">${LAST.acts.map(btn).join("")}</div></div></section>`);
   // (12 Dec, very last: "some lag".) Put in a part a frame, not all at once: all at once, working out where everything
   // on it goes held her house still for a moment, while her name stood
   main.innerHTML = "";

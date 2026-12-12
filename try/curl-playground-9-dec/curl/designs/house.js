@@ -48,6 +48,17 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     : sound.voice(gain, ["servo_up", "servo_down", "servo_tick", ...skip]));
   const meTok = {};
   const c = new Companion(gltf, info, faces, marks, voiceOf(0.9, meTok), FOLDER);
+  // (option 2, Divya 12 Dec, very last: "can it lie flat, facing upward and straight".) Asleep as she is in her app (her
+  // sleeping face, the z z z rising from her, her snore), but on her back along her bed: her own sleep move curls her
+  // up on her side, so asleep in her bed her body keeps the calm breathing of her standing still, a little slower, and
+  // the whole of her is laid down flat (see lieDown, in her story)
+  if (intro && info.clips.sleep && info.clips.idle) info.clips.sleep_flat = { ...info.clips.sleep, frames: info.clips.idle.frames, then: null, leave: null };
+  const flatSleep = (m) => {
+    if (!intro || !m.actions.idle || m.actions.sleep_flat) return;
+    const a = m.mixer.clipAction(m.actions.idle.getClip().clone());
+    a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = 0.7; m.actions.sleep_flat = a;
+  };
+  flatSleep(c);
   const stage = new Stage(canvas, { background: "navy", controls: false });   // (her own studio light, on both: on the white house she was washed out)
   if (intro) stage.renderer.debug.checkShaderErrors = false;               // (option 2, 12 Dec, very last: a new surface's first drawing does not stop to ask the graphics chip for its notes on it: see prep)
   const H = c.height;
@@ -463,7 +474,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     stage._place();
     }
     for (const q of crew) {
-      if (q.mv) { let d = q.wantYaw - q.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; q.yaw += d * (1 - Math.exp(-dt * 7)); q.g.position.set(q.pos.x, q.lift, q.pos.z); q.g.rotation.set(0, q.yaw, 0); }
+      if (q.mv) { let d = q.wantYaw - q.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; q.yaw += d * (1 - Math.exp(-dt * 7)); q.g.position.set(q.pos.x, q.lift, q.pos.z); q.g.rotation.set(q.tilt || 0, q.yaw, 0); }   // (tilt: laid flat in her bed)
       if (q.bounce > 0) q.g.position.y += hopUp(q, dt);
       q.w.step(dt); q.m.update(dt);
     }
@@ -547,7 +558,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const LGAP = (canvas.clientWidth || 1) / (canvas.clientHeight || 1) < 1 ? 0.12 : 0.26, WIDE_G = WIDE + 3 * LGAP;
     const LET = LETTERS.map((L) => ({ x: L.x, w: L.w, h: L.h, shapes: L.c.map((c) => new THREE.Shape(Array.from({ length: c.length / 2 }, (_, n) => new THREE.Vector2(c[2 * n], c[2 * n + 1])))) }));
     const EX = { depth: 0.36, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 4, curveSegments: 40 };
-    const ink = dark ? new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.05 });
+    const ink = dark ? new THREE.MeshStandardMaterial({ color: 0xa9e3f0, roughness: 0.42, metalness: 0.05, emissive: 0x0b3c4a, emissiveIntensity: 0.55 }) : new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.05 });   // (12 Dec, very last: on the black page her name in the same pale aqua as its words, not white)
     for (const [li, L] of LET.entries()) {
       const g = new THREE.Group(), p = new THREE.Group();
       for (const sh of L.shapes) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, EX), ink); m.castShadow = true; m.position.set(-L.w / 2, -L.h / 2, -EX.depth / 2); p.add(m); }
@@ -585,6 +596,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const make = async (C) => {
       const tok = {};
       const m = new Companion(await glbLoader.parseAsync(buf.slice(0), FOLDER), info, faces, marks, voiceOf(0.75, tok), FOLDER);
+      flatSleep(m);
       m.face.cache = c.face.cache; m.camera = cam;
       if (m.screen) { m.screen.material.envMap = stage.glassSky; m.screen.material.needsUpdate = true; }
       if (faces.faces[C.face]) m.kept = C.face;
@@ -618,32 +630,38 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // she and her balloon are drawn from the start, under the ground out of sight, so the first time they are seen (on the
     // l) nothing has to be made ready: it was then that her balloon blinked (Divya, 11 Dec)
     walker.visible = true; balloon.visible = false; pos.set(0, 0, 0); lift = wantLift = -60 * H;   // (12 Dec, later: no balloon)
-    // ---- her plate (12 Dec, very last: "the plate like a flying plate, the classic one"): a little silver flying saucer,
-    // lens-shaped, a band round its rim and a ring of lights on it that run round, and a soft beam of light under it to the
-    // ground while it hovers there (gone once her l is under it). Its group's foot is its underside; she stands on its top.
+    // ---- her plate (12 Dec, very last: "the plate like a flying plate, the classic one"; and then: "design that fly panel
+    // for Curl, something good, classic, simple, elegant; no ball decoration around it"): a smooth silver saucer, its rim
+    // one fine line of light, a finer one round the deck she stands on, a soft glow under it and a few fine seams over its
+    // top (so that its slow turn shows), and while it hovers a faint beam to the ground. Its group's foot is its
+    // underside; she stands on its top.
     const PAD = new THREE.Group(), PAD_AT = new THREE.Vector3(LL.home.x, FLOOR, LL.home.z), PAD_HOVER = 0.16 * H, PAD_TOP = 0.265 * H;   // (where her l will rise, under it)
-    const padLights = []; let padBeam = null;
-    { const R = 0.64 * H, T = 0.26 * H, silver = new THREE.MeshStandardMaterial({ color: dark ? 0xd5dde6 : 0xeef2f6, metalness: 0.6, roughness: 0.24 });
-      // (its outline turned round its middle: a raised flat top where she stands, sloping out to a rim, and the hull curving under)
-      const prof = [[0.0001, 1.0], [0.3, 1.0], [0.36, 0.9], [0.7, 0.62], [0.96, 0.47], [1.0, 0.41], [0.96, 0.34], [0.76, 0.17], [0.42, 0.05], [0.0001, 0.0]].map(([r, y]) => new THREE.Vector2(r * R, y * T));
-      const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), silver); body.castShadow = true; body.receiveShadow = true;
-      const band = new THREE.Mesh(new THREE.TorusGeometry(R * 0.995, 0.02 * H, 10, 96), new THREE.MeshStandardMaterial({ color: 0x8f9aa8, metalness: 0.75, roughness: 0.28 }));
-      band.rotation.x = Math.PI / 2; band.position.y = 0.41 * T;
-      const belly = new THREE.Mesh(new THREE.CircleGeometry(0.3 * R, 40), new THREE.MeshBasicMaterial({ color: 0x8ff1ff, toneMapped: false }));   // (its glowing underside)
-      belly.rotation.x = Math.PI / 2; belly.position.y = 0.012 * T;
-      PAD.add(body, band, belly);
-      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, m = new THREE.Mesh(new THREE.SphereGeometry(0.036 * H, 12, 10), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0x19c4ee, toneMapped: false })); m.position.set(Math.cos(a) * R * 0.9, 0.5 * T, Math.sin(a) * R * 0.9); PAD.add(m); padLights.push(m); }
-      const bt = (() => { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 128; const x = cv.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "rgba(120,230,255,0.55)"); g.addColorStop(1, "rgba(120,230,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-      padBeam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.45, R * 0.75, 1, 40, 1, true), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    let padBeam = null, padGlow = null;
+    { const R = 0.64 * H, T = 0.26 * H, silver = new THREE.MeshStandardMaterial({ color: dark ? 0xd9e0e8 : 0xeef2f6, metalness: 0.78, roughness: 0.2 });
+      // (its outline turned round its middle: a raised flat deck where she stands, sloping out to a rim, the hull curving under)
+      const prof = [[0.0001, 1.0], [0.33, 1.0], [0.39, 0.93], [0.7, 0.66], [0.96, 0.49], [1.0, 0.44], [0.97, 0.38], [0.78, 0.2], [0.44, 0.06], [0.0001, 0.0]].map(([r, y]) => new THREE.Vector2(r * R, y * T));
+      const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), silver); body.castShadow = true; body.receiveShadow = true;
+      padGlow = new THREE.MeshBasicMaterial({ color: 0x19c4ee, toneMapped: false });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R * 1.004, 0.011 * H, 8, 144), padGlow); rim.rotation.x = Math.PI / 2; rim.position.y = 0.44 * T;
+      const deck = new THREE.Mesh(new THREE.TorusGeometry(0.36 * R, 0.006 * H, 6, 96), padGlow); deck.rotation.x = Math.PI / 2; deck.position.y = 0.965 * T;
+      const belly = new THREE.Mesh(new THREE.CircleGeometry(0.34 * R, 48), new THREE.MeshBasicMaterial({ color: 0x8ff1ff, transparent: true, opacity: 0.8, toneMapped: false }));   // (its glowing underside)
+      belly.rotation.x = Math.PI / 2; belly.position.y = 0.05 * T;
+      const seams = [];                                                    // (fine seams down its top, from its deck to its rim)
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, c0 = Math.cos(a), s0 = Math.sin(a); seams.push(new THREE.Vector3(0.41 * R * c0, 0.915 * T + 0.003 * H, 0.41 * R * s0), new THREE.Vector3(0.95 * R * c0, 0.5 * T + 0.003 * H, 0.95 * R * s0)); }
+      const seam = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams), new THREE.LineBasicMaterial({ color: dark ? 0x8c96a3 : 0xa9b3be, transparent: true, opacity: 0.8 }));
+      PAD.add(body, rim, deck, belly, seam);
+      const bt = (() => { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 128; const x = cv.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "rgba(140,236,255,0.32)"); g.addColorStop(1, "rgba(140,236,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      padBeam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.34, R * 0.6, 1, 48, 1, true), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
       padBeam.position.y = -0.5; padBeam.renderOrder = 2; PAD.add(padBeam);
       PAD.scale.setScalar(0.001); PAD.position.set(0, -60 * H, 0); scene.add(PAD); }
-    // (its lights run round; it bobs a little while it hovers; its beam reaches the ground, and goes once the l is under it)
+    // (it turns slowly and its lines of light breathe; it sways a little while it hovers; its beam reaches the ground,
+    // and goes once the l is under it)
     const padStep = (t, onL) => {
       const sec = t / 1000;
-      padLights.forEach((m, i) => m.scale.setScalar(0.55 + 0.6 * Math.max(0, Math.cos(sec * 6 - i * 0.52))));
+      padGlow.color.setHex(0x19c4ee).multiplyScalar(1.05 + 0.25 * Math.sin(sec * 2.6));
       PAD.rotation.y = sec * 0.35;
       if (padBeam) { const h = Math.max(0.001, PAD.position.y - FLOOR); padBeam.scale.set(1, h / PAD.scale.y, 1); padBeam.position.y = -h / 2 / PAD.scale.y; padBeam.material.opacity = 1 - onL; padBeam.visible = onL < 1; }
-      PAD.rotation.x = Math.sin(sec * 1.7) * 0.035 * (1 - onL); PAD.rotation.z = Math.cos(sec * 1.3) * 0.035 * (1 - onL);   // (a saucer's wobble, while it hovers)
+      PAD.rotation.x = Math.sin(sec * 1.7) * 0.03 * (1 - onL); PAD.rotation.z = Math.cos(sec * 1.3) * 0.03 * (1 - onL);   // (a saucer's sway, while it hovers)
     };
     // ---- a ring of light that spreads on the ground as she lands and as each letter comes up (as the rings in her film)
     const ringGeo = new THREE.RingGeometry(0.9, 1, 72), rings = [];
@@ -880,12 +898,26 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       const mid = R.clone().multiplyScalar((r0 + r1) / 2 - dx).addScaledVector(Uv, (u0 + u1) / 2 - dy);
       focus = mid.addScaledVector(ISO, (0.5 * H - mid.y) / ISO.y); zoomTo = T / k;
     };
-    { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone(), P0 = PAD.position.clone();
+    // (12 Dec, very last: "when Curl jumps, the plate flying away: I don't want it to look like that; make it good".) As
+    // she springs off it, it dips under her and settles; it lifts a little, gently, turning faster, and hangs there a
+    // moment; then it is off, up and away over the house's roof, slowly at first and then faster and faster, tipping into
+    // its way, until it is out of the window; whole all the way, never shrinking where it is
+    { const P0 = PAD.position.clone(), y0 = PAD.rotation.y;
+      tween(2.8, (k) => {
+        const dip = Math.sin(clamp(k / 0.2, 0, 1) * Math.PI) * 0.1 * H;
+        const lift1 = io(clamp((k - 0.16) / 0.34, 0, 1)) * 0.9 * H;                     // (up a little, and it hangs there)
+        const g = clamp((k - 0.58) / 0.42, 0, 1), e = g * g * g, tip = io(clamp(g * 3, 0, 1));   // (then away, faster and faster)
+        PAD.position.set(P0.x + e * 7 * H, P0.y - dip + lift1 + e * 10 * H, P0.z - e * 3 * H);
+        PAD.rotation.set(0.1 * tip, y0 + k * 2 + io(clamp((k - 0.16) / 0.5, 0, 1)) * 3 + e * 4, -0.26 * tip);
+        padGlow.color.setHex(0x19c4ee).multiplyScalar(1.1 + 0.4 * io(clamp((k - 0.4) / 0.3, 0, 1)));
+        if (padBeam) padBeam.visible = false;
+      }).then(() => { PAD.visible = false; }); }
+    { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone();
       const spot = (i) => new THREE.Vector3(LINEX[i], 0, LINEZ);
       wordView();
       await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], spot(i), e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, 0.35, e); }); pos.lerpVectors(mp0, spot(3), e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = 0.35;
-        const fk = io(Math.min(1, k * 1.25)); PAD.position.set(P0.x + fk * 1.4 * H, P0.y + fk * 2.6 * H, P0.z - fk * 0.8 * H); PAD.scale.setScalar(Math.max(0.001, 1 - fk * 0.9)); PAD.rotation.y += 0.3; });   // (her saucer flies off as she jumps off it)
-      PAD.visible = false; }
+      });
+    }
     crew.forEach((q) => { q.lift = 0; }); lift = wantLift = 0;
     // each then keeps on being who she was on her name, until it is her turn to walk in (Divya, 11 Dec: not all the same
     // dance): the one in the cap, who jumped down onto the C, keeps hopping; the one in headphones, who sat in the U
@@ -1076,22 +1108,35 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // any of them (from the house's own view, 39 round and 42 up, the wardrobe, the rug, the stove, the stool and the old
     // dumbbell place were hidden). So the camera comes round to there for the close-ups, and every wall stays up.
     // (Divya, 12 Dec, last: "not the study Curl looking to the left to think: a neon cloud of thinking, while she sits in
-    // her chair".) A cloud of light over her, two little bubbles from her up to it, three dots lighting in it one after
-    // another; then a bulb lights in it, a ping, and it goes. She stays at her desk.
+    // her chair".) A cloud over her, two little bubbles from her up to it, three dots lighting in it one after another;
+    // (12 Dec, very last: "I don't want the bulb symbol, make it cute") then a little star smiles in it, sparkling, a
+    // ping, and it goes. A soft round cloud: white with a sky-blue edge on her white page, deep teal with a glowing edge
+    // on the black one. She stays at her desk.
     const thinkTex = [0, 1, 2, 3].map((k) => { const cv = document.createElement("canvas"); cv.width = 320; cv.height = 260; const x = cv.getContext("2d");
-      const neon = (col, w, blur) => { x.lineWidth = w; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = blur; x.lineCap = "round"; x.lineJoin = "round"; };
-      x.beginPath(); x.moveTo(78, 162);
-      x.bezierCurveTo(36, 162, 36, 112, 76, 110); x.bezierCurveTo(76, 70, 126, 56, 150, 80); x.bezierCurveTo(166, 44, 226, 46, 236, 88);
-      x.bezierCurveTo(280, 88, 288, 142, 254, 156); x.bezierCurveTo(252, 184, 206, 188, 192, 168); x.bezierCurveTo(176, 188, 122, 188, 112, 166);
-      x.bezierCurveTo(98, 176, 80, 174, 78, 162); x.closePath();
-      x.fillStyle = "rgba(25,196,238,0.12)"; x.fill(); neon("#7ff0ff", 8, 24); x.stroke(); neon("#e6fdff", 2.5, 6); x.stroke();
-      for (const [cx, cy, r] of [[70, 206, 13], [42, 236, 8]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); neon("#7ff0ff", 6, 18); x.stroke(); }
-      if (k < 3) { for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(126 + i * 38, 124, 10, 0, Math.PI * 2); x.shadowBlur = i <= k ? 20 : 0; x.shadowColor = "#7ff0ff"; x.fillStyle = i <= k ? "#d9fbff" : "rgba(127,240,255,0.25)"; x.fill(); } }
-      else { neon("#ffe066", 7, 22); x.beginPath(); x.arc(163, 112, 26, Math.PI * 0.8, Math.PI * 2.2); x.lineTo(176, 150); x.lineTo(150, 150); x.closePath(); x.stroke();
-        x.beginPath(); x.moveTo(151, 160); x.lineTo(175, 160); x.stroke();
-        for (const a of [-2.4, -1.9, -1.57, -1.24, -0.74]) { x.beginPath(); x.moveTo(163 + Math.cos(a) * 36, 112 + Math.sin(a) * 36); x.lineTo(163 + Math.cos(a) * 48, 112 + Math.sin(a) * 48); x.stroke(); } }
+      const edge = dark ? "#7ff0ff" : "#8fdcf0", fill = dark ? "rgba(9,40,52,0.94)" : "#ffffff";
+      const puffs = [[106, 124, 38], [156, 98, 46], [210, 106, 41], [246, 136, 29], [84, 148, 28]], base = [84, 122, 166, 52, 26];
+      const blob = (grow) => { x.beginPath(); for (const [cx, cy, r] of puffs) { x.moveTo(cx + r + grow, cy); x.arc(cx, cy, r + grow, 0, Math.PI * 2); }
+        const [bx, by, bw, bh, br] = base; x.roundRect(bx - grow, by - grow, bw + 2 * grow, bh + 2 * grow, br + grow); };
+      const bubbles = (grow) => { x.beginPath(); for (const [cx, cy, r] of [[74, 204, 13], [48, 234, 8]]) { x.moveTo(cx + r + grow, cy); x.arc(cx, cy, r + grow, 0, Math.PI * 2); } };
+      x.save(); x.shadowColor = dark ? "rgba(127,240,255,0.9)" : "rgba(20,60,80,0.16)"; x.shadowBlur = dark ? 22 : 14; x.shadowOffsetY = dark ? 0 : 5;
+      x.fillStyle = edge; blob(5); x.fill("nonzero"); bubbles(4); x.fill("nonzero"); x.restore();   // (its edge, and a soft light or shadow round it)
+      x.fillStyle = fill; blob(0); x.fill("nonzero"); bubbles(0); x.fill("nonzero");
+      const spark = (cx, cy, r, col) => { x.beginPath(); x.moveTo(cx, cy - r); x.quadraticCurveTo(cx, cy, cx + r, cy); x.quadraticCurveTo(cx, cy, cx, cy + r); x.quadraticCurveTo(cx, cy, cx - r, cy); x.quadraticCurveTo(cx, cy, cx, cy - r); x.fillStyle = col; x.fill(); };
+      if (k < 3) {
+        for (let i = 0; i < 3; i++) { const on = i <= k; x.beginPath(); x.arc(118 + i * 44, 134 - (i === k ? 7 : 0), on ? 11 : 9, 0, Math.PI * 2); x.fillStyle = on ? "#19c4ee" : dark ? "rgba(127,240,255,0.28)" : "rgba(25,196,238,0.22)"; x.shadowColor = "#19c4ee"; x.shadowBlur = on && dark ? 14 : 0; x.fill(); }
+        x.shadowBlur = 0;
+      } else {
+        // a little star with a face: round-cornered points, two eyes with a light in each, a smile and pink cheeks
+        const cx = 163, cy = 132, R = 40, r = 20;
+        x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R; x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } x.closePath();
+        x.lineJoin = "round"; x.lineWidth = 9; x.strokeStyle = dark ? "#ffcf3d" : "#f4b42a"; x.fillStyle = "#ffd84d"; x.shadowColor = dark ? "rgba(255,216,77,0.8)" : "rgba(0,0,0,0)"; x.shadowBlur = dark ? 18 : 0; x.stroke(); x.fill(); x.shadowBlur = 0;
+        for (const ex of [cx - 9, cx + 9]) { x.beginPath(); x.ellipse(ex, cy + 1, 3.6, 5.2, 0, 0, Math.PI * 2); x.fillStyle = "#3b2a12"; x.fill(); x.beginPath(); x.arc(ex + 1.2, cy - 1.2, 1.4, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill(); }
+        x.beginPath(); x.arc(cx, cy + 6, 5.5, 0.15 * Math.PI, 0.85 * Math.PI); x.lineWidth = 2.6; x.lineCap = "round"; x.strokeStyle = "#3b2a12"; x.stroke();
+        for (const bx of [cx - 17, cx + 17]) { x.beginPath(); x.ellipse(bx, cy + 8, 5, 3, 0, 0, Math.PI * 2); x.fillStyle = "rgba(255,120,150,0.55)"; x.fill(); }
+        spark(106, 98, 11, "#19c4ee"); spark(224, 92, 9, "#ffcf3d"); spark(240, 162, 7, "#19c4ee"); spark(96, 166, 6, "#ffcf3d");
+      }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; });
-    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: thinkTex[0], transparent: true, depthWrite: false, depthTest: false, toneMapped: false, color: new THREE.Color(1.35, 1.35, 1.35) }));
+    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: thinkTex[0], transparent: true, depthWrite: false, depthTest: false, toneMapped: false, color: dark ? new THREE.Color(1.25, 1.25, 1.25) : new THREE.Color(1, 1, 1) }));
     cloud.scale.set(0.001, 0.001, 1); cloud.renderOrder = 10; cloud.position.set(0, -60 * H, 0); scene.add(cloud);   // (drawn from the start, out of sight, so it is ready)
     let thinking = null;
     const think = async (q, dur = 2.4) => {
@@ -1135,23 +1180,45 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       if (q.onTread) { if (q.m) q.m.mixer.timeScale = 1; q.onTread = false; await hopOf(q, NODES.TSW, 0, 0.6); }
       if (q.onStool) { q.onStool = false; await hopOf(q, NODES.WIN, 0, 0.8); }
       await leaveDesk(q);
-      if (q.inBed) { q.inBed = false; clip(q, "wake_up"); await wait(1.2); await hopOf(q, NODES.BED, 0, 0.8); clip(q, "idle"); }
+      if (q.inBed) { q.inBed = false; await sitUp(q); await hopOf(q, NODES.BED, 0, 0.8); clip(q, "idle"); }
+    };
+    // (12 Dec, very last: "can it lie flat, facing upward and straight".) On her bed she yawns, turns to lie along it and
+    // lies back, flat on her back, her head on her pillows and her face up to us (sleep_flat, above); and before she
+    // gets up she sits up again, sleepy. (Laid down from her feet: her back comes to rest a third of her height up, her
+    // feet half her height towards the bed's foot, so that she lies over the middle of it.)
+    const tiltTo = async (q, down, secs) => {
+      const p = where(q), z0 = p.z, l0 = q.me ? wantLift : q.lift, a0 = q.me ? turn.rotation.x : q.tilt || 0, a1 = down ? -E : 0, s = down ? 1 : -1;
+      await tween(secs, (k) => {
+        const e = io(k), l = l0 + s * 0.33 * H * e;
+        if (q.me) { turn.rotation.x = lerp(a0, a1, e); lift = wantLift = l; } else { q.tilt = lerp(a0, a1, e); q.lift = l; }
+        p.z = z0 + s * 0.5 * H * e;
+      });
+    };
+    const lieDown = async (q) => {
+      const m = q.me ? c : q.m;
+      face(q, 0); clip(q, "idle"); m.showFace("yawn", 1.2); if (m.sounds) m.sounds.play("yawn", 0.8);
+      await wait(1.0); await tiltTo(q, true, 1.0); clip(q, "sleep_flat");
+    };
+    const sitUp = async (q) => {
+      const m = q.me ? c : q.m;
+      clip(q, "idle"); m.showFace("sleepy", 2.0); if (m.sounds) m.sounds.play("yawn", 0.7);
+      await tiltTo(q, false, 0.8); await wait(0.3);
     };
     const VIEW_IN = new THREE.Vector3(Math.sin(rad(15)) * Math.cos(rad(55)), Math.sin(rad(55)), Math.cos(rad(15)) * Math.cos(rad(55))), YAW_IN = rad(15);   // (12 Dec: 15 round and 55 up, clear also at the hanger and the round mat)
     // her places, and what she does at each
     const ACTS = {
       write: async (q) => { { const p = where(q); if (Math.hypot(p.x / S - NODES.DESKS[0], p.z / S - NODES.DESKS[1]) > 0.3) await go(q, "DESKS"); } face(q, 0); await wait(0.2); await hopOf(q, SIT_AT, 0.5, 0.7); face(q, -E); clip(q, "sit"); busyArms.set(q, "write"); deskOn = 1; q.atDesk = true; },
       // (12 Dec, last: "the sleeping one wakes, and studies again": out of bed, a yawn, and to her desk)
-      study: async (q) => { if (q.inBed) { q.inBed = false; clip(q, "wake_up"); (q.me ? c : q.m).showFace("sleepy", 1.8); await wait(1.7); await hopOf(q, NODES.BED, 0, 0.8); clip(q, "idle"); await wait(0.3); } await ACTS.write(q); },
+      study: async (q) => { if (q.inBed) { q.inBed = false; await sitUp(q); await wait(0.5); await hopOf(q, NODES.BED, 0, 0.8); clip(q, "idle"); await wait(0.3); } await ACTS.write(q); },
       pace: async (q) => { busyArms.delete(q); deskOn = 0; await hopOf(q, NODES.DESK, 0, 0.7); await walkOf(q, smooth([[-5.4, -1.9], [-5.4, -4.0], [-5.8, -3.3], NODES.DESK], where(q))); },
       // (the bedroom one: skates off for bed)
-      sleep: async (q) => { busyClips.delete(q); await leaveAll(q); await go(q, "BED"); if (q.C && q.C.wear.includes("shoes_skates")) { await q.w.show(q.C.wear.filter((id) => id !== "shoes_skates").map((id) => ({ id }))); await wait(0.3); } await hopOf(q, [-5.25, -10.3], 0.62, 0.9); face(q, 0.25); clip(q, "sleep"); q.inBed = true; },
+      sleep: async (q) => { busyClips.delete(q); await leaveAll(q); await go(q, "BED"); if (q.C && q.C.wear.includes("shoes_skates")) { await q.w.show(q.C.wear.filter((id) => id !== "shoes_skates").map((id) => ({ id }))); await wait(0.3); } await hopOf(q, [-5.25, -10.3], 0.62, 0.9); await lieDown(q); q.inBed = true; },
       // (Divya, 12 Dec: "the wardrobe Curl just stands in the middle, within the circle, and changes, turning round herself".)
       // In the middle of the round mat, a turn on the spot for each look, the new one on half-way round, a smile to us;
       // last of all her skating things (her headband, her varsity jacket, her skates), to go and show the living room
       dress: async (q) => {
         q.C.wear = SKATER;
-        if (q.inBed) { q.inBed = false; clip(q, "idle"); await wait(0.6); await hopOf(q, NODES.BED, 0, 0.8); }
+        if (q.inBed) { q.inBed = false; await sitUp(q); await hopOf(q, NODES.BED, 0, 0.8); }
         { const p = where(q); if (Math.hypot(p.x / S - NODES.RUG[0], p.z / S - NODES.RUG[1]) > 0.2) await go(q, "RUG"); }
         for (const look of [["hat_bucket", "top_tee"], ["hoodie_down"], SKATER]) {
           const y0 = q.yaw; let on = false;
