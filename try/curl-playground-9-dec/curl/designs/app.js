@@ -2,7 +2,7 @@
 // house, out of her TV, the app's screens as signs, then her first words, the questions, the last word and the foot.
 // The same parts, words and 3D room as w.html coming from option 2 (w.html?from=o2); built here into the page that
 // already holds her house, so nothing is loaded as a new page. Every word and picture: content.js.
-import { TOP, PARTS, KNOW, LAST, STORE, rowsHTML, stepsHTML, smallHTML, knowHTML, footHTML, nenaiHTML, NENAI_MARK_PATH, NENAI_MARK_BEADS } from "./content.js?v=4";
+import { TOP, PARTS, KNOW, LAST, STORE, rowsHTML, stepsHTML, smallHTML, knowHTML, footHTML, nenaiHTML, NENAI_MARK_PATH, NENAI_MARK_BEADS } from "./content.js?v=5";
 import { zoomer } from "./shared.js";
 
 export async function startApp({ canvas, sound = null }) {
@@ -45,7 +45,7 @@ export async function startApp({ canvas, sound = null }) {
   const open = zoomer();
   const film = document.createElement("video");                          // (no film now; the room is handed an empty one)
   let shown = -1;
-  const { startScene } = await import("./scene.js?v=38");
+  const { startScene } = await import("./scene.js?v=39");
   const scene = await startScene({ canvas, sections, shots, parts: PARTS.map((p) => p.id), film, gallery: "slide", sound, skip: true, foot, easeScroll: true, mark: { path: NENAI_MARK_PATH, beads: NENAI_MARK_BEADS }, paused: () => !document.documentElement.classList.contains("app"), onLanded: () => {}, onPhone: (i) => open(shots[i]),
     onShot(i) { if (i === shown) return; shown = i; count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${shots.length}`; } });
   for (const b of main.querySelectorAll(".lines button")) { b.addEventListener("pointerenter", () => scene.hot(+b.dataset.n)); b.addEventListener("pointerleave", () => scene.hot(null)); b.addEventListener("click", () => open(shots[+b.dataset.n])); }

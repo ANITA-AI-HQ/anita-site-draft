@@ -18,7 +18,7 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=65">
+<link rel="modulepreload" href="house.js?v=66">
 <link rel="modulepreload" href="sound.js?v=19">
 <link rel="modulepreload" href="lighter.js?v=2">
 <link rel="modulepreload" href="curlword.js">
@@ -31,7 +31,7 @@
 <link rel="preload" href="../3d/curl/marks.json" as="fetch" crossorigin>
 <link rel="preload" href="../wear/hat_capcurl.glb" as="fetch" crossorigin>
 <link rel="stylesheet" href="shared.css">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 <style>
 /* one page (Divya, 11 Dec): her story first, held in the window (scrolling moves it on); out of her TV, her app's
    part of the page, which scrolls as a page does */
@@ -199,7 +199,7 @@ html.app{overscroll-behavior-y:contain;scroll-behavior:auto}
 <div id="foot"></div>
 
 <script type="module">
-import { STORE } from "./content.js?v=4";
+import { STORE } from "./content.js?v=5";
 const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
 document.getElementById(theme === "dark" ? "td" : "tl").setAttribute("aria-current", "page");
@@ -210,7 +210,7 @@ const ORDER = ["desk", "bed", "dress", "skate", "gym", "kitchen", "rain", "phone
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0, storyDone = false, busyUntil = 0;
 // her app's part of the page: made ready while her name stands still, shown as her house's phone opens out into it
-const ensureApp = () => app || (app = import("./app.js?v=10").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+const ensureApp = () => app || (app = import("./app.js?v=11").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
 // where the phone's screen is at the end (centred; small enough on a narrow window to leave room for its words below)
 const phoneBox = () => {
   const narrow = innerWidth <= 760, ph = narrow ? Math.min(innerHeight * 0.56, 600) : Math.min(innerHeight * 0.74, 760), pw = Math.min(ph * 0.47, innerWidth * 0.86);
@@ -272,7 +272,7 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=65");
+  const { startHouse } = await import("./house.js?v=66");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
     if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her

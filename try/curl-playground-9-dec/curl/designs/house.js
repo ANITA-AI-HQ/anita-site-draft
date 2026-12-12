@@ -476,13 +476,12 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       L.g = g; L.p = p; scene.add(g);
     }
     const [LC, LU, LR, LL] = LET;
-    const TIME = { c0: 0.2, c1: 3.2, cwalk: 3.5, up: 4.7, u0: 3.6, u1: 6.3, ubehind: 7.1, useat: 7.9, r0: 6.6, r1: 9.4, l0: 9.0, l1: 12.8 }, WHOLE = 13.2, CX0 = -4.4 * U, UX0 = 4.4 * U;
+    // (Divya, 12 Dec, night: "the C rolls in, Curl moves badly, then U R L come: it seems odd, something feels missing".)
+    // Now as in her film: she lands on a round pad of light and waves; her name rises out of the ground, a letter to a
+    // note, c, u, r, one of her springing out of each to her place; and last the l rises right under her pad and lifts
+    // her to its top, where her balloon comes. Nothing rolls or flies in from outside the window. [her name's seconds]
+    const TIME = { padOn: 0.62, wave: 0.8, c0: 1.2, u0: 1.62, r0: 2.04, pop: 0.3, fly: 0.55, l0: 2.75, l1: 3.8, love: 4.05 }, WHOLE = 4.7, RISE = 0.62;
     const TOPC = new THREE.Vector3(LC.home.x, LC.home.y + (LC.h / 2 + 0.02) * U, O.z + ZL);
-    // (Divya, 12 Dec: "show the C off".) As the C comes rolling in, she sees it, runs out to meet it and runs on just ahead of
-    // it, as if it were chasing her in, as it slows into its place; then a cheer, and a jump up onto it. [her name's seconds]
-    const DT = { see: 0.55, run: 0.75, meet: 2.0, jump: 3.95, up: 4.6 };
-    const C_AT = (t) => { const k = clamp((t - TIME.c0) / (TIME.c1 - TIME.c0), 0, 1), off = CX0 * (1 - Math.sin((k * Math.PI) / 2)); return [LC.home.x + off, LC.home.z - off * 0.5]; };   // (where the C is at time t, as it is rolled below)
-    const C_SPEED = (t) => { const k = clamp((t - TIME.c0) / (TIME.c1 - TIME.c0), 0, 1); return k >= 1 ? 0 : (Math.abs(CX0) * 1.12 * (Math.PI / 2) * Math.cos((k * Math.PI) / 2)) / (TIME.c1 - TIME.c0); };
     const SEAT = new THREE.Vector3(LU.home.x, FLOOR + (U_SEAT + 0.04) * U, O.z + ZL + 0.5 * H);
     const RIN = new THREE.Vector3(LR.home.x, FLOOR, O.z + ZL + 1.0 * H), RINK = new THREE.Vector3(LR.home.x - 0.3 * U, FLOOR, O.z + ZL + 1.0 * H);
     const LTOP = new THREE.Vector3(LL.home.x, LL.home.y + (LL.h / 2 + 0.025) * U, O.z + ZL);
@@ -494,7 +493,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     let lettersPhase = true;
     addEventListener("resize", () => { if (lettersPhase) camI.tall = fitTall(); });   // (while her film plays, it sets the camera itself every frame)
     camI.aim.set(O.x, 1.55 * H, O.z); camI.tall = fitTall();
-    // ---- the three more of her, as on option 1. The one who peeks in is made first, the other two while she does.
+    // ---- the three more of her, as on option 1, made while she herself (always ready) peeks in
     const CAST = [{ id: "dash", wear: ["hat_capcurl"], face: "pleased", yaw: 0.25 }, { id: "bop", wear: ["headphones_black"], face: "joy", yaw: 0.05 }, { id: "zip", wear: ["headband_curl", "shoes_skates"], face: "excited", yaw: -0.2 }];
     const make = async (C) => {
       const tok = {};
@@ -507,10 +506,12 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       g.position.set(0, -60 * H, 0);
       return { m, g, w, C, tok, key: "", pos: new THREE.Vector3(), lift: 0, yaw: 0, wantYaw: 0, mv: false };
     };
-    const dash = await make(CAST[0]); crew.push(dash);
-    startHome();                                                            // (her house loads now, while she peeks in)
-    const restP = Promise.all(CAST.slice(1).map(make));
-    let bop = null, zip = null;
+    let dash = null, bop = null, zip = null, crewP = null;
+    const startCrew = () => { crewP = crewP || (async () => {                // (the one in the cap first, then her house begins to load, then the other two)
+      dash = await make(CAST[0]); crew.push(dash);
+      startHome();
+      const [b2, z2] = await Promise.all(CAST.slice(1).map(make)); crew.push(b2, z2); bop = b2; zip = z2;
+    })(); return crewP; };
     beltRun = () => crew.some((q) => q.onTread);
     function nudge(bone, axis, by) {
       if (!bone) return;
@@ -528,7 +529,19 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       balloon.add(b, knot, bString); walker.add(balloon); }
     // she and her balloon are drawn from the start, under the ground out of sight, so the first time they are seen (on the
     // l) nothing has to be made ready: it was then that her balloon blinked (Divya, 11 Dec)
-    walker.visible = true; balloon.visible = true; pos.set(0, 0, 0); lift = wantLift = -60 * H;
+    walker.visible = true; balloon.visible = true; balloon.scale.setScalar(0.001); pos.set(0, 0, 0); lift = wantLift = -60 * H;   // (her balloon drawn from the start, too small to see, until it comes)
+    // ---- her pad: a round step, as she stands on in her app's part, its rim a ring of light as in her film
+    const PAD = new THREE.Group(), PAD_AT = new THREE.Vector3(LL.home.x, FLOOR, LL.home.z);   // (where her l will rise, under it)
+    { const top = new THREE.Mesh(new THREE.CylinderGeometry(0.56 * H, 0.6 * H, 0.06 * H, 56), new THREE.MeshStandardMaterial({ color: dark ? 0xdfe6ee : 0xffffff, roughness: 0.5 }));
+      top.position.y = 0.03 * H; top.castShadow = true; top.receiveShadow = true;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.585 * H, 0.012 * H, 8, 72), new THREE.MeshBasicMaterial({ color: 0x19c4ee, toneMapped: false }));
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.05 * H;
+      PAD.add(top, rim); PAD.scale.setScalar(0.001); PAD.position.set(0, -60 * H, 0); scene.add(PAD); }
+    // ---- a ring of light that spreads on the ground as she lands and as each letter comes up (as the rings in her film)
+    const ringGeo = new THREE.RingGeometry(0.9, 1, 72), rings = [];
+    const ringAt = (x, z, r) => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x19c4ee, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, FLOOR + 0.004 * H, z); m.userData = { r, t: 0 }; scene.add(m); rings.push(m); };
+    const ringStep = (dt) => { for (let k = rings.length - 1; k >= 0; k--) { const m = rings[k], u = (m.userData.t += dt) / 0.75; if (u >= 1) { scene.remove(m); m.material.dispose(); rings.splice(k, 1); continue; } const e = 1 - Math.pow(1 - u, 3); m.scale.setScalar(m.userData.r * (0.35 + 1.15 * e)); m.material.opacity = 0.55 * (1 - u); } };
+    ringAt(0, -60 * H, 0.001);                                              // (one drawn now, out of sight, so the first is ready)
     // 1. (Divya, 12 Dec: "the side pop-up exactly like the reference video: a big Curl with a side pop-up, then she becomes
     // small; an exact replica".) Her film's own opening (media/curl-film-cut2.mp4, its first five seconds), measured frame
     // by frame, 24 a second: where she is in the frame, how big, and when. On black, as in the film: she pops up from the
@@ -562,7 +575,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     };
     const curve = [1, 2, 3, 4].map((col) => pchip(FILM.map((r) => r[0]), FILM.map((r) => r[col])));
     const smooth01 = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
-    const D = dash, DG = dash.g, UPV = new THREE.Vector3(0, 1, 0);
+    const UPV = new THREE.Vector3(0, 1, 0);
     const RV = new THREE.Vector3().crossVectors(UPV, camI.view).normalize(), UV = new THREE.Vector3().crossVectors(camI.view, RV).normalize();
     // (Divya, 12 Dec: "the first side pop-up on the white page"; "her moves when the C comes are not good".) She is her
     // own size all through, standing where she lands, a little in front of where her name will be. It is the camera that
@@ -583,107 +596,112 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       return anc;
     };
     introCam = true;
-    DG.position.copy(LAND); DG.scale.setScalar(1); DG.rotation.set(0, YAWC - 0.06, 0); DG.visible = true;
+    pos.copy(LAND); lift = wantLift = 0; yaw = wantYaw = YAWC - 0.06;          // (she herself, with no cap, as in her film; 12 Dec, night)
     filmCam(0.42);
-    D.m.kept = null; D.m.setFace("look_left");
+    c.kept = null; c.setFace("look_left");
     stage.floor.visible = false;                                            // (her feet are below the window's foot until she lands)
     const LIGHTS = 5.3, BACK = 5.9, PEND = 6.4;                             // (the page comes in round her; the camera goes back; her name begins)
     const LET_AIM = new THREE.Vector3(O.x, 1.55 * H, O.z);
     { let ft = 0.42; const fired0 = {}, at = (name, when, fn) => { if (ft >= when && !fired0[name]) { fired0[name] = true; fn(); } };
       await new Promise((done) => { introTick = (dt) => {
         ft += Math.min(dt, VSPEED / 24); window.__ft = ft;                  // (her film's clock, for checking it against the film)
-        if (ft < BACK) { const anc = filmCam(ft); DG.rotation.set(0, YAWC - 0.06 * (1 - anc), 0); }
-        at("blink", 1.72, () => D.m.setFace("blink")); at("eye", 1.86, () => D.m.setFace("look_left"));
-        at("leap", 4.333, () => { D.m.play("hop"); D.m.setFace("content"); D.m.mixer.timeScale = 1.36; });   // (a face after the move: starting a move lets go of a face; her "hup" and landing "pat" are in the move)
-        at("land", 5.2, () => { D.m.mixer.timeScale = 1; stage.floor.visible = true; });
+        if (ft < BACK) { const anc = filmCam(ft); yaw = wantYaw = YAWC - 0.06 * (1 - anc); }
+        at("crew", 0.95, startCrew);                                       // (the others made now, while she peeks, still)
+        at("blink", 1.72, () => c.setFace("blink")); at("eye", 1.86, () => c.setFace("look_left"));
+        at("leap", 4.333, () => { c.play("hop"); c.setFace("content"); c.mixer.timeScale = 1.36; });   // (a face after the move: starting a move lets go of a face; her "hup" and landing "pat" are in the move)
+        at("land", 5.2, () => { c.mixer.timeScale = 1; stage.floor.visible = true; });
         at("lights", LIGHTS, () => onPhase && onPhase("lights"));          // (the page comes in round her)
-        at("face", 5.45, () => D.m.setFace(null));
-        at("hi", 5.6, () => D.m.play("hello"));                            // (a wave, her hello in the move)
+        at("face", 5.45, () => c.setFace(null));
+        at("hi", 5.6, () => c.play("hello"));                              // (a wave, her hello in the move)
         at("back", BACK, () => {                                           // the camera goes back to where her name will be, and she becomes small
           const a0 = camI.aim.clone(), t0 = camI.tall;
           tween(1.7, (k) => { const e = io(k); camI.aim.lerpVectors(a0, LET_AIM, e); camI.tall = lerp(t0, fitTall(), e); });
         });
         if (ft >= PEND) { introTick = null; done(); }
       }; }); }
-    { const [b2, z2] = await restP; crew.push(b2, z2); bop = b2; zip = z2; }
+    await startCrew();
 
-    // 2. her name, a letter each, exactly as option 1 brings it
-    let tau = 0, cOff = 0, uOff = 0, rOff = 0, rQ = 1, lY = 0, lX = 0, mainSaid = false;
-    const SLANT = 0.5;
+    // 2. her name rises (see TIME above)
+    let tau = 0;
     const fired = {}, once = (name, when, fn) => { if (tau >= when && !fired[name]) { fired[name] = true; fn(); } };
-    const span = (a, b) => clamp((tau - a) / (b - a), 0, 1), so = (q) => Math.sin((q * Math.PI) / 2);
+    const span = (a, b) => clamp((tau - a) / (b - a), 0, 1);
+    const rise = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.5 * k) * Math.cos(10 * k));   // (up, a little past, and back: a spring)
+    const grow = (L, from, len) => {                                        // a letter rising out of the ground from its foot, a little wide as it comes
+      const k = (tau - from) / len; L.g.visible = k > 0;
+      if (!L.g.visible) return 0;
+      const e = rise(Math.min(1, k)), sq = 1 + 0.16 * Math.max(0, 1 - e);
+      L.g.scale.set(U * sq, U * Math.max(0.002, e), U * sq); L.g.position.set(L.home.x, FLOOR + (L.h / 2) * U * e, L.home.z); L.p.rotation.z = 0;
+      return e;
+    };
+    const popFrom = (q, from, L, to, toYaw, up) => {                         // she springs out from behind her letter, turning to us, to her place
+      const k = span(from, from + TIME.fly), e = io(k), bx = L.home.x, by = FLOOR + 0.3 * L.h * U, bz = L.home.z - 0.55 * H;
+      q.g.position.set(lerp(bx, to.x, e), lerp(by, to.y, e) + Math.sin(k * Math.PI) * up, lerp(bz, to.z, e));
+      q.g.rotation.set(0, lerp(toYaw - 2.6, toYaw, e), 0); q.g.scale.setScalar(Math.min(1, 0.45 + k * 1.8));
+    };
+    for (const q of crew) { q.g.visible = false; q.g.position.set(0, -60 * H, 0); q.key = ""; }
     await new Promise((done) => {
       introTick = (dt, t) => {
         tau += Math.min(dt, VSPEED / 24); window.__tau = tau;               // (her name's clock, for checking)
         const sec = t / 1000;
-        const begin = (L, from) => { L.g.visible = tau >= from; L.g.position.copy(L.home); L.p.rotation.z = 0; return L.g.visible; };
-        if (begin(LC, TIME.c0)) { cOff = CX0 * (1 - so(span(TIME.c0, TIME.c1))); LC.g.position.x += cOff; LC.g.position.z += -cOff * SLANT; LC.p.rotation.z = -cOff / (0.56 * U); LC.g.rotation.y = -0.35 * (cOff / CX0); }   // from the bottom left, on a slant (Divya, 11 Dec)
-        if (begin(LU, TIME.u0)) { const q = span(TIME.u0, TIME.u1); uOff = UX0 * (1 - so(q)); LU.g.position.x += uOff; LU.p.rotation.z = 0.05 * Math.sin(q * Math.PI); }
-        if (begin(LR, TIME.r0)) { rQ = span(TIME.r0, TIME.r1); rOff = (1 - so(rQ)) * 6.5 * U; LR.g.position.x += rOff; LR.p.rotation.z = 0.07 * (1 - so(rQ)); }
-        if (begin(LL, TIME.l0)) { const q = span(TIME.l0, TIME.l1); lY = (1 - so(q)) * 3.6 * U; lX = Math.sin(tau * 1.5) * 0.12 * U * (1 - q); LL.g.position.y += lY; LL.g.position.x += lX; LL.p.rotation.z = Math.sin(tau * 1.5 + 0.8) * 0.045 * (1 - q); }
-        // (Divya, 11 Dec: "for the letters the sound is very bad": no rumbles and thuds now; as each letter comes to rest,
-        // one soft round note, each a step higher, C E G A)
-        once("cland", TIME.c1 - 0.3, () => sound && sound.note(523.25)); once("uland", TIME.u1 - 0.25, () => sound && sound.note(659.25)); once("rland", TIME.r1 - 0.3, () => sound && sound.note(783.99)); once("lland", TIME.l1 - 0.15, () => sound && sound.note(880, 0.9));
-        once("cwatch", DT.see, () => dash.m.showFace("surprised", 1.3)); once("dkept", DT.up, () => { dash.m.kept = "pleased"; });
-        once("bopin", TIME.useat - 0.25, () => { bop.m.showFace("joy", 1.6); say("yay", 0.8); });
-        once("zipin", TIME.r1 + 0.1, () => { zip.m.showFace("giggle", 1.4); say("heh", 0.8); });
+        ringStep(dt);
+        // (a) a hop from where she landed onto her pad, which comes up under her as she goes; a ring of light; a wave
+        once("hop", 0.05, () => c.play("jump"));
+        if (tau < TIME.padOn + 0.1) {
+          const k = span(0.1, TIME.padOn), e = io(k);
+          PAD.position.copy(PAD_AT); PAD.scale.setScalar(Math.max(0.001, rise(span(0.05, 0.6))));
+          pos.set(lerp(LAND.x, PAD_AT.x, e), 0, lerp(LAND.z, PAD_AT.z, e)); lift = wantLift = Math.sin(k * Math.PI) * 0.55 * H + e * 0.06 * H; yaw = wantYaw = lerp(YAWC, -0.15, e);
+        }
+        once("padOn", TIME.padOn, () => { ringAt(PAD_AT.x, PAD_AT.z, 1.0 * H); if (sound) sound.note(392, 0.5); });
+        once("wave", TIME.wave, () => c.play("hello"));
+        // (b) c, u and r rise, a soft round note each, a step higher (C E G), a ring of light at each foot
+        grow(LC, TIME.c0, RISE); grow(LU, TIME.u0, RISE); grow(LR, TIME.r0, RISE);
+        once("cnote", TIME.c0 + 0.2, () => { if (sound) sound.note(523.25); ringAt(LC.home.x, LC.home.z, 1.25 * H); });
+        once("unote", TIME.u0 + 0.2, () => { if (sound) sound.note(659.25); ringAt(LU.home.x, LU.home.z, 1.25 * H); });
+        once("rnote", TIME.r0 + 0.2, () => { if (sound) sound.note(783.99); ringAt(LR.home.x, LR.home.z, 1.25 * H); });
+        // and out of each springs one of her: the one in the cap up onto the c, the one in headphones into the bowl of the
+        // u, to sit swinging her legs, the skater down in front of the r, to skate little rounds
         for (const q of crew) {
-          const G = q.g, id = q.C.id;
-          let key = "", show = false, skate = 0;
-          if (id !== "zip") G.rotation.set(0, q.C.yaw, 0);
+          const G = q.g, id = q.C.id, L = id === "dash" ? LC : id === "bop" ? LU : LR, from = (id === "dash" ? TIME.c0 : id === "bop" ? TIME.u0 : TIME.r0) + TIME.pop, landed = tau >= from + TIME.fly;
+          if (tau < from) continue;
+          G.visible = true;
+          let key = "idle";
           if (id === "dash") {
-            show = true; G.scale.setScalar(1);
-            const OFFX = 1.25 * H, OFFZ = 0.35 * H, ALONG = Math.atan2(1, -0.5);   // (just ahead of the C, at its right, clear of it, as if it were chasing her in; the way it rolls)
-            q.m.mixer.timeScale = 1;
-            if (tau < DT.run) { G.position.copy(LAND); G.rotation.set(0, tau < DT.see ? YAWC : lerp(YAWC, -0.9, io(span(DT.see, DT.run))), 0); key = "idle"; }   // (she turns to see it coming)
-            else if (tau < DT.meet) {                                       // out to meet it
-              const e = io(span(DT.run, DT.meet)), [mx, mz] = C_AT(DT.meet), tx = mx + OFFX, tz = mz + OFFZ;
-              G.position.set(lerp(LAND.x, tx, e), FLOOR, lerp(LAND.z, tz, e)); G.rotation.set(0, Math.atan2(tx - LAND.x, tz - LAND.z), 0);
-              key = "walk"; q.m.mixer.timeScale = 2.0; }
-            else if (tau < TIME.c1) {                                       // along beside it as it slows
-              const [cx, cz] = C_AT(tau); G.position.set(cx + OFFX, FLOOR, cz + OFFZ); G.rotation.set(0, ALONG, 0);
-              key = "walk"; q.m.mixer.timeScale = clamp(C_SPEED(tau) / H, 0.35, 2.2); }
-            else if (tau < DT.jump) { G.position.set(LC.home.x + OFFX, FLOOR, LC.home.z + OFFZ); G.rotation.set(0, YAWC, 0); key = "excited"; }   // a cheer
-            else if (tau < DT.up) {                                          // and up onto it
-              const k = span(DT.jump, DT.up), e = io(k);
-              G.position.set(lerp(LC.home.x + OFFX, TOPC.x, e), lerp(FLOOR, TOPC.y, e) + Math.sin(k * Math.PI) * 0.9 * H, lerp(LC.home.z + OFFZ, TOPC.z, e));
-              G.rotation.set(0, lerp(YAWC, q.C.yaw, e), 0); key = "jump"; }
-            else { G.position.copy(TOPC); G.rotation.set(0, q.C.yaw, 0); key = "nod:b"; }
-          } else if (id === "bop" && tau >= TIME.u0) {
-            show = true;
-            const side = LU.home.x + 0.98 * U;
-            if (tau < TIME.u1) { G.position.set(side + uOff, FLOOR, O.z + ZL); G.rotation.y = -1.3; G.rotation.z = 0.1 * (1 - so(span(TIME.u0, TIME.u1))); key = "walk:a"; }
-            else if (tau < TIME.ubehind) { const e = io(span(TIME.u1, TIME.ubehind)); G.position.set(lerp(side, SEAT.x, e), FLOOR, lerp(O.z + ZL, O.z + ZL + 1.05 * H, Math.sin(e * Math.PI * 0.5))); G.rotation.y = lerp(-1.3, Math.PI, e); key = "walk:b"; }   // round to its front
-            else if (tau < TIME.useat) { const k = span(TIME.ubehind, TIME.useat), e = io(k); G.position.set(SEAT.x, lerp(FLOOR, SEAT.y, e) + Math.sin(k * Math.PI) * 0.45 * H, lerp(O.z + ZL + 1.05 * H, SEAT.z, e)); G.rotation.y = lerp(Math.PI, q.C.yaw + Math.PI * 2, e); key = k < 0.4 ? "jump" : "sit"; }   // a hop up into it, turning round as she goes
-            else { key = "sit"; const sw = Math.sin(sec * 2.2); G.position.set(SEAT.x, SEAT.y, SEAT.z + sw * 0.035 * H); G.rotation.x = -sw * 0.07; G.rotation.z = Math.sin(sec * 2.7) * 0.04; }
-          } else if (id === "zip" && tau >= TIME.r0) {
-            show = true; key = "idle";
-            const e = tau - TIME.r1;
-            let tx, tz, turnTo;
-            if (e < 0) { tx = RIN.x + rOff - 0.3 * U * so(rQ); tz = RIN.z; turnTo = lerp(-1.2, -0.15, io(clamp((rQ - 0.6) / 0.4, 0, 1))); skate = 1 - so(rQ) * 0.6; q.px = tx; q.pz = tz; q.yw = turnTo; }
-            else { const ph = Math.max(0, e) * 0.9, sway = Math.sin(ph); tx = RINK.x - sway * 0.3 * U; tz = RINK.z; turnTo = -0.15 - Math.cos(ph) * 0.4; }
-            if (q.px === undefined) { q.px = tx; q.pz = tz; q.yw = turnTo; }
-            const k2 = 1 - Math.exp(-dt * 3), ox = q.px, oz = q.pz;
-            q.px += (tx - q.px) * k2; q.pz += (tz - q.pz) * k2; q.yw += (turnTo - q.yw) * (1 - Math.exp(-dt * 3.5));
-            const sp = Math.hypot(q.px - ox, q.pz - oz) / Math.max(dt, 0.001) / H;
-            skate = Math.max(skate, clamp(sp / 0.5, 0, 1)); q.skate = skate;
-            G.position.set(q.px, FLOOR, q.pz); G.rotation.set(0.08 * clamp(sp / 1.5, 0, 1), q.yw, 0);
+            if (!landed) { popFrom(q, from, LC, TOPC, q.C.yaw, 0.95 * H); key = "jump"; }
+            else { G.position.copy(TOPC); G.rotation.set(0, q.C.yaw, 0); G.scale.setScalar(1); key = "nod:b"; }
+          } else if (id === "bop") {
+            if (!landed) { popFrom(q, from, LU, SEAT, q.C.yaw, 0.6 * H); key = "jump"; }
+            else { key = "sit"; const sw = Math.sin(sec * 2.2); G.position.set(SEAT.x, SEAT.y, SEAT.z + sw * 0.035 * H); G.rotation.set(-sw * 0.07, q.C.yaw, Math.sin(sec * 2.7) * 0.04); G.scale.setScalar(1); }
+          } else {
+            if (!landed) { popFrom(q, from, LR, RINK, -0.15, 0.5 * H); key = "jump"; q.px = RINK.x; q.pz = RINK.z; q.yw = -0.15; q.skate = 0; }
+            else {
+              const ph = (tau - from - TIME.fly) * 0.9, tx = RINK.x - Math.sin(ph) * 0.3 * U, tz = RINK.z, turnTo = -0.15 - Math.cos(ph) * 0.4;
+              const k2 = 1 - Math.exp(-dt * 3), ox = q.px, oz = q.pz;
+              q.px += (tx - q.px) * k2; q.pz += (tz - q.pz) * k2; q.yw += (turnTo - q.yw) * (1 - Math.exp(-dt * 3.5));
+              const sp = Math.hypot(q.px - ox, q.pz - oz) / Math.max(dt, 0.001) / H;
+              q.skate = clamp(sp / 0.5, 0, 1); G.scale.setScalar(1);
+              G.position.set(q.px, FLOOR, q.pz); G.rotation.set(0.08 * clamp(sp / 1.5, 0, 1), q.yw, 0);
+            }
           }
-          G.visible = show;
-          if (!show) { q.key = ""; G.position.set(0, -60 * H, 0); continue; }
           if (key !== q.key) { q.key = key; if (key !== "idle") q.m.play(key.split(":")[0]); }
           const B = q.m.bones;
-          if (id === "bop" && key === "sit" && tau > TIME.useat + 0.4) { q.legs = (q.legs || 0) + dt * 2.6; const a = Math.sin(q.legs) * 0.34; nudge(B.foot_L, "x", -0.3 + a); nudge(B.foot_R, "x", -0.3 - a); }
-          if (id === "zip") { const st = Math.sin(sec * 2.4), amt = Math.min(1, q.skate || 0); nudge(B.foot_L, "x", st * 0.26 * amt); nudge(B.foot_R, "x", -st * 0.26 * amt); nudge(B.arm_L, "x", -st * 0.22 * amt); nudge(B.arm_R, "x", st * 0.22 * amt); G.rotation.z = st * 0.06 * amt; }
+          if (id === "bop" && key === "sit") { q.legs = (q.legs || 0) + dt * 2.6; const a = Math.sin(q.legs) * 0.34; nudge(B.foot_L, "x", -0.3 + a); nudge(B.foot_R, "x", -0.3 - a); }
+          if (id === "zip" && landed) { const st = Math.sin(sec * 2.4), amt = Math.min(1, q.skate || 0); nudge(B.foot_L, "x", st * 0.26 * amt); nudge(B.foot_R, "x", -st * 0.26 * amt); nudge(B.arm_L, "x", -st * 0.22 * amt); nudge(B.arm_R, "x", st * 0.22 * amt); G.rotation.z = st * 0.06 * amt; }
         }
-        // Curl herself comes down on the l, under her balloon
-        if (tau >= TIME.l0) {
-          walker.visible = true; balloon.visible = true;
-          pos.set(LTOP.x + lX, 0, LTOP.z); lift = wantLift = LTOP.y + lY; yaw = wantYaw = -0.3 + 0.15;
-          balloon.rotation.z = Math.sin(sec * 1.3) * 0.06 - (lX / U) * 0.4;
-          if (tau > TIME.l1 + 0.2 && !mainSaid) { mainSaid = true; c.play("love"); }    // (12 Dec: not a second hello, which was heard but not seen: hearts for eyes, its sound in the move)
+        once("dashin", TIME.c0 + TIME.pop + TIME.fly, () => { dash.m.kept = "pleased"; dash.m.showFace("joy", 1.2); });
+        once("bopin", TIME.u0 + TIME.pop + TIME.fly, () => { bop.m.showFace("joy", 1.6); say("yay", 0.8); });
+        once("zipin", TIME.r0 + TIME.pop + TIME.fly, () => { zip.m.showFace("giggle", 1.4); say("heh", 0.8); });
+        // (c) last the l rises right under her pad and lifts her up to its top; her balloon comes; hearts for eyes
+        if (tau >= TIME.padOn) {
+          const el = grow(LL, TIME.l0, TIME.l1 - TIME.l0), top = FLOOR + LL.h * U * el;
+          PAD.position.set(PAD_AT.x, top, PAD_AT.z); PAD.scale.setScalar(1);
+          pos.set(PAD_AT.x, 0, PAD_AT.z); lift = wantLift = top + 0.06 * H;
+          if (tau > TIME.wave + 1.0) yaw = wantYaw = -0.15;
         }
-        if (tau > WHOLE + 0.8) { introTick = null; done(); }
+        once("lnote", TIME.l0 + 0.5, () => { if (sound) sound.note(1046.5, 0.9); ringAt(LL.home.x, LL.home.z, 1.4 * H); });
+        balloon.scale.setScalar(Math.max(0.001, rise(span(TIME.l1 - 0.2, TIME.l1 + 0.4))));
+        balloon.rotation.z = Math.sin(sec * 1.3) * 0.06;
+        once("love", TIME.love, () => c.play("love"));                      // (hearts for eyes, its sound in the move)
+        if (tau > WHOLE) { introTick = null; done(); }
       };
     });
     onStop && onStop("word", { room: "", line: "Meet Curl, a tiny companion with a big memory." });
@@ -708,8 +726,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     house.visible = true; house.scale.y = 0.0001;
     onPhase && onPhase("house");
     lettersPhase = false;
-    { const a0 = camI.aim.clone(), a1 = new THREE.Vector3(0.3 * S, 0.5 * H, 0.2 * S), v0 = camI.view.clone(), t0 = camI.tall;   // (0.5 high: where the house's own camera then looks, so it hands over with no jump)
-      await tween(3.6, (k) => { const e = io(k); camI.aim.lerpVectors(a0, a1, e); camI.view.lerpVectors(v0, ISO, e).normalize(); camI.tall = lerp(t0, 13 * H, e); house.scale.y = S * Math.max(0.0001, io(clamp((k - 0.15) / 0.85, 0, 1))); const f = 1 - io(clamp((k - 0.2) / 0.5, 0, 1)); for (const m of bMats) m.opacity = f; }); }
+    { const a0 = camI.aim.clone(), a1 = new THREE.Vector3(-1.5 * S, 0.5 * H, 2.9 * S), v0 = camI.view.clone(), t0 = camI.tall;   // (12 Dec, night: her name stays whole in the window, at its lower left, as her house comes up behind it)   // (0.5 high: where the house's own camera then looks, so it hands over with no jump)
+      await tween(3.6, (k) => { const e = io(k); camI.aim.lerpVectors(a0, a1, e); camI.view.lerpVectors(v0, ISO, e).normalize(); camI.tall = lerp(t0, 13.5 * H, e); house.scale.y = S * Math.max(0.0001, io(clamp((k - 0.15) / 0.85, 0, 1))); const f = 1 - io(clamp((k - 0.2) / 0.5, 0, 1)); for (const m of bMats) m.opacity = f; }); }
     balloon.visible = false;
     house.scale.y = S;
     onStop && onStop("home", { room: "Her house", line: "She wanders her house, watches TV and sleeps at night." });
@@ -751,7 +769,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone();
       const spot = (i) => new THREE.Vector3(LINEX[i], 0, LINEZ);
       wordView();
-      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], spot(i), e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, 0.35, e); }); pos.lerpVectors(mp0, spot(3), e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = 0.35; }); }
+      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], spot(i), e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, 0.35, e); }); pos.lerpVectors(mp0, spot(3), e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = 0.35;
+        PAD.scale.setScalar(Math.max(0.001, 1 - io(Math.min(1, k * 1.6)))); });   // (her pad goes as she jumps off it)
+      PAD.visible = false; }
     crew.forEach((q) => { q.lift = 0; }); lift = wantLift = 0;
     // each then keeps on being who she was on her name, until it is her turn to walk in (Divya, 11 Dec: not all the same
     // dance): the one in the cap, who jumped down onto the C, keeps hopping; the one in headphones, who sat in the U

@@ -227,7 +227,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   const NEN_X = SPOT.x + 1.55 * H;                                       // (option 2: where Nenai stands, on her page, beside her)
   let stops = [];
   const makeStops = () => {
-    const ph = (canvas.clientWidth || 1) / (canvas.clientHeight || 1) < 1;
+    const asp = (canvas.clientWidth || 1) / (canvas.clientHeight || 1), ph = asp < 1, side = asp >= 1 && (canvas.clientWidth || 0) > 760;
     stops = sections.map((s, i) => {
       const st = (x, y, d, az, el, sh, w = 0, vy = 0) => [x, y, d, az, el, sh, w || 0.911 * d, vy];
       if (s.kind === "top") return st(0, 1.62 * H, 11.8, 10, 6, 0);
@@ -236,8 +236,9 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
       if (s.kind === "know") return st(SPOT.x, 0.6 * H, 4.8, 18, 5, 0.22);
       if (s.kind === "about") return st(SPOT.x, 0.6 * H, 4.8, -18, 5, 0.22);   // (from option 2: her first words, after the screens)
       if (s.kind === "hero") return st(SPOT.x, 0.56 * H, 5.9, 0, 4, 0, 1.9, ph ? 0.02 : -0.03);   // (option 2, 12 Dec: straight on her, in the middle)
-      if (s.kind === "nenai") return st((SPOT.x + NEN_X) / 2, 0.58 * H, 6.6, 0, 5, 0, 3.5, ph ? 0.2 : 0.155);   // (the two of them, below the words)
-      if (s.kind === "last") return st(SPOT.x, 0.8 * H, 4.0, -10, 2, 0.3);
+      if (s.kind === "nenai") return side ? st((SPOT.x + NEN_X) / 2, 0.58 * H, 6.6, 0, 5, 0.22, 5.0, 0.04)   // (a wide window: the two of them at the right, the words at the left)
+        : st((SPOT.x + NEN_X) / 2, 0.58 * H, 6.6, 0, 5, 0, 3.5, ph ? 0.15 : 0.17);                          // (else below the words)
+      if (s.kind === "last") return gallery === "slide" ? st(SPOT.x + 0.12 * H, 0.8 * H, 4.95, -10, 2, 0.3) : st(SPOT.x, 0.8 * H, 4.0, -10, 2, 0.3);   // (option 2, 12 Dec, night: she has hopped off her step, a little nearer)
       return st(GCAM[0], GCAM[1], GCAM[2], ((i - gi0) % 2 ? 4 : -4), 4, GCAM[3]);
     });
   };
@@ -352,7 +353,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     // the line between their heads, arched, with the link at its top
     if (arcLn && nenW > 0.05) {
       walker.getWorldPosition(pv).y += 1.1 * H; nen.g.localToWorld(pv2.set(0, nen.base + nen.Hc + 0.14 * H, 0));
-      const [ax, ay] = toPx(pv), [bx, by] = toPx(pv2), mx = (ax + bx) / 2, top = rowsEl ? rowsEl.getBoundingClientRect().bottom + 26 : 0;
+      const [ax, ay] = toPx(pv), [bx, by] = toPx(pv2), mx = (ax + bx) / 2, rr = rowsEl && rowsEl.getBoundingClientRect(), top = rr && Math.max(ax, bx) > rr.left && Math.min(ax, bx) < rr.right ? rr.bottom + 26 : 0;   // (never up over the rows, where they are above it)
       const my = Math.min(Math.min(ay, by) - 12, Math.max(top, Math.min(ay, by) - 0.3 * Math.abs(bx - ax)));   // (arched, but never up over the rows)
       arcSvg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
       arcLn.setAttribute("d", `M${ax.toFixed(1)},${ay.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`);
@@ -375,82 +376,28 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   // page does, and the 3D follows an eased copy of where it is, so a notch of the wheel is a glide, never a jump.)
   let sy = scrollY;
   const easeTo = (dt) => { const d = scrollY - sy; sy = !easeScroll || Math.abs(d) < 0.2 ? scrollY : sy + d * (1 - Math.exp(-dt * 1000 / 80)); };
-  // (option 2, Divya 12 Dec: "if I scroll, the next one straight away, not a small or half-way useless state, whether I
-  // scroll fully or half"; and later that day: "smooth cursor scroll flow: download whatever it needs; it is very tight".)
-  // Lenis (vendor/lenis, kept in the site: nothing is loaded from elsewhere) moves the page. A turn of the wheel moves it
-  // with your hand, smoothly, but never further than the next part; once the wheel stops, it glides on to that part
-  // (or back, for a twitch), slowing gently as it comes, so it never rests half-way. A swipe, a key, or a link to a part
-  // glides there the same way. The foot of the page is the last stop.
+  // (option 2, Divya 12 Dec, night: "very, very smooth ... flexible ... like ANITA's flythrough-d: I should be able to go up
+  // and down as I like".) As there: the page scrolls freely, as any page does, any distance, either way, at once; only
+  // smoothly (Lenis, vendor/lenis, kept in the site: nothing loaded from elsewhere); and the 3D follows an eased copy of
+  // where it is. No stops: each part's words show while it is the nearest. On a phone, the phone's own scrolling.
   if (easeScroll) {
     const active = () => !(paused && paused());
     const stopsY = () => { const foot = document.documentElement.scrollHeight - innerHeight, ys = centres.map((c, i) => (i === 0 ? 0 : clamp(c - innerHeight / 2, 0, foot))); ys.push(foot); return ys; };
-    const nowAt = (ys, y = scrollY) => { let b = 0; for (let i = 1; i < ys.length; i++) if (Math.abs(ys[i] - y) < Math.abs(ys[b] - y)) b = i; return b; };
-    const ease = (k) => 1 - Math.pow(1 - k, 4);
-    let lenis = null, snapping = false, lastWheel = 0, from = 0, settle = 0, ty0 = null, tx0 = 0, swiped = false, scroller = null, atTop = true, atEnd = true, sideways = false, axis = "";
-    const glideTo = (y) => {
-      snapping = true; clearTimeout(settle);
-      const done = () => { snapping = false; };
-      if (lenis) { lenis.scrollTo(y, { duration: 0.95, easing: ease, lock: true, force: true, onComplete: done }); return; }
-      const y0 = scrollY, t0 = performance.now(), ms = 900;              // (until Lenis has come: the same glide, by hand)
-      const step = (t) => { const k = Math.min(1, (t - t0) / ms); scrollTo({ top: y0 + (y - y0) * ease(k), behavior: "instant" }); if (k < 1) requestAnimationFrame(step); else done(); };
-      requestAnimationFrame(step);
-    };
-    const turn = (dir) => { const ys = stopsY(), i = nowAt(ys), j = clamp(i + dir, 0, ys.length - 1); if (j !== i) glideTo(ys[j]); };
-    const settleNow = () => {                                             // the wheel has stopped: on to the next part, or back
-      if (snapping || !lenis) return;
-      const ys = stopsY(), here = ys[from], d = lenis.targetScroll - here;
-      if (Math.abs(d) < 1) return;
-      const next = ys[clamp(from + Math.sign(d), 0, ys.length - 1)];
-      glideTo(Math.abs(d) / Math.max(1, Math.abs(next - here)) > 0.04 ? next : here);
-    };
+    let lenis = null;
+    const glideTo = (y) => { y = clamp(y, 0, document.documentElement.scrollHeight - innerHeight); if (lenis) lenis.scrollTo(y, { duration: clamp(0.75 + Math.abs(y - scrollY) / 2600, 0.8, 2.2), easing: (k) => 1 - Math.pow(1 - k, 4) }); else scrollTo({ top: y, behavior: "smooth" }); };
     import("../vendor/lenis/lenis.mjs").then(({ default: Lenis }) => {
-      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true, syncTouch: false, autoRaf: false, anchors: false,
+      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true, syncTouch: false, autoRaf: false, anchors: false,
         prevent: (node) => !!(node.classList && node.classList.contains("panel") && node.scrollHeight > node.clientHeight + 4),   // (a card whose words scroll keeps its own scrolling)
-        virtualScroll: (v) => {
-          if (!active() || v.event.ctrlKey || !v.event.type.includes("wheel")) return false;   // (touch: the swipes, below)
-          const now = performance.now(), fresh = now - lastWheel > 260; lastWheel = now;
-          if (snapping) return false;                                       // (on its way to a part: the rest of that turn of the wheel is let go)
-          const ys = stopsY();
-          if (fresh) from = nowAt(ys, lenis.targetScroll);
-          v.deltaY = clamp(lenis.targetScroll + v.deltaY, ys[Math.max(0, from - 1)], ys[Math.min(ys.length - 1, from + 1)]) - lenis.targetScroll;   // (never past the next part)
-          clearTimeout(settle); settle = setTimeout(settleNow, 150);
-          return true;
-        } });
+        virtualScroll: (v) => active() && !v.event.ctrlKey });            // (only while her app's part is shown)
       const tick = (t) => { lenis.raf(t); requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     }).catch((e) => console.warn(e));
-    addEventListener("wheel", (e) => {                                    // (only until Lenis has come)
-      if (lenis || !active() || e.ctrlKey) return;
-      e.preventDefault();
-      const now = performance.now(), fresh = now - lastWheel > 220; lastWheel = now;
-      if (snapping || !fresh || Math.abs(e.deltaY) < 2) return;
-      turn(e.deltaY > 0 ? 1 : -1);
-    }, { passive: false });
-    // (a card whose words are longer than the screen scrolls them first, and a swipe at its end goes on to the next part)
-    addEventListener("touchstart", (e) => {
-      const t = e.target.closest ? e.target : null, sc = t && t.closest(".panel");
-      scroller = sc && sc.scrollHeight > sc.clientHeight + 4 ? sc : null;
-      atTop = !scroller || scroller.scrollTop <= 1; atEnd = !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-      sideways = false; axis = "";
-      ty0 = active() ? e.touches[0].clientY : null; tx0 = e.touches[0].clientX; swiped = false;
-    }, { passive: true });
-    addEventListener("touchmove", (e) => {
-      if (ty0 === null || !active()) return;
-      const dy = ty0 - e.touches[0].clientY, dx = tx0 - e.touches[0].clientX;
-      if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (sideways && axis !== "y") return;
-      if (scroller && !((dy > 0 && atEnd) || (dy < 0 && atTop))) return;   // (its own words scroll)
-      e.preventDefault();
-      if (!swiped && !snapping && Math.abs(dy) > 40) { swiped = true; turn(dy > 0 ? 1 : -1); }
-    }, { passive: false });
-    addEventListener("touchend", () => { ty0 = null; }, { passive: true });
-    addEventListener("keydown", (e) => {
-      if (!active() || e.altKey || e.ctrlKey || e.metaKey) return;
-      const k = e.key;
-      if (["ArrowDown", "PageDown", " "].includes(k)) { e.preventDefault(); if (!snapping) turn(1); }
-      else if (["ArrowUp", "PageUp"].includes(k)) { e.preventDefault(); if (!snapping) turn(-1); }
+    addEventListener("keydown", (e) => {                                  // (keys glide too)
+      if (!active() || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest("input, textarea"))) return;
+      const k = e.key, by = { ArrowDown: 0.3, ArrowUp: -0.3, PageDown: 0.85, PageUp: -0.85, " ": e.shiftKey ? -0.85 : 0.85 }[k];
+      if (by !== undefined) { e.preventDefault(); glideTo((lenis ? lenis.targetScroll : scrollY) + by * innerHeight); }
       else if (k === "Home") { e.preventDefault(); glideTo(0); }
-      else if (k === "End") { e.preventDefault(); glideTo(stopsY().pop()); }
+      else if (k === "End") { e.preventDefault(); glideTo(1e9); }
     });
     // a link to one of the parts ("See what she keeps", "How to talk to her"): a glide there, not a jump
     document.addEventListener("click", (e) => {
@@ -543,7 +490,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   });
 
   // ---------------------------------------------------------------- her: where she is, what she has on
-  let filmGo = 0, popY = 0, wordsOf = -2, rim0 = null;
+  let filmGo = 0, popY = 0, hopK = 0, wordsOf = -2, rim0 = null;
   const fired = {}, once = (name, when, tau, fn) => { if (tau >= when && !fired[name]) { fired[name] = true; if (tau < when + 0.5) fn(); } };
   let place = "front", worn = null, wornWant = null, spin = 0, out = 1, shotNow = -1, mainSaid = false;
   function dress(part) {                                                 // a quick turn about, and she has other clothes on
@@ -775,12 +722,26 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         wantLean = after ? 0 : -0.3 * clamp(out, 0, 1);
         face += -0.2;
       } else {
-        const end = sections[now].kind === "last";                       // at the end she pops up in the window's corner and looks at you
-        popY += ((end ? 1 : 0) - popY) * (1 - Math.exp(-dt * (end ? 5 : 9)));
-        walker.position.set(SPOT.x, SPOT.y - (end ? lerp(1.5, -0.02, Math.min(1, popY * 1.08)) : popY * 0.1) * H, SPOT.z);
-        if (stepMesh) stepMesh.visible = popY < 0.5 && !end;
-        if (end) { wantLean = 0.2; face += -0.5; }
-        else face += 0.45 * clamp(1 - heroW - nenW, 0, 1) + heroW * mouse.x * 0.85 + nenW * (0.5 + (hs >= 0 ? 0.3 : 0));   // (on her own page she turns to follow you; on Nenai's, to Nenai)
+        const end = sections[now].kind === "last";
+        // (Divya, 12 Dec, night: "this Curl jumps from the floating pad below her, and sits like this", in the window's
+        // corner at the foot of the page.) As the last part comes she hops up off her round step and lands in front of
+        // it, near the camera, leaning in to look at you; going back up the page, she hops back onto it.
+        if (gallery === "slide") {
+          const was = hopK;
+          hopK = clamp(hopK + ((end ? 1 : -1) * dt) / 0.8, 0, 1);
+          if ((was === 0 && hopK > 0) || (was === 1 && hopK < 1)) c.play("jump");
+          if ((hopK === 1 && was < 1) || (hopK === 0 && was > 0)) c.play("idle");
+          const he = hopK < 0.5 ? 2 * hopK * hopK : 1 - Math.pow(-2 * hopK + 2, 2) / 2;
+          walker.position.set(SPOT.x + he * 0.12 * H, SPOT.y - he * 0.06 * H + Math.sin(hopK * Math.PI) * 0.85 * H, SPOT.z + he * 0.95 * H);
+          if (stepMesh) stepMesh.visible = true;
+          if (end || hopK > 0) { wantLean = 0.2 * he; face += -0.5 * he + 0.45 * (1 - he); }
+        } else {                                                          // (option 1, as it was: at the end she pops up in the window's corner and looks at you)
+          popY += ((end ? 1 : 0) - popY) * (1 - Math.exp(-dt * (end ? 5 : 9)));
+          walker.position.set(SPOT.x, SPOT.y - (end ? lerp(1.5, -0.02, Math.min(1, popY * 1.08)) : popY * 0.1) * H, SPOT.z);
+          if (stepMesh) stepMesh.visible = popY < 0.5 && !end;
+          if (end) { wantLean = 0.2; face += -0.5; }
+        }
+        if (!end && hopK === 0) face += 0.45 * clamp(1 - heroW - nenW, 0, 1) + heroW * mouse.x * 0.85 + nenW * (0.5 + (hs >= 0 ? 0.3 : 0));   // (on her own page she turns to follow you; on Nenai's, to Nenai)
         wantLean -= heroW * mouse.x * 0.1;
         if (inG && !after) dress(part);
       }

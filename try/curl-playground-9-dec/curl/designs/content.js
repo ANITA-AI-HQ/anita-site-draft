@@ -79,12 +79,12 @@ export const nenaiHTML = () => {
   const tick = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>`;
   const more = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>`;
   const link = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>`;
-  return `<div class="ntop"><p class="nk"><i></i>${NEN.kicker}</p><h2><span>${NEN.h[0]}</span> <b>${NEN.h[1]}</b></h2>
+  return `<div class="ncol"><div class="ntop"><p class="nk"><i></i>${NEN.kicker}</p><h2><span>${NEN.h[0]}</span> <b>${NEN.h[1]}</b></h2>
 <div class="nrows"><div class="nrow"><img class="nic" src="../img/icon-128.png" alt="" width="40" height="40"><div class="nname"><b>${NEN.curl[0]}</b><small>${NEN.curl[1]}</small></div><span class="nend ok" aria-hidden="true">${tick}</span></div>
 <a class="nrow" href="${NEN.visit[1]}"><span class="nic nmark">${nenMark()}</span><div class="nname"><b>${NEN.nenai[0]}</b><small>${NEN.nenai[1]}</small></div><span class="nend go" aria-hidden="true">${more}</span></a></div></div>
+<div class="nbot"><a class="pill go" href="${NEN.visit[1]}">${NEN.visit[0]} <span aria-hidden="true">&rarr;</span></a><p class="ntag">${NEN.tag}</p></div></div>
 <svg class="narc" aria-hidden="true"><defs><linearGradient id="narcg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB15C"/><stop offset=".3" stop-color="#FF4F9A"/><stop offset=".68" stop-color="#8A6CFF"/><stop offset="1" stop-color="#3FE0FF"/></linearGradient></defs><path class="ln"/><circle class="e1" r="3.5"/><circle class="e2" r="3.5"/></svg>
-<span class="nlink" aria-hidden="true">${link}</span>
-<div class="nbot"><a class="pill go" href="${NEN.visit[1]}">${NEN.visit[0]} <span aria-hidden="true">&rarr;</span></a><p class="ntag">${NEN.tag}</p></div>`;
+<span class="nlink" aria-hidden="true">${link}</span>`;
 };
 
 export const LAST = { h: "No starting over. No explaining yourself again.", p: "Meet Curl, who remembers you. Free on the App Store for iPhone. The app’s pictures use made-up names.", acts: [["Free on the App Store", STORE], ["Made by ANITA", "https://aneeta.ai/"]] };
