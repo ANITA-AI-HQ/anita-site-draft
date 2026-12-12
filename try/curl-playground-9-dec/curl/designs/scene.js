@@ -251,11 +251,11 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     const active = () => !(paused && paused());
     const stopsY = () => { const foot = document.documentElement.scrollHeight - innerHeight, ys = centres.map((c, i) => (i === 0 ? 0 : clamp(c - innerHeight / 2, 0, foot))); ys.push(foot); return ys; };
     const nowAt = (ys) => { let b = 0; for (let i = 1; i < ys.length; i++) if (Math.abs(ys[i] - scrollY) < Math.abs(ys[b] - scrollY)) b = i; return b; };
-    let glide = null, lastWheel = 0, ty0 = null, swiped = false;
+    let glide = null, lastWheel = 0, ty0 = null, tx0 = 0, swiped = false, scroller = null, atTop = true, atEnd = true, sideways = false, axis = "";
     const glideTo = (y) => {
       const y0 = scrollY, t0 = performance.now(), ms = 650;
       glide = { y };
-      const step = (t) => { if (!glide) return; const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo(0, y0 + (y - y0) * e); if (k < 1) requestAnimationFrame(step); else glide = null; };
+      const step = (t) => { if (!glide) return; const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo({ top: y0 + (y - y0) * e, behavior: "instant" }); if (k < 1) requestAnimationFrame(step); else glide = null; };   // ("instant": the page's own smooth scrolling, set for the whole site, would otherwise start again from wherever it was, every frame, and stutter: Divya, 12 Dec, "the scrolling is not smooth")
       requestAnimationFrame(step);
     };
     const turn = (dir) => { const ys = stopsY(), i = nowAt(ys), j = clamp(i + dir, 0, ys.length - 1); if (j !== i) glideTo(ys[j]); };
@@ -266,14 +266,22 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
       if (glide || !fresh || Math.abs(e.deltaY) < 2) return;
       turn(e.deltaY > 0 ? 1 : -1);
     }, { passive: false });
+    // (a card or a page whose words are longer than the screen scrolls them first, and a swipe at its end goes on to the
+    // next part; Nenai's drawing, on a phone, is moved sideways with a finger, 12 Dec)
     addEventListener("touchstart", (e) => {
-      const panel = e.target.closest && e.target.closest(".panel");
-      ty0 = active() && !(panel && panel.scrollHeight > panel.clientHeight + 4) ? e.touches[0].clientY : null; swiped = false;   // (a card whose words scroll keeps its own scrolling)
+      const t = e.target.closest ? e.target : null, sc = t && t.closest(".panel, .nsheet");
+      scroller = sc && sc.scrollHeight > sc.clientHeight + 4 ? sc : null;
+      atTop = !scroller || scroller.scrollTop <= 1; atEnd = !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      sideways = !!(t && t.closest(".nfig")); axis = "";
+      ty0 = active() ? e.touches[0].clientY : null; tx0 = e.touches[0].clientX; swiped = false;
     }, { passive: true });
     addEventListener("touchmove", (e) => {
       if (ty0 === null || !active()) return;
+      const dy = ty0 - e.touches[0].clientY, dx = tx0 - e.touches[0].clientX;
+      if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (sideways && axis !== "y") return;                                 // (the drawing slides along)
+      if (scroller && !((dy > 0 && atEnd) || (dy < 0 && atTop))) return;   // (its own words scroll)
       e.preventDefault();
-      const dy = ty0 - e.touches[0].clientY;
       if (!swiped && !glide && Math.abs(dy) > 40) { swiped = true; turn(dy > 0 ? 1 : -1); }
     }, { passive: false });
     addEventListener("touchend", () => { ty0 = null; }, { passive: true });

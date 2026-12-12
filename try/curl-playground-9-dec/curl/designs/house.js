@@ -254,7 +254,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   const pos = P(...SOFA);
   let yaw = -E + 0.95, wantYaw = -E + 0.95, lift = 0.42 * S, wantLift = 0.42 * S, zoomTo = 13 * H, night = 0, nightWant = 0, follow = false, lookTo = null, tvOn = 1, deskOn = 0, tvv = 0, desk = 0;
   // Is someone just ahead of the one at p, walking towards d? Then she waits (each of them is a body: none walks into another).
-  let others = null; const me0 = { me: true, m: c, tok: meTok, get pos() { return pos; } };
+  let others = null; const me0 = { me: true, m: c, tok: meTok, get pos() { return pos; }, get lift() { return lift; } };
   // 1: someone just ahead, so she waits (for a while); 2: someone already so near that a step towards her would touch
   // her, so that step is not taken (Divya, 12 Dec: "no Curl should pass through or overlap another"). A step to the
   // side or away is always free, so two side by side can never hold each other up.
@@ -263,7 +263,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const dl = Math.max(1e-6, Math.hypot(d.x, d.z));
     let r = 0;
     for (const o of others()) {
-      if (o === self) continue;
+      if (o === self || o.lift > 0.2 * S) continue;                       // (one up on the sofa, the bed or a stool is out of the way)
       const vx = o.pos.x - p.x, vz = o.pos.z - p.z, dist = Math.hypot(vx, vz), along = (vx * d.x + vz * d.z) / dl;
       if (dist < 0.86 * S && along > 0.02 * S) return 2;
       if (dist < 1.3 * S && along > 0.6 * dist) r = 1;
@@ -352,9 +352,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     day(false).catch(() => {});
   }
 
-  // a click or a touch on any of her (option 2, Divya 11 Dec: "each Curl should react when I touch it"): the one
-  // touched gives a little squash-and-stretch and a face, at once, and is heard; if she is free (not walking, sitting,
-  // asleep or in a jump) she does her own move for where she was touched, its sound in time with it
+  // a click or a touch on any of her (option 2, Divya 11 Dec: "each Curl should react when I touch it"; 12 Dec: "but not
+  // grow"): the one touched makes a face at once and is heard; if she is free (not walking, sitting, asleep or in a
+  // jump) she does her own move for where she was touched, its sound in time with it. She never changes size.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function curlAt(x, y) {
     const r = canvas.getBoundingClientRect();
@@ -373,7 +373,6 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   function touch({ who, hit }) {
     const m = who.m, n = touches++;
     touched.set(who.tok, performance.now() + 1800);
-    m._boing = 1; m._bt = 0;
     const free = !["walk", "sit", "sleep", "jump", "sit_down", "sleep_down"].includes(m.current) && !who.onTread && !who.locked;
     if (free && m.tap(hit)) return;
     m.showFace(["joy", "giggle", "surprised", "pleased"][n % 4], 1.4);
@@ -442,12 +441,6 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     if (hinge && intro) { opened += (((doorWho ? doorWho() : doorHold) ? 1 : 0) - opened) * (1 - Math.exp(-realDt * 4)); hinge.rotation.y = io(Math.min(1, opened * 1.03)) * 1.54; }   // (option 2: inwards (Divya, 12 Dec), only for one coming through it, and open before she gets there)
     else if (hinge) { const dd = (x, z) => (intro ? Math.hypot(x - 2.1, z - 0.1) + 0.5 : Math.hypot(x - 2.1, z));   /* (option 2: only for whoever is at the doorway, not someone passing inside) */ let d = dd(pos.x / S, pos.z / S); for (const q of crew) if (q.mv && q.g.visible) d = Math.min(d, dd(q.pos.x / S, q.pos.z / S)); /* the door opens for any of them */ opened += ((d < 1.5 || doorHold ? 1 : 0) - opened) * (1 - Math.exp(-dt * 3.5)); hinge.rotation.y = -opened * 1.55;   /* outwards, into the garden: the way in stays clear */ }
     liven(t / 1000);
-    for (const who of [me0, ...crew]) {                                    // the squash-and-stretch of a touch
-      const m = who.m; if (!m._boing) continue;
-      m._bt += realDt; m._boing *= Math.exp(-realDt * 3.2); if (m._boing < 0.01) m._boing = 0;
-      const s0 = m.root.userData.s0 || (m.root.userData.s0 = m.root.scale.clone()), w = Math.sin(m._bt * 17) * 0.17 * m._boing;
-      m.root.scale.set(s0.x * (1 - w * 0.5), s0.y * (1 + w), s0.z * (1 - w * 0.5));
-    }
     stage.render(dt);
   }
   requestAnimationFrame(frame);
@@ -497,10 +490,10 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     introCam = true;
     camI.view.set(Math.sin(rad(10)) * Math.cos(rad(6)), Math.sin(rad(6)), Math.cos(rad(10)) * Math.cos(rad(6))).normalize();
     // (on a phone, or any tall narrow window, the camera stands back until her whole name, and the one beside it, fit across)
-    const fitTall = () => { const a = (canvas.clientWidth || 1) / (canvas.clientHeight || 1); return Math.max(6.3 * H, (WIDE * U * 1.3) / (a * (a < 1 ? 1.3 : 1))); };
+    const fitTall = () => { const a = (canvas.clientWidth || 1) / (canvas.clientHeight || 1); return Math.max(5.6 * H, (WIDE * U * 1.3) / (a * (a < 1 ? 1.3 : 1))); };   // (12 Dec: closer, her name and the Curls bigger, and still clear of the words under them)
     let lettersPhase = true;
     addEventListener("resize", () => { if (lettersPhase) camI.tall = fitTall(); });   // (while her film plays, it sets the camera itself every frame)
-    camI.aim.set(O.x, 1.62 * H, O.z); camI.tall = fitTall();
+    camI.aim.set(O.x, 1.55 * H, O.z); camI.tall = fitTall();
     // ---- the three more of her, as on option 1. The one who peeks in is made first, the other two while she does.
     const CAST = [{ id: "dash", wear: ["hat_capcurl"], face: "pleased", yaw: 0.25 }, { id: "bop", wear: ["headphones_black"], face: "joy", yaw: 0.05 }, { id: "zip", wear: ["headband_curl", "shoes_skates"], face: "excited", yaw: -0.2 }];
     const make = async (C) => {
@@ -595,7 +588,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     D.m.kept = null; D.m.setFace("look_left");
     stage.floor.visible = false;                                            // (her feet are below the window's foot until she lands)
     const LIGHTS = 5.3, BACK = 5.9, PEND = 6.4;                             // (the page comes in round her; the camera goes back; her name begins)
-    const LET_AIM = new THREE.Vector3(O.x, 1.62 * H, O.z);
+    const LET_AIM = new THREE.Vector3(O.x, 1.55 * H, O.z);
     { let ft = 0.42; const fired0 = {}, at = (name, when, fn) => { if (ft >= when && !fired0[name]) { fired0[name] = true; fn(); } };
       await new Promise((done) => { introTick = (dt) => {
         ft += Math.min(dt, VSPEED / 24); window.__ft = ft;                  // (her film's clock, for checking it against the film)
@@ -688,7 +681,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
           walker.visible = true; balloon.visible = true;
           pos.set(LTOP.x + lX, 0, LTOP.z); lift = wantLift = LTOP.y + lY; yaw = wantYaw = -0.3 + 0.15;
           balloon.rotation.z = Math.sin(sec * 1.3) * 0.06 - (lX / U) * 0.4;
-          if (tau > TIME.l1 + 0.2 && !mainSaid) { mainSaid = true; c.play("hello"); }   // (her hello is in the move)
+          if (tau > TIME.l1 + 0.2 && !mainSaid) { mainSaid = true; c.play("love"); }    // (12 Dec: not a second hello, which was heard but not seen: hearts for eyes, its sound in the move)
         }
         if (tau > WHOLE + 0.8) { introTick = null; done(); }
       };
@@ -699,7 +692,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     (async () => {
       const mq = await make({ id: "warm", wear: [], face: "joy", yaw: 0 });
       mq.g.visible = true; mq.g.position.set(0, -60 * H, 0);
-      for (const l of [["hat_capcurl", "top_merch"], ["hat_bucket", "top_tee"], ["hoodie_down"]]) {
+      for (const l of [["hat_capcurl", "top_merch"], ["hat_bucket", "top_tee"], ["hoodie_down"], ["headband_curl", "top_varsity", "shoes_skates"]]) {
         await mq.w.show(l.map((id) => ({ id })));
         mq.g.traverse((o) => { o.frustumCulled = false; });
         for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);
@@ -726,19 +719,28 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // they hop down off her name, which stays where it is, outside the fence (Divya, 11 Dec)
     for (const q of crew) q.m.play("jump");
     c.play("jump");
-    // (Divya, 11 Dec: they land in one straight line in front of her name, evenly apart, and then dance, each her own
-    // way, until it is her turn to walk in)
-    const LINEZ = O.z + ZL + 1.75 * S, LINEX = [-1.425, -0.475, 0.475, 1.425].map((d) => O.x + d * S);   // (closer: Divya, 11 Dec)   // C, U, R, L
+    // (Divya, 11-12 Dec: they land in one straight line in front of her name, evenly apart, facing us, and the camera comes
+    // in close on them, tiny as they are; her name lies down behind them, turned to us, so that it reads C U R L)
+    const RVI = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO).normalize(), FWI = new THREE.Vector3(ISO.x, 0, ISO.z).normalize();
+    const YAWI = Math.atan2(FWI.x, FWI.z), WBASE = new THREE.Vector3(O.x, FLOOR, O.z + ZL), LCEN = WBASE.clone().addScaledVector(FWI, 2.8 * S);
+    const LINEP = [-1.425, -0.475, 0.475, 1.425].map((d) => LCEN.clone().addScaledVector(RVI, d * S));   // C, U, R, L
     { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone();
-      const spot = (i) => new THREE.Vector3(LINEX[i], 0, LINEZ);
-      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], spot(i), e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, 0.35, e); }); pos.lerpVectors(mp0, spot(3), e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = 0.35; }); }
+      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], LINEP[i], e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, YAWI, e); }); pos.lerpVectors(mp0, LINEP[3], e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = YAWI; }); }
+    // (in close on the four of them, her name just behind them; on a wide window a little right of the middle, clear of the
+    // words at the top left; on a phone, far enough out for the whole line)
+    const lineView = () => {
+      const a = (canvas.clientWidth || 1) / (canvas.clientHeight || 1), z = Math.max(5.0 * H, (4.4 * H) / (a * (a < 1 ? 1.3 : 1)));
+      const f = LCEN.clone(); if (a > 1.2) f.addScaledVector(RVI, -0.13 * z * a);
+      focus = f; zoomTo = z;
+    };
+    lineView();
     crew.forEach((q) => { q.lift = 0; }); lift = wantLift = 0;
     // each then keeps on being who she was on her name, until it is her turn to walk in (Divya, 11 Dec: not all the same
     // dance): the one in the cap, who jumped down onto the C, keeps hopping; the one in headphones, who sat in the U
     // swinging her legs, dances to her music; the skater skates little rounds on the spot; and she, with the balloon,
     // who said hello from the l, waves to us
     const party = new Set([...crew, "me"]);
-    { const SKATE = { c: new THREE.Vector3(LINEX[2], 0, LINEZ + 0.45 * S), r: 0.16 * S, th: -Math.PI / 2 };   // (a small round, clear of the two beside her)
+    { const SKATE = { c: LINEP[2].clone().addScaledVector(FWI, 0.45 * S), r: 0.16 * S, th: -Math.PI / 2 };   // (a small round, clear of the two beside her)
       const plays = { dash: ["hop", "excited", "hop", "idea"], bop: ["dance"], me: ["hello", "love", "giggle", "love"] }, every = { dash: 1.3, bop: 2.4, me: 2.0 };
       const next = { dash: 0, bop: 0.3, me: 0.6 }, n = { dash: 0, bop: 0, me: 0 };
       bop.m.showFace("joy", 3);
@@ -751,7 +753,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
           const q = id === "me" ? "me" : crew.find((x) => x.C.id === id); if (!party.has(q)) continue;
           if ((next[id] -= dt) > 0) continue;
           next[id] = every[id]; const mv = plays[id][n[id]++ % plays[id].length];
-          if (q === "me") { c.play(mv); wantYaw = 0.35; } else { q.m.play(mv); q.wantYaw = 0.35; }
+          if (q === "me") { c.play(mv); wantYaw = YAWI; } else { q.m.play(mv); q.wantYaw = YAWI; }
         }
         if (party.has(zip)) {
           SKATE.th += dt * 1.7; const x = SKATE.c.x + SKATE.r * Math.cos(SKATE.th), z = SKATE.c.z + SKATE.r * Math.sin(SKATE.th);
@@ -762,15 +764,17 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       };
       zip.m.play("idle"); zip.m.showFace("giggle", 2);
       requestAnimationFrame(run); }
-    // her name lies down flat on the grass outside the fence, face up, so it reads CURL from above (Divya, 11 Dec):
-    // each letter tips over backwards on its bottom edge, and the word settles a little smaller and a step forward
-    { const SMALL = 0.75, base = new THREE.Vector3(O.x, FLOOR, O.z + ZL), fwd = 0.9 * S, h0 = LET.map((L) => L.g.position.clone());
+    // her name lies down flat on the grass outside the fence, face up and turning to us as it goes down, so that from the
+    // camera it reads C U R L straight across (Divya, 11-12 Dec): each letter tips over backwards on its bottom edge, and
+    // the word settles a little smaller and a step forward
+    { const SMALL = 0.62, base = WBASE, fwd = 1.1 * S, h0 = LET.map((L) => L.g.position.clone()), PHI = Math.atan2(-RVI.z, RVI.x);
       await tween(1.6, (k) => {
-        const e = io(k), f = lerp(1, SMALL, e), a = e * Math.PI / 2;
+        const e = io(k), f = lerp(1, SMALL, e), a = e * Math.PI / 2, ph = PHI * e, cs = Math.cos(ph), sn = Math.sin(ph);
         LET.forEach((L, i) => {
-          const half = (L.h / 2) * U * f, dd = (EX.depth / 2) * U * f, z0 = base.z + fwd * e;
-          L.g.scale.setScalar(U * f); L.g.rotation.set(-a, 0, 0);
-          L.g.position.set(base.x + (h0[i].x - base.x) * f, FLOOR + half * Math.cos(a) + dd * Math.sin(a), z0 - dd - half * Math.sin(a) + dd * Math.cos(a));
+          const half = (L.h / 2) * U * f, dd = (EX.depth / 2) * U * f;
+          const lx = (h0[i].x - base.x) * f, ly = FLOOR + half * Math.cos(a) + dd * Math.sin(a), lz = fwd * e - dd - half * Math.sin(a) + dd * Math.cos(a);
+          L.g.scale.setScalar(U * f); L.g.rotation.order = "YXZ"; L.g.rotation.set(-a, ph, 0);
+          L.g.position.set(base.x + lx * cs + lz * sn, ly, base.z - lx * sn + lz * cs);
         });
       });
       if (sound) sound.note(392, 0.6); }
@@ -793,7 +797,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       KG: [3.0, -0.5], KA: [3.7, -0.55], K0: [4.3, -1.3], KM: [5.8, -1.6], COOK: [6.3, -2.75], K2: [5.95, -4.1], K1: [5.6, -5.0], WIN: [5.0, -1.25], STOOL: [5.0, -0.55],
     };
     const EDGES = ("OUT-STEPN STEPN-D1 D1-D2 D2-D3 D3-LC1 LC1-LC2 LC2-LVB LVB-LV LV-SB LVB-LV2 LV2-HW2 LVB-HC HW2-HC HW2-HW HW-S1 S1-S2 S2-S3 S3-DESK " +
-      "HW2-B1 B1-B2 B2-B3 B3-BED HC-DR1 DR1-DR2 HC-DR2 DR2-DR3 DR3-DRESS DRESS-WARD DRESS-RUG RUG-RAIL RUG-WARD LC2-HM HM-HC HM-HE HE-G1 G1-G2 G2-TS TS-GE GE-GYMB GYMB-GYMC GYMC-GYMD GYMD-DB " +
+      "HW2-B1 HW-B2 B1-B2 B2-B3 B3-BED HC-DR1 DR1-DR2 HC-DR2 DR2-DR3 DR3-DRESS DRESS-WARD DRESS-RUG RUG-RAIL RUG-WARD LC2-HM HM-HC HM-HE HE-G1 G1-G2 G2-TS TS-GE GE-GYMB GYMB-GYMC GYMC-GYMD GYMD-DB " +
       "HE-K1 K1-K2 K2-COOK COOK-KM KM-WIN KM-K0 K0-KA KA-KG KG-D3").split(" ").map((e) => e.split("-"));
     window.__nodes = { NODES, EDGES };
     const near = (p) => Object.keys(NODES).reduce((best, k) => { const d = Math.hypot(NODES[k][0] - p.x / S, NODES[k][1] - p.z / S); return d < best[1] ? [k, d] : best; }, [null, 1e9])[0];
@@ -811,8 +815,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     others = () => [me, ...crew.filter((q) => q.g.visible)];
     // the door: is she on the step, going in, while it is not yet open? (or just inside, going out) Then she waits.
     const atDoor = (q, p, d) => q.doorway && opened < 0.95 && Math.abs(p.x / S - 2.1) < 0.9 && ((d.z < 0 && p.z / S > 0.45 && p.z / S < 1.9) || (d.z > 0 && p.z / S < -1.15 && p.z / S > -1.9));   // (it opens inwards: she waits on the step until it is right back)
-    async function crewWalk(q, pts, run = 1) {                             // (by the clock, so a slow frame or a scroll never makes her jump)
-      q.mv = true; q.m.play("walk");
+    async function crewWalk(q, pts, run = 1, gaitClip = "walk") {          // (by the clock, so a slow frame or a scroll never makes her jump; on skates she glides)
+      q.mv = true; q.m.play(gaitClip);
       let gait = 1, held = 0;
       for (const p of pts) {
         const to = M(p[0], p[1]);
@@ -829,7 +833,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       q.m.mixer.timeScale = 1; q.m.play("idle");
     }
     doorGate = (p, d) => atDoor(me, p, d);                                  // (the same for Curl herself, in walkTo)
-    const walkOf = async (q, pts, run = 1) => { busyClips.delete(q); if (busyArms.get(q) === "stir") busyArms.delete(q); if (q.me) { speedK = run; await walkTo(...pts); speedK = 1; } else await crewWalk(q, pts, run); };
+    const walkOf = async (q, pts, run = 1, gaitClip) => { busyClips.delete(q); if (busyArms.get(q) === "stir") busyArms.delete(q); if (q.me) { speedK = run; await walkTo(...pts); speedK = 1; } else await crewWalk(q, pts, run, gaitClip); };
     const hopOf = async (q, to, up, secs = 0.8) => {
       busyClips.delete(q);
       if (q.me) { c.play("jump"); await slide(to, up, secs); return; }
@@ -854,11 +858,11 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       }
       return out;
     };
-    const go = (q, node, run = 1) => {
+    const go = (q, node, run = 1, gaitClip) => {
       const dist = toEach(node), px = q.pos.x / S, pz = q.pos.z / S;
       let start = near(q.pos), best = 1e9;
       for (const k of Object.keys(NODES)) { const d0 = Math.hypot(NODES[k][0] - px, NODES[k][1] - pz); if (d0 < 1.6 && dist[k] !== undefined && d0 + dist[k] < best) { best = d0 + dist[k]; start = k; } }
-      return walkOf(q, smooth(route(start, node), q.pos), run);
+      return walkOf(q, smooth(route(start, node), where(q)), run, gaitClip);
     };
     const face = (q, a) => { if (q.me) wantYaw = a; else q.wantYaw = a; };
     const clip = (q, n) => (q.me ? c.play(n) : q.m.play(n));
@@ -908,6 +912,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         const B = q.m.bones;
         if (kind === "stir") { nudge(B.arm_R, "x", -0.9 + Math.sin(sec * 5) * 0.18); nudge(B.arm_R, "z", Math.cos(sec * 5) * 0.18); }
         if (kind === "write") { nudge(B.arm_R, "x", -0.5 + Math.sin(sec * 9) * 0.12); nudge(B.arm_R, "z", Math.sin(sec * 4.5) * 0.08); }
+        if (kind === "ponder") { nudge(B.arm_R, "x", -1.15 + Math.sin(sec * 1.6) * 0.05); nudge(B.arm_R, "z", 0.35); }   // (a hand up to her face: thinking)
+        if (kind === "skate") { const st = Math.sin(sec * 2.6); nudge(B.foot_L, "x", st * 0.28); nudge(B.foot_R, "x", -st * 0.28); nudge(B.arm_L, "x", -st * 0.24); nudge(B.arm_R, "x", st * 0.24); }
         if (kind === "curls") {
           const a = (Math.sin(sec * 3) * 0.5 + 0.5) * 1.3;
           nudge(B.arm_L, "x", -a); nudge(B.arm_R, "x", -(1.3 - a));
@@ -922,24 +928,41 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // rays from 14 points of her against everything in the house: from 30 degrees round and 50 up, nothing is in the way of
     // any of them (from the house's own view, 39 round and 42 up, the wardrobe, the rug, the stove, the stool and the old
     // dumbbell place were hidden). So the camera comes round to there for the close-ups, and every wall stays up.
+    const SKATER = ["headband_curl", "top_varsity", "shoes_skates"];     // (Divya, 12 Dec: "the wardrobe Curl in a skating costume")
     const VIEW_IN = new THREE.Vector3(Math.sin(rad(15)) * Math.cos(rad(55)), Math.sin(rad(55)), Math.cos(rad(15)) * Math.cos(rad(55))), YAW_IN = rad(15);   // (12 Dec: 15 round and 55 up, clear also at the hanger and the round mat)
     // her places, and what she does at each
     const ACTS = {
       write: async (q) => { if (Math.hypot(q.pos.x / S - NODES.DESK[0], q.pos.z / S - NODES.DESK[1]) > 0.3) await go(q, "DESK"); await hopOf(q, [-6.9, -2.5], 0.5, 0.7); face(q, -E); clip(q, "sit"); busyArms.set(q, "write"); deskOn = 1; },
       pace: async (q) => { busyArms.delete(q); deskOn = 0; await hopOf(q, NODES.DESK, 0, 0.7); await walkOf(q, smooth([[-5.4, -1.9], [-5.4, -4.0], [-5.8, -3.3], NODES.DESK], where(q))); },
       // (the bedroom one: skates off for bed)
-      sleep: async (q) => { busyClips.delete(q); await go(q, "BED"); if (q.C.wear.includes("shoes_skates")) { await q.w.show(q.C.wear.filter((id) => id !== "shoes_skates").map((id) => ({ id }))); await wait(0.3); } await hopOf(q, [-5.25, -10.3], 0.62, 0.9); face(q, 0.25); clip(q, "sleep"); q.inBed = true; },
-      // (Divya, 12 Dec: "the wardrobe Curl stands on the round mat, takes a dress from the hanger and dances in it, so she is
-      // seen".) To the clothes rail, a look along it, a dress off the hanger and on; out onto the round mat, and a dance
+      sleep: async (q) => { busyClips.delete(q); await go(q, "BED"); if (q.C && q.C.wear.includes("shoes_skates")) { await q.w.show(q.C.wear.filter((id) => id !== "shoes_skates").map((id) => ({ id }))); await wait(0.3); } await hopOf(q, [-5.25, -10.3], 0.62, 0.9); face(q, 0.25); clip(q, "sleep"); q.inBed = true; },
+      // (Divya, 12 Dec: "the wardrobe Curl just stands in the middle, within the circle, and changes, turning round herself".)
+      // In the middle of the round mat, a turn on the spot for each look, the new one on half-way round, a smile to us;
+      // last of all her skating things (her headband, her varsity jacket, her skates), to go and show the living room
       dress: async (q) => {
+        q.C.wear = SKATER;
         if (q.inBed) { q.inBed = false; clip(q, "idle"); await wait(0.6); await hopOf(q, NODES.BED, 0, 0.8); }
-        { const p = where(q); if (Math.hypot(p.x / S - NODES.RUG[0], p.z / S - NODES.RUG[1]) > 0.3) await go(q, "RUG"); }
-        for (const look of [["hat_bucket", "top_tee"], ["hoodie_down"]]) {
-          await walkOf(q, [NODES.RAIL]); face(q, E); clip(q, "look_around"); await wait(0.7);
-          clip(q, "hop"); await q.w.show(look.map((id) => ({ id }))); q.m.showFace("joy", 1.3); await wait(0.45);
-          await walkOf(q, [NODES.RUG]); face(q, YAW_IN); clip(q, "dance"); await wait(2.6);
+        { const p = where(q); if (Math.hypot(p.x / S - NODES.RUG[0], p.z / S - NODES.RUG[1]) > 0.2) await go(q, "RUG"); }
+        for (const look of [["hat_bucket", "top_tee"], ["hoodie_down"], SKATER]) {
+          const y0 = q.yaw; let on = false;
+          clip(q, "dance");
+          await tween(1.3, (k) => { q.yaw = q.wantYaw = y0 + io(k) * Math.PI * 2; if (!on && k > 0.5) { on = true; q.w.show(look.map((id) => ({ id }))); } });
+          face(q, YAW_IN); clip(q, "idle"); q.m.showFace("joy", 1.2); await wait(1.2);
         }
-        clip(q, "giggle");
+      },
+      // (Divya, 12 Dec: the skater "comes to the living room to show us"): on her skates out of the dressing room, across the
+      // hall, once round the coffee table in the living room (by the sofa, by the armchair, by the TV, by the hall), and a
+      // twirl for us behind the table on the hall side, where nothing tall is in front of her and nobody else comes (the
+      // one who watches TV gets onto the sofa from its other side). The lanes keep 0.4 m from everything, wider than she is.
+      skate: async (q) => {
+        busyArms.set(q, "skate");
+        const SOFA_S = [-0.08, -4.15], CHAIR = [-0.08, -1.4], TVS = [-2.3, -1.4], HALL = [-2.3, -4.15], POSE = [-1.15, -4.15];
+        if (where(q).z / S < -5.2) await go(q, "LVB", 1.8, "idle");
+        await crewWalk(q, smooth([SOFA_S, CHAIR, TVS, HALL, POSE], where(q)), 1.8, "idle");
+        busyArms.delete(q);
+        const y0 = q.yaw; clip(q, "dance");
+        await tween(0.9, (k) => { q.yaw = q.wantYaw = y0 + io(k) * Math.PI * 2; });   // a twirl
+        face(q, YAW_IN); clip(q, "giggle");
       },
       // (on the treadmill she runs towards its console, east, so she is seen from the front and a little from the side)
       tread: async (q) => { busyArms.delete(q); if (Math.hypot(q.pos.x / S - NODES.TS[0], q.pos.z / S - NODES.TS[1]) > 0.3) await go(q, "TS", 1.3); await hopOf(q, TREAD, 0.19, 0.6); face(q, E); q.m.play("walk"); q.m.mixer.timeScale = 1.9; q.onTread = true; },
@@ -986,15 +1009,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     doorWho = () => { for (const q of [me, ...crew]) { if (!q.doorway) continue; const p = where(q), x = p.x / S, z = p.z / S; if (Math.abs(x - 2.1) < 1.0 && z < 3.4 && z > -1.5) return true; } return false; };
     const arrived = new Set(), crowd = new THREE.Vector3();
     party.clear();
-    for (const [q] of IN) { face(q, E); clip(q, "idle"); }                // all turn to the path
-    zoomTo = 10.5 * H; focus = M((LINEX[0] + LINEX[3]) / 2 / S, LINEZ / S); hearOnly = null;
+    for (const [q] of IN) { face(q, Math.atan2(RVI.x, RVI.z)); clip(q, "idle"); }   // all turn to the way they will go
+    lineView(); hearOnly = null;                                            // (still in close on them)
     await wait(0.6);
     IN.forEach(([q, node], i) => (async () => {
       await wait(i * 2.0);
       hearOnly = q.tok; clip(q, "hop"); await wait(0.55);                 // a little hop, and off she goes
       // (Divya, 12 Dec: "the shortest way, not a box"): straight along the lawn, past her name lying there, and on a slant to
       // the garden gate (those nearer the gate have already gone, so the way along the line is clear)
-      const z0 = where(q).z / S, pts = [[-1.6, z0], [2.1, 9.4], [2.1, 7.6], [2.1, 5.0], NODES.OUT, NODES.STEPN, NODES.D1, NODES.D2, ...route("D3", node)];
+      const OUTP = LINEP[3].clone().addScaledVector(RVI, 0.9 * S), pts = [[OUTP.x / S, OUTP.z / S], [2.1, 9.4], [2.1, 7.6], [2.1, 5.0], NODES.OUT, NODES.STEPN, NODES.D1, NODES.D2, ...route("D3", node)];
       q.doorway = true;
       await walkOf(q, smooth(pts, q.pos), 1.45);
       q.doorway = false;
@@ -1004,11 +1027,14 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // the camera with them: on those still to come in (or coming in at the door), nearer the closer together they are
     // (Divya, 12 Dec: "it goes back and forth for a second": when one went in, the camera turned back to those still coming.
     // Now it only ever goes forwards, towards the door, and only ever closer.)
+    // (12 Dec: "not the kitchen as they come in": the one off to the kitchen, along the inside of the front wall, is in, not
+    // still at the door; so the camera stays with those still coming, then goes through the living room to the study)
+    const atOrOut = (q) => { const p = where(q), x = p.x / S, z = p.z / S; return z > 0 || (Math.abs(x - 2.1) < 0.9 && z > -1.2); };
     let directing = true, camX = -Infinity, camZ = Infinity, camT = 11 * H;
     (function direct() {
       if (!directing) return;
       requestAnimationFrame(direct);
-      const going = IN.map(([q]) => q).filter((q) => !arrived.has(q)), out = going.filter((q) => where(q).z / S > -1.2), set = out.length ? out : going;
+      const going = IN.map(([q]) => q).filter((q) => !arrived.has(q)), out = going.filter(atOrOut), set = out.length ? out : going;
       if (!set.length) return;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (const q of set) { const p = where(q); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -1016,21 +1042,31 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       camT = Math.min(camT, clamp(6.5 * H + 0.75 * Math.max(x1 - x0, z1 - z0), 6.5 * H, 11 * H));
       crowd.set(camX, 0, camZ); focus = crowd; zoomTo = camT;
     })();
-    while (IN.some(([q]) => !arrived.has(q) && where(q).z / S > -1.6)) await wait(0.1);   // (until the last of them is in at the door)
+    while (IN.some(([q]) => !arrived.has(q) && atOrOut(q))) await wait(0.1);   // (until the last of them is in at the door)
     directing = false;
     // 5. the close-ups, one at a time; while the camera is with one, she alone is heard, and the others keep quiet at theirs
     const closeUp = (q, z) => { focus = where(q); viewTo.copy(VIEW_IN); zoomTo = z * H; hearOnly = q.tok; for (const [o] of busyClips) if (o !== q) busyClips.delete(o); };
     const until = async (ok) => { while (!ok()) await wait(0.1); };
-    // the study (the plain one now): she writes; she turns round on her chair to us with a smile; and back to it
+    // the study (the plain one): she writes, she stops to think, a hand up to her face, and turns round on her chair to us
+    // with a smile; then, her studying done, she goes to her bed and sleeps (Divya, 12 Dec)
     closeUp(me, 6.0); await until(() => arrived.has(me)); zoomTo = 5.4 * H;
     say2("desk", "Study", "Tell her about your day, your people and your plans, and she keeps it.");
-    await wait(2.0);
-    busyArms.delete(me); face(me, YAW_IN); c.showFace("joy", 1.9); await wait(1.9);
-    face(me, -E); busyArms.set(me, "write"); await wait(0.8);
-    // her wardrobe: a dress off the hanger, and a dance on the round mat in it
-    closeUp(zip2, 5.6); await until(() => arrived.has(zip2));
+    await wait(1.4);
+    busyArms.delete(me); face(me, YAW_IN); await wait(0.5);                 // she stops, turns round on her chair to us,
+    busyArms.set(me, "ponder"); c.showFace("thinking", 2.4); if (c.sounds) c.sounds.play("hmm", 0.9); await wait(2.4);   // and thinks, a hand to her face
+    face(me, -E); busyArms.set(me, "write"); await wait(1.3);               // back to her writing
+    busyArms.delete(me); face(me, YAW_IN); c.showFace("joy", 1.6); await wait(1.6);   // done: a smile to us
+    deskOn = 0; await hopOf(me, NODES.DESK, 0, 0.7);
+    zoomTo = 6.0 * H; await ACTS.sleep(me);
+    say2("bed", "Bedroom", "She wanders her house, watches TV and sleeps at night.");
+    zoomTo = 5.4 * H; await wait(2.6);
+    // her wardrobe: in the middle of the round mat, turning round as she changes, her skating things last; then off on
+    // her skates to the living room, round the coffee table, and a twirl for us
+    closeUp(zip2, 5.4); await until(() => arrived.has(zip2));
     say2("dress", "Dressing room", "She has a life of her own.");
-    await ACTS.dress(zip2); await wait(0.6);
+    await ACTS.dress(zip2);
+    zoomTo = 6.2 * H; say2("skate", "Living room", "She has a life of her own.");
+    await ACTS.skate(zip2); await wait(1.0);
     // the gym: the treadmill, then over to the dumbbells, lifting them
     closeUp(dash2, 5.8); await until(() => arrived.has(dash2));
     say2("gym", "Gym", "Switch on Apple Health and she notices your sleep, steps, resting heart rate and workouts.");
@@ -1052,8 +1088,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     say2("phone", "Her house", "She lives in a little house on your phone.");
     await wait(5.2);
     onPhase && (await onPhase("film"));
-    // 7. and from now on each keeps busy, one at a time: write and pace; sleep and dress; treadmill and dumbbells
-    const TURNS = [[me, ["pace", "write"]], [zip2, ["sleep", "dress"]], [dash2, ["tread", "bells"]]];
+    // 7. and from now on, one at a time: the gym one between her treadmill and her dumbbells; the skater round the coffee table
+    const TURNS = [[dash2, ["tread", "bells"]], [zip2, ["skate"]]];         // (the plain one sleeps on; the one in headphones watches TV)
     const step = TURNS.map(() => 0);
     for (let n = 0; ; n++) {
       const k = n % TURNS.length, [q, acts] = TURNS[k];

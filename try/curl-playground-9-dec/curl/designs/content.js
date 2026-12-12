@@ -62,14 +62,42 @@ export const KNOW = { id: "know", nav: "Good to know", h: "Good to know.", qa: [
 // Her memory: Nenai (Divya, 11 Dec: "talk about Curl using Nenai, and Nenai's specification"). Every word but the first
 // line and the kicker is the ANITA site's own Nenai part, word for word (anita-website, options/flythrough-d.html,
 // #nenai). FOR DEE: the first line, "Curl remembers with Nenai.", is new words on Curl's site; Divya says it is true.
-export const NENAI = { id: "nenai", kicker: "Her memory · Nenai", h: "Curl remembers with Nenai.", sub: "Nenai. Your life, remembered.",
-  lead: "Most AI forgets you when the chat ends. Nenai is the memory that stays: your people, your plans and your dates, kept in your own words, ready in the apps you already use.",
-  chat: { label: "You, weeks later", me: "Any ideas for Amma’s birthday?", it: "It’s this Friday. You said she loves jasmine, and that she wanted to see the new temple in Mylapore.", src: "From what you said on 2 March and 19 April" },
-  rows: [["In your own words", "Kept as you said it, with the day you said it."], ["Shows its sources", "Every answer points back to where it came from."], ["Yours alone", "See all of it, fix it, or delete it any time."]],
-  tag: "Coming soon" };
-export const nenaiHTML = () => `<p class="kicker">${NENAI.kicker}</p><h2>${NENAI.h}</h2><p class="also">${NENAI.sub}</p><p class="lead">${NENAI.lead}</p>
-<div class="nchat" aria-label="An example: weeks after you mention your mother's birthday, Nenai helps you plan it and shows where it learned each detail."><span class="label">${NENAI.chat.label}</span><p class="me">${NENAI.chat.me}</p><p class="it">${NENAI.chat.it}</p><span class="src"><i></i>${NENAI.chat.src}</span></div>
-<ul class="rows">${NENAI.rows.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul><p class="small">Nenai on its own: ${NENAI.tag.toLowerCase()}.</p>`;
+// Nenai, in two pages of their own after her first words (Divya, 12 Dec: "how Curl uses Nenai, what Nenai does, its
+// features; not the same layout as the app's features"). Every line here is one the ANITA site already says in public
+// (anita-website index.html, 9 Dec): its Nenai section, its Nenai and Curl cards, and its board of what works today.
+// Nothing from Nenai's own site, which is not to go online yet, and no test scores or ranks (Dee's rules). The two
+// small labels "In Curl" and "In Nenai", and "Her memory · Nenai", are ours: for Dee to look at.
+export const NEN = {
+  kicker: "Her memory · Nenai",
+  h: "Nenai, the memory under Curl, for any AI app.",
+  lead: "An AI app usually starts every conversation from nothing. Nenai keeps what each of your users says, in their own words and with the day they said it, finds the lines that answer a question, and forgets when they ask.",
+  fig: { src: "../img/nenai-memory.svg", w: 1280, h: 356, alt: "What a person says comes in on a ribbon, in their own words and with the day. The ribbon winds into a roll in the order it was said, a card for each thing said is filed in that person’s drawer, and a question pulls the right cards back out." },
+  visit: ["Visit Nenai", "https://nenai.ai/"], tag: "Private beta",
+  h2: "What works today, and what is still the plan.",
+  curl: { label: "In Curl", chat: { me: "What should I get Amma for her birthday?", it: "Her birthday’s on 12 January. In March you said she’d love a good filter-coffee set.", used: "2 things she remembered" },
+    b: "She remembers.", p: "Names, dates, plans, and the small things you mention once, and where she learned each.", st: ["ok", "The memory engine that runs Curl", "Works today"] },
+  nenai: { label: "In Nenai", card: { when: "[9:00 am on 1 November, 2026] user", rank: "RANK 1", words: "I signed the lease for a flat in Baner yesterday.", date: "happened on 2026-10-31 (Sat)" },
+    b: "The memory under Curl, for any AI app.", p: "It keeps what each person says, with the day they said it.", st: ["half", "Nenai for developers", "Draft, not open yet"] },
+};
+// the first page: what Nenai does, as the ANITA site shows it (its drawing across the whole width); the second: the same
+// memory as you meet it in Curl and as Nenai keeps it, side by side, each with where it stands today
+export const nenaiPagesHTML = () => {
+  const st = ([k, a, b]) => `<p class="nst ${k}"><i></i><span>${a}</span><b>${b}</b></p>`;
+  const one = `<p class="nk"><i></i>${NEN.kicker}</p><h2>${NEN.h}</h2><p class="nlead">${NEN.lead}</p>
+<figure class="nfig"><img src="${NEN.fig.src}" width="${NEN.fig.w}" height="${NEN.fig.h}" alt="${NEN.fig.alt}" loading="lazy" decoding="async"></figure>
+<div class="nacts"><a class="pill plain" href="${NEN.visit[1]}">${NEN.visit[0]}</a><span class="ntag">${NEN.tag}</span></div>`;
+  const c = NEN.curl, n = NEN.nenai;
+  const two = `<p class="nk"><i></i>${NEN.kicker}</p><h2>${NEN.h2}</h2>
+<div class="ncols">
+  <div class="ncol"><span class="nl">${c.label}</span>
+    <div class="ncard nchat"><span class="nlab">Curl</span><p class="me">${c.chat.me}</p><p class="it">${c.chat.it}</p><p class="used"><i></i>${c.chat.used}</p></div>
+    <p class="nsay"><b>${c.b}</b> ${c.p}</p>${st(c.st)}</div>
+  <div class="ncol"><span class="nl">${n.label}</span>
+    <div class="ncard nmem"><div class="when"><span>${n.card.when}</span><em>${n.card.rank}</em></div><p class="words">${n.card.words}</p><div class="date">${n.card.date}</div></div>
+    <p class="nsay"><b>${n.b}</b> ${n.p}</p>${st(n.st)}</div>
+</div>`;
+  return [one, two];
+};
 
 export const LAST = { h: "No starting over. No explaining yourself again.", p: "Meet Curl, who remembers you. Free on the App Store for iPhone. The app’s pictures use made-up names.", acts: [["Free on the App Store", STORE], ["Made by ANITA", "https://aneeta.ai/"]] };
 

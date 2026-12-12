@@ -18,7 +18,7 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=63">
+<link rel="modulepreload" href="house.js?v=64">
 <link rel="modulepreload" href="sound.js?v=19">
 <link rel="modulepreload" href="lighter.js?v=2">
 <link rel="modulepreload" href="curlword.js">
@@ -31,7 +31,7 @@
 <link rel="preload" href="../3d/curl/marks.json" as="fetch" crossorigin>
 <link rel="preload" href="../wear/hat_capcurl.glb" as="fetch" crossorigin>
 <link rel="stylesheet" href="shared.css">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 <style>
 /* one page (Divya, 11 Dec): her story first, held in the window (scrolling moves it on); out of her TV, her app's
    part of the page, which scrolls as a page does */
@@ -156,7 +156,7 @@ html.opening .bar,html.opening .themes,html.opening .enter,html.opening .more,ht
    back option to the home page"): this button, the mark at the top, the browser's own Back, or scrolling up past the top */
 .backhome{position:fixed;left:var(--pad);top:76px;z-index:31;height:36px;padding:0 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s}
 html.app .backhome{opacity:1;pointer-events:auto;transition:opacity .6s .9s}
-html.app{overscroll-behavior-y:contain}
+html.app{overscroll-behavior-y:contain;scroll-behavior:auto}
 @media (max-width:760px){.backhome{top:62px}}
 </style>
 </head>
@@ -188,7 +188,7 @@ html.app{overscroll-behavior-y:contain}
 <nav class="themes" aria-label="Black or white"><a href="o2.html?theme=light" id="tl">White</a><a href="o2.html?theme=dark" id="td">Black</a></nav>
 <div class="intro"><h1>Curl lives in a little house on your phone.</h1><p>A tiny companion with a big memory. Watch her for a moment.</p></div>
 <div class="now out" id="now" aria-live="polite"><span class="room" id="room"></span><p id="line"></p></div>
-<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="more" id="more"><b></b><span id="moretext">Scroll to move on</span></div>
 <div class="enter"><a class="pill go" id="meet" href="#talk">Meet Curl <span aria-hidden="true">→</span></a></div>
 <a class="pill plain backhome" id="backhome" href="#top"><span aria-hidden="true">↑</span>&nbsp;Her house</a>
@@ -198,18 +198,18 @@ html.app{overscroll-behavior-y:contain}
 <div id="foot"></div>
 
 <script type="module">
-import { STORE } from "./content.js?v=2";
+import { STORE } from "./content.js?v=3";
 const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
 document.getElementById(theme === "dark" ? "td" : "tl").setAttribute("aria-current", "page");
 import { makeSound } from "./sound.js?v=19";
 document.getElementById("store").href = STORE;
 const now = document.getElementById("now"), room = document.getElementById("room"), line = document.getElementById("line"), dots = [...document.querySelectorAll("#dots i")];
-const ORDER = ["desk", "dress", "gym", "kitchen", "rain", "phone"];   // (option 2: "word" and "home" come first, with no dot; one at a time, Divya 11 Dec)
+const ORDER = ["desk", "bed", "dress", "skate", "gym", "kitchen", "rain", "phone"];   // (option 2: "word" and "home" come first, with no dot; one at a time, Divya 11 Dec; the bedroom and the living room since 12 Dec)
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0, storyDone = false, busyUntil = 0;
 // her app's part of the page: made ready while her name stands still, shown as her house's phone opens out into it
-const ensureApp = () => app || (app = import("./app.js?v=8").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+const ensureApp = () => app || (app = import("./app.js?v=9").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
 // where the phone's screen is at the end (centred; small enough on a narrow window to leave room for its words below)
 const phoneBox = () => {
   const narrow = innerWidth <= 760, ph = narrow ? Math.min(innerHeight * 0.56, 600) : Math.min(innerHeight * 0.74, 760), pw = Math.min(ph * 0.47, innerWidth * 0.86);
@@ -262,7 +262,7 @@ function onStop(k, s) {
   dots.forEach((d, i) => { d.classList.toggle("on", i === at); d.classList.toggle("was", at >= 0 && i < at); });
 }
 // the dots in the corner: a loose zig-zag, a little off the straight, joined by a fine line (Divya, 11 Dec)
-{ const pts = dots.map((d, i) => { const r = Math.sin(i * 12.9898 + 4.1) * 43758.5453, j = r - Math.floor(r); return [8 + i * 18.5 + (j - 0.5) * 6, (i % 2 ? 34 : 10) + (j - 0.5) * 10]; });
+{ const pts = dots.map((d, i) => { const r = Math.sin(i * 12.9898 + 4.1) * 43758.5453, j = r - Math.floor(r); return [8 + i * 16 + (j - 0.5) * 5, (i % 2 ? 34 : 10) + (j - 0.5) * 10]; });
   dots.forEach((d, i) => { d.style.left = pts[i][0] + "px"; d.style.top = pts[i][1] + "px"; });
   document.getElementById("dotline").setAttribute("points", pts.map((p) => p.join(",")).join(" ")); }
 const names = await fetch("../3d/curl/companion.json").then((r) => r.json()).then((j) => j.sounds || []).catch(() => []);
@@ -271,7 +271,7 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=63");
+  const { startHouse } = await import("./house.js?v=64");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
     if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her
