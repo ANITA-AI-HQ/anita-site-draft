@@ -490,7 +490,8 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   });
 
   // ---------------------------------------------------------------- her: where she is, what she has on
-  let filmGo = 0, popY = 0, hopK = 0, wordsOf = -2, rim0 = null;
+  let filmGo = 0, popY = 0, hopK = 0, hopDir = 0, lastDwell = 0, wordsOf = -2, rim0 = null;
+  const lastAt = sections.findIndex((q) => q.kind === "last"), PRE_LAST = [SPOT.x, 0.62 * H, 5.0, -8, 6, 0.3];   // (option 2: the last part first shows her on her step)
   const fired = {}, once = (name, when, tau, fn) => { if (tau >= when && !fired[name]) { fired[name] = true; if (tau < when + 0.5) fn(); } };
   let place = "front", worn = null, wornWant = null, spin = 0, out = 1, shotNow = -1, mainSaid = false;
   function dress(part) {                                                 // a quick turn about, and she has other clothes on
@@ -530,6 +531,10 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     const intro = (1 - smooth(clamp(tau / WHOLE, 0, 1))) * (1 - clamp(f * 2.5, 0, 1));
     const far = Math.sin(Math.PI * u) * Math.min(2, (Math.abs(b[0] - a[0]) / H) * 0.2);
     const want = { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), d: lerp(a[2], b[2], u) + far, az: lerp(a[3], b[3], u), el: lerp(a[4], b[4], u), sh: lerp(a[5], b[5], u), w: lerp(a[6], b[6], u), vy: lerp(a[7], b[7], u) };
+    if (gallery === "slide" && lastAt > 0 && f > lastAt - 1) {           // (option 2, 12 Dec, later: the last part comes to her standing on her step, and the camera goes in after her jump)
+      const he = hopK < 0.5 ? 2 * hopK * hopK : 1 - Math.pow(-2 * hopK + 2, 2) / 2, kk = clamp(f - (lastAt - 1), 0, 1) * (1 - he);
+      want.x = lerp(want.x, PRE_LAST[0], kk); want.y = lerp(want.y, PRE_LAST[1], kk); want.d = lerp(want.d, PRE_LAST[2], kk); want.az = lerp(want.az, PRE_LAST[3], kk); want.el = lerp(want.el, PRE_LAST[4], kk); want.sh = lerp(want.sh, PRE_LAST[5], kk);
+    }
     const k = first ? 1 : 1 - Math.exp(-dt * 3.4);
     for (const key in want) camNow[key] += (want[key] - camNow[key]) * k;
     first = false;
@@ -727,21 +732,25 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         // corner at the foot of the page.) As the last part comes she hops up off her round step and lands in front of
         // it, near the camera, leaning in to look at you; going back up the page, she hops back onto it.
         if (gallery === "slide") {
-          const was = hopK;
-          hopK = clamp(hopK + ((end ? 1 : -1) * dt) / 0.8, 0, 1);
+          // (12 Dec, later: "the Curl jumping from her pad, on the last page": she waits on it a moment once the last part
+          // is in, so you see her there, then jumps; up the page again, she hops back)
+          const fAt = f - lastAt, was = hopK;
+          lastDwell = fAt > -0.12 ? lastDwell + dt : 0;
+          if (lastDwell > 0.35) hopDir = 1; else if (fAt < -0.45) hopDir = -1;
+          hopK = clamp(hopK + (hopDir * dt) / 0.9, 0, 1);
           if ((was === 0 && hopK > 0) || (was === 1 && hopK < 1)) c.play("jump");
           if ((hopK === 1 && was < 1) || (hopK === 0 && was > 0)) c.play("idle");
           const he = hopK < 0.5 ? 2 * hopK * hopK : 1 - Math.pow(-2 * hopK + 2, 2) / 2;
-          walker.position.set(SPOT.x + he * 0.12 * H, SPOT.y - he * 0.06 * H + Math.sin(hopK * Math.PI) * 0.85 * H, SPOT.z + he * 0.95 * H);
+          walker.position.set(SPOT.x + he * 0.12 * H, SPOT.y - he * 0.06 * H + Math.sin(hopK * Math.PI) * 0.95 * H, SPOT.z + he * 0.95 * H);
           if (stepMesh) stepMesh.visible = true;
-          if (end || hopK > 0) { wantLean = 0.2 * he; face += -0.5 * he + 0.45 * (1 - he); }
+          if (hopK > 0) { wantLean = 0.2 * he; face += -0.5 * he + 0.45 * (1 - he); }
         } else {                                                          // (option 1, as it was: at the end she pops up in the window's corner and looks at you)
           popY += ((end ? 1 : 0) - popY) * (1 - Math.exp(-dt * (end ? 5 : 9)));
           walker.position.set(SPOT.x, SPOT.y - (end ? lerp(1.5, -0.02, Math.min(1, popY * 1.08)) : popY * 0.1) * H, SPOT.z);
           if (stepMesh) stepMesh.visible = popY < 0.5 && !end;
           if (end) { wantLean = 0.2; face += -0.5; }
         }
-        if (!end && hopK === 0) face += 0.45 * clamp(1 - heroW - nenW, 0, 1) + heroW * mouse.x * 0.85 + nenW * (0.5 + (hs >= 0 ? 0.3 : 0));   // (on her own page she turns to follow you; on Nenai's, to Nenai)
+        if ((gallery === "slide" ? hopK === 0 : !end)) face += 0.45 * clamp(1 - heroW - nenW, 0, 1) + heroW * mouse.x * 0.85 + nenW * (0.5 + (hs >= 0 ? 0.3 : 0));   // (on her own page she turns to follow you; on Nenai's, to Nenai)
         wantLean -= heroW * mouse.x * 0.1;
         if (inG && !after) dress(part);
       }
