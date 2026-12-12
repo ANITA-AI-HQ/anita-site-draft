@@ -635,9 +635,10 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // (12 Dec, very last: "the CURL letters coming as before was cute, and the l coming up from under the plate was my
     // favourite: get back to that". So: she hops onto her plate on the ground, c, u and r rise, the l rises from under her
     // plate and lifts her up; the others still jump out of their letters at their own size.)
-    const TIME = { padOn: 0.62, wave: 0.8, c0: 1.2, u0: 1.62, r0: 2.04, out: 0.5, fly: 0.72, flyZ: 1.75, l0: 2.75, l1: 3.8, love: 4.05 }, WHOLE = 4.9, RISE = 0.62;
+    const TIME = { padOn: 0.62, wave: 0.8, c0: 1.2, u0: 1.62, r0: 2.04, out: 0.5, fly: 0.72, flyZ: 1.75, flyC: 1.8, flyU: 2.0, l0: 2.75, l1: 3.8, love: 4.05 }, WHOLE = 4.9, RISE = 0.62;
     const TOPC = new THREE.Vector3(LC.home.x, LC.home.y + (LC.h / 2 + 0.02) * U, O.z + ZL);
     const SEAT = new THREE.Vector3(LU.home.x, FLOOR + (U_SEAT + 0.04) * U, O.z + ZL + 0.5 * H);
+    const UFRONT = new THREE.Vector3(LU.home.x + 0.05 * U, FLOOR, O.z + ZL + 0.9 * H);   // (latest: the u one sits on the ground in front of her letter)
     const RIN = new THREE.Vector3(LR.home.x, FLOOR, O.z + ZL + 1.0 * H), RINK = new THREE.Vector3(LR.home.x - 0.3 * U, FLOOR, O.z + ZL + 1.0 * H);
     const LTOP = new THREE.Vector3(LL.home.x, LL.home.y + (LL.h / 2 + 0.025) * U, O.z + ZL);
     // ---- the camera, as option 1 frames her name: a little from the right and above, her name filling the window
@@ -821,10 +822,33 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       L.g.scale.set(U * sq, U * Math.max(0.002, e), U * sq); L.g.position.set(L.home.x, FLOOR + (L.h / 2) * U * e, L.home.z); L.p.rotation.z = 0;
       return e;
     };
-    const popFrom = (q, from, dur, L, to, toYaw, up) => {                    // out from behind her letter (hidden by it till then), up over it and down to her place, turning to us
-      const k = span(from, from + dur), e = io(k), bx = L.home.x, bz = L.home.z - 0.62 * H;
-      q.g.position.set(lerp(bx, to.x, e), lerp(FLOOR, to.y, e) + Math.sin(k * Math.PI) * up, lerp(bz, to.z, e));
-      q.g.rotation.set(0, lerp(toYaw + 0.8, toYaw, e), 0); q.g.scale.setScalar(1);
+    // (latest: "the C letter Curl to hide behind the c, come to its left side, then jump to its top".) Out from behind her
+    // letter on foot, round its back to its left side, and from there a jump up onto its top. (Says which move.)
+    const walkJump = (q, from, dur, L, to, toYaw) => {
+      const k = span(from, from + dur), G = q.g, W1 = 0.48;
+      const B = new THREE.Vector3(L.home.x - 0.22 * U, FLOOR, L.home.z - 0.8 * H), S2 = new THREE.Vector3(L.home.x - (L.w / 2) * U - 0.45 * H, FLOOR, L.home.z + 0.2 * H), C1 = new THREE.Vector3(S2.x, FLOOR, B.z);   // (from behind the c's closed back, not its open side)
+      G.scale.setScalar(1);
+      if (k < W1) {
+        const t = io(k / W1), u = 1 - t, P = new THREE.Vector3().addScaledVector(B, u * u).addScaledVector(C1, 2 * u * t).addScaledVector(S2, t * t);
+        const dx = 2 * u * (C1.x - B.x) + 2 * t * (S2.x - C1.x), dz = 2 * u * (C1.z - B.z) + 2 * t * (S2.z - C1.z);
+        G.position.copy(P); G.rotation.set(0, Math.atan2(dx, dz), 0); return "walk";
+      }
+      const j = (k - W1) / (1 - W1), e = io(j), y0 = Math.atan2(to.x - S2.x, to.z - S2.z);
+      G.position.set(lerp(S2.x, to.x, e), lerp(FLOOR, to.y, e) + Math.sin(j * Math.PI) * 0.55 * H, lerp(S2.z, to.z, e));
+      G.rotation.set(0, lerp(y0, toYaw, smooth01(j * 1.4)), 0); return "jump";
+    };
+    // (latest: "for the u, the Curl to come in front of the u letter and sit there".) Out from behind her letter on foot,
+    // through the gap between it and the r (wider than she is), round to the front of it, and down she sits there, on
+    // the ground, swinging her legs. (Says which move.)
+    const comeSit = (q, from, dur, L, to, toYaw) => {
+      const k = span(from, from + dur), t = io(k), u = 1 - t, G = q.g;
+      const gx = L.home.x + (L.w / 2) * U + ((LR.x - (L.x + L.w)) + LGAP) * U / 2;   // (the middle of the gap between the u and the r)
+      const P0 = new THREE.Vector3(L.home.x + 0.2 * U, FLOOR, L.home.z - 0.8 * H), P1 = new THREE.Vector3(gx, FLOOR, L.home.z - 0.75 * H), P2 = new THREE.Vector3(gx, FLOOR, L.home.z + 0.95 * H);
+      const P = new THREE.Vector3().addScaledVector(P0, u * u * u).addScaledVector(P1, 3 * u * u * t).addScaledVector(P2, 3 * u * t * t).addScaledVector(to, t * t * t);
+      const dx = 3 * u * u * (P1.x - P0.x) + 6 * u * t * (P2.x - P1.x) + 3 * t * t * (to.x - P2.x), dz = 3 * u * u * (P1.z - P0.z) + 6 * u * t * (P2.z - P1.z) + 3 * t * t * (to.z - P2.z);
+      let yw = Math.atan2(dx, dz); const late = smooth01((k - 0.75) / 0.25); yw += (toYaw - yw) * late;
+      G.position.copy(P); G.rotation.set(0, yw, 0); G.scale.setScalar(1);
+      return "walk";
     };
     // (latest: "the r letter Curl not to jump: she comes from the back to the front, skating, as if she was hidden and
     // comes out from the r") hidden behind her letter, she glides straight out through it, under the arm of the r (open
@@ -863,21 +887,20 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         // and out of each springs one of her: the one in the cap up onto the c, the one in headphones into the bowl of the
         // u, to sit swinging her legs, the skater down in front of the r, to skate little rounds
         for (const q of crew) {
-          const G = q.g, id = q.C.id, L = id === "dash" ? LC : id === "bop" ? LU : LR, dur = id === "zip" ? TIME.flyZ : TIME.fly;
+          const G = q.g, id = q.C.id, L = id === "dash" ? LC : id === "bop" ? LU : LR, dur = id === "zip" ? TIME.flyZ : id === "dash" ? TIME.flyC : TIME.flyU;
           const from = (id === "dash" ? TIME.c0 : id === "bop" ? TIME.u0 : TIME.r0) + TIME.out, landed = tau >= from + dur;
-          if (tau < from - (id === "zip" ? 0 : 0.3)) continue;              // (her jump begins a moment before she leaves the ground: down, and up; the skater, hidden, simply sets off)
+          if (tau < from) continue;                                         // (each hidden behind her letter until she sets off)
           G.visible = true;
           let key = "idle";
           if (!landed) {
             if (tau < from) { G.position.set(L.home.x, FLOOR, L.home.z - 0.62 * H); G.rotation.set(0, id === "zip" ? E : q.C.yaw + 0.8, 0); G.scale.setScalar(1); }
-            else if (id === "dash") popFrom(q, from, dur, LC, TOPC, q.C.yaw, 0.95 * H);
-            else if (id === "bop") popFrom(q, from, dur, LU, SEAT, q.C.yaw, 0.75 * H);
-            else { skateOut(q, from, dur, LR, RINK); once("zipout", from, () => { if (q.m.sounds) q.m.sounds.play("wee", 0.8); }); }
-            if (id === "zip") key = "idle"; else { key = "jump"; q.m.mixer.timeScale = 1.67 / (dur + 0.55); }
+            else if (id === "dash") { key = walkJump(q, from, dur, LC, TOPC, q.C.yaw); if (key === "jump") q.m.mixer.timeScale = 1.67 / (dur * 0.5 + 0.55); }
+            else if (id === "bop") key = comeSit(q, from, dur, LU, UFRONT, q.C.yaw);
+            else { skateOut(q, from, dur, LR, RINK); once("zipout", from, () => { if (q.m.sounds) q.m.sounds.play("wee", 0.8); }); key = "idle"; }
           } else if (id === "dash") {
             G.position.copy(TOPC); G.rotation.set(0, q.C.yaw, 0); key = "nod:b";
           } else if (id === "bop") {
-            key = "sit"; const sw = Math.sin(sec * 2.2); G.position.set(SEAT.x, SEAT.y, SEAT.z + sw * 0.035 * H); G.rotation.set(-sw * 0.07, q.C.yaw, Math.sin(sec * 2.7) * 0.04);
+            key = "sit"; const sw = Math.sin(sec * 2.2); G.position.set(UFRONT.x, UFRONT.y, UFRONT.z + sw * 0.02 * H); G.rotation.set(-sw * 0.05, q.C.yaw, Math.sin(sec * 2.7) * 0.03);
           } else {                                                            // (landed softly, she glides into her little rounds)
             const ph = (tau - from - dur) * 0.9, ease = io(clamp((tau - from - dur) / 0.8, 0, 1)), tx = RINK.x - Math.sin(ph) * 0.3 * U * ease, tz = RINK.z, turnTo = -0.15 - Math.cos(ph) * 0.4 * ease;
             const k2 = 1 - Math.exp(-dt * 3), ox = q.px, oz = q.pz;
@@ -1167,7 +1190,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         if (kind === "stir") { nudge(B.arm_R, "x", -0.9 + Math.sin(sec * 5) * 0.18); nudge(B.arm_R, "z", Math.cos(sec * 5) * 0.18); }
         if (kind === "write") { nudge(B.arm_R, "x", -0.5 + Math.sin(sec * 9) * 0.12); nudge(B.arm_R, "z", Math.sin(sec * 4.5) * 0.08); }
         if (kind === "ponder") { nudge(B.arm_R, "x", -1.15 + Math.sin(sec * 1.6) * 0.05); nudge(B.arm_R, "z", 0.35); }   // (a hand up to her face: thinking)
-        if (kind === "game") { const tap = Math.sin(sec * 15) * 0.05; nudge(B.arm_L, "x", -1.15 + tap); nudge(B.arm_R, "x", -1.15 - tap); nudge(B.arm_L, "z", -0.22); nudge(B.arm_R, "z", 0.22); }   // (both hands round the phone, thumbs going)
+        if (kind === "pick") { nudge(B.arm_L, "x", -1.35); nudge(B.arm_R, "x", -1.35); nudge(B.arm_L, "z", -0.3); nudge(B.arm_R, "z", 0.3); }   // (reaching out to the table)
+        if (kind === "game") { const tap = Math.sin(sec * 15) * 0.05; nudge(B.arm_L, "x", -1.2 + tap); nudge(B.arm_R, "x", -1.2 - tap); nudge(B.arm_L, "z", -0.42); nudge(B.arm_R, "z", 0.42); }   // (both hands round the phone, thumbs going)
         if (kind === "doze") { nudge(B.arm_L, "x", -1.25); nudge(B.arm_R, "x", -1.25); nudge(B.arm_L, "z", -0.25); nudge(B.arm_R, "z", 0.25); }   // (arms folded forward on her desk, her head down on them)
         if (kind === "skate") { const st = Math.sin(sec * 2.6); nudge(B.foot_L, "x", st * 0.28); nudge(B.foot_R, "x", -st * 0.28); nudge(B.arm_L, "x", -st * 0.24); nudge(B.arm_R, "x", st * 0.24); }
         if (kind === "curls") {
@@ -1209,17 +1233,33 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       m.showFace("surprised", 0.9); if (m.sounds) m.sounds.play("boing", 0.7);
       await tiltOnly(q, 0, 0.3); busyArms.delete(q); await wait(0.4);
     };
-    // (latest: "before the wardrobe Curl goes to her wardrobe, she can sit on the sofa in the living room and play a video
-    // game, holding it the landscape way".) A little phone held sideways in both hands, its screen tipped up to her, a
-    // game that plays on it: a tiny one of her hopping over blocks, stars counted in the corner; she leans in to it, her
-    // face lights up as she clears one, now and then a "wee!" or a "yay!"
-    const gamePhone = (() => {
-      const g = new THREE.Group(), W = 0.3 * H, HH = 0.15 * H;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(W, HH, 0.022 * H), new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.35, metalness: 0.45 }));
+    // (latest: "before the wardrobe Curl goes to her wardrobe, she sits on the sofa in the living room and plays a video
+    // game, the landscape way"; then: "she takes the game from the table, then sits and plays; the game seems big:
+    // design it properly".) A little handheld game: a dark middle with its screen, a blue grip and a pink grip, a stick
+    // and four buttons; on the screen a tiny one of her hopping over blocks, stars counted in the corner. It lies on the
+    // coffee table; she goes to it, picks it up, hops onto the sofa, sits as she always does, and plays, her face lighting
+    // up as she clears a block, now and then a "wee!" or a "yay!"; when she goes, she puts it back on the table.
+    const slab = (w, h, d, r) => {                                         // (a rounded flat piece, its middle at its centre)
+      const sh = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2;
+      sh.moveTo(x0 + r, y0); sh.lineTo(x0 + w - r, y0); sh.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r); sh.lineTo(x0 + w, y0 + h - r); sh.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+      sh.lineTo(x0 + r, y0 + h); sh.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r); sh.lineTo(x0, y0 + r); sh.quadraticCurveTo(x0, y0, x0 + r, y0);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: d * 0.22, bevelThickness: d * 0.22, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -d / 2); return g;
+    };
+    const GW = 0.46 * H, GH = 0.17 * H, GD = 0.026 * H;                  // (its size: a little under half as wide as she is tall)
+    const gamePad = (() => {
+      const g = new THREE.Group();
+      const mid = new THREE.Mesh(slab(GW * 0.58, GH * 0.96, GD, GH * 0.08), new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.42, metalness: 0.25 }));
+      const gripL = new THREE.Mesh(slab(GW * 0.25, GH, GD * 1.15, GH * 0.24), new THREE.MeshStandardMaterial({ color: 0x19c4ee, roughness: 0.38 }));
+      const gripR = new THREE.Mesh(slab(GW * 0.25, GH, GD * 1.15, GH * 0.24), new THREE.MeshStandardMaterial({ color: 0xff7aa8, roughness: 0.38 }));
+      gripL.position.x = -GW * 0.39; gripR.position.x = GW * 0.39;
       const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const x = cv.getContext("2d");
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.92, HH * 0.84), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-      screen.position.z = 0.0115 * H; g.add(body, screen); g.visible = false;
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(GW * 0.5, GW * 0.25), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      screen.position.z = GD * 0.75;
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * H, 0.022 * H, 0.012 * H, 14), new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.6 }));
+      knob.rotation.x = E; knob.position.set(-GW * 0.39, GH * 0.14, GD * 0.75);
+      g.add(mid, gripL, gripR, screen, knob);
+      for (const [bx, by] of [[0, 0.06], [0.05, 0], [0, -0.06], [-0.05, 0]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.011 * H, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })); b.scale.z = 0.5; b.position.set(GW * 0.39 + bx * H * 0.8, GH * 0.08 + by * H * 0.8, GD * 0.75); g.add(b); }
       let last = -1;
       const draw = (t) => {
         if (t - last < 0.06) return; last = t;
@@ -1234,38 +1274,66 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         x.fillStyle = "#ffd84d"; x.font = "bold 15px sans-serif"; x.fillText("★ " + Math.floor(run / gap), 10, 20);
         tex.needsUpdate = true;
       };
+      draw(0);
       return { g, draw };
     })();
-    let gamer = null, gameT = 0, gameN = 0;
-    // (latest: "make it like Curl holding it in her hand; it needs to be in sync".) The phone is put, every frame, right
-    // between her two hands, where they are just then, along the line from one to the other, its screen turned up to her
-    // face: so it is in her hands, and goes wherever they go, her thumbs tapping and all
-    const startGame = (q) => {
-      gamer = q; scene.add(gamePhone.g); gamePhone.g.visible = true;
-      busyArms.set(q, "game"); q.tilt = 0.12; q.m.showFace("excited", 1.2);
-      face(q, YAW_IN);                                                     // (curled up sideways on the sofa, towards us: her game in her hands, in sight)
+    // where it lies: on the coffee table, at the edge nearest the sofa, flat, its screen up; and where she stands to reach it
+    const restQ = new THREE.Quaternion(), restP = new THREE.Vector3(); let reachAt = [-0.33, -2.75];
+    const layGame = () => {
+      const t = blockers.find((b) => b.x0 <= -1.1 && b.x1 >= -1.1 && b.z0 <= -2.5 && b.z1 >= -2.5 && b.top < 1.2) || { x1: -0.75, top: 0.42 };
+      restP.set((t.x1 - 0.13) * S, t.top * S + GD * 0.8, -2.75 * S); reachAt = [t.x1 + 0.44, -2.75];
+      restQ.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+      gamePad.g.position.copy(restP); gamePad.g.quaternion.copy(restQ); scene.add(gamePad.g);
     };
-    const stopGame = (q) => { if (gamer !== q) return; gamer = null; gamePhone.g.visible = false; scene.remove(gamePhone.g); busyArms.delete(q); q.tilt = 0; };
+    // in her hands: put every frame right between them, just in front of her tummy (round, and wider than her little
+    // arms are long, so never inside her), along the line from one hand to the other, its screen up to her face
     const hL = new THREE.Vector3(), hR = new THREE.Vector3(), gX = new THREE.Vector3(), gY = new THREE.Vector3(), gN = new THREE.Vector3(), gF = new THREE.Vector3(), gM = new THREE.Matrix4();
-    const holdPhone = (q) => {
-      const B = q.m.bones; if (!B.arm_L || !B.arm_R) return;
+    const handP = new THREE.Vector3(), handQ = new THREE.Quaternion();
+    const inHands = (q) => {
+      const B = q.m.bones; if (!B.arm_L || !B.arm_R) return false;
       q.g.updateMatrixWorld(true);
       B.arm_L.localToWorld(hL.set(0, ARM * 0.9, 0)); B.arm_R.localToWorld(hR.set(0, ARM * 0.9, 0));
-      gX.subVectors(hR, hL).normalize();                                     // (across, from her left hand to her right)
-      gF.set(Math.sin(q.yaw), 0, Math.cos(q.yaw));                           // (the way she faces)
-      gN.set(0, 0.85, 0).addScaledVector(gF, -0.55); gN.addScaledVector(gX, -gN.dot(gX)).normalize();   // (its screen: up, and back towards her face)
-      gY.crossVectors(gN, gX).normalize();
-      gM.makeBasis(gX, gY, gN); gamePhone.g.quaternion.setFromRotationMatrix(gM);
-      // (as wide as from one hand to the other, a hand at each end; and just in front of her tummy, which is round and
-      // wider than her little arms are long, so that it is never inside her)
-      const gap = hL.distanceTo(hR); gamePhone.g.scale.set(gap * 1.08 / (0.3 * H), gap * 1.08 / (0.3 * H), 1);
-      B.body.getWorldPosition(gY); const mid = gamePhone.g.position.addVectors(hL, hR).multiplyScalar(0.5);
-      const ahead = gF.dot(gX.subVectors(mid, gY)); if (ahead < 0.36 * H) mid.addScaledVector(gF, 0.36 * H - ahead);
+      gX.subVectors(hR, hL).normalize(); gF.set(Math.sin(q.yaw), 0, Math.cos(q.yaw));
+      gN.set(0, 0.95, 0).addScaledVector(gF, -0.3); gN.addScaledVector(gX, -gN.dot(gX)).normalize(); gY.crossVectors(gN, gX).normalize();
+      handQ.setFromRotationMatrix(gM.makeBasis(gX, gY, gN));
+      B.body.getWorldPosition(gY); handP.addVectors(hL, hR).multiplyScalar(0.5);
+      const ahead = gF.dot(gX.subVectors(handP, gY)); if (ahead < 0.34 * H) handP.addScaledVector(gF, 0.34 * H - ahead);
+      return true;
     };
+    let gamer = null, gameT = 0, gameN = 0, carry = 1, carryTo = 1;          // (carry: 0 on the table, 1 in her hands)
     const gameStep = (dt, sec) => {
       if (!gamer) return;
-      holdPhone(gamer); gamePhone.draw(sec);
-      if ((gameT -= dt) <= 0) { gameT = 1.6 + Math.random() * 1.4; const m = gamer.m, n = gameN++; m.showFace(["excited", "joy", "wow", "giggle"][n % 4], 1.1); if (m.sounds && n % 2 === 0) m.sounds.play(["wee", "yay", "giggle"][(n / 2) % 3], 0.7); }
+      carry += Math.sign(carryTo - carry) * Math.min(Math.abs(carryTo - carry), dt / 0.5);
+      if (inHands(gamer)) { const e = io(carry); gamePad.g.position.lerpVectors(restP, handP, e); gamePad.g.quaternion.slerpQuaternions(restQ, handQ, e); }
+      if (gamer.playing) {
+        gamePad.draw(sec);
+        if ((gameT -= dt) <= 0) { gameT = 1.6 + Math.random() * 1.4; const m = gamer.m, n = gameN++; m.showFace(["excited", "joy", "wow", "giggle"][n % 4], 1.1); if (m.sounds && n % 2 === 0) m.sounds.play(["wee", "yay", "giggle"][(n / 2) % 3], 0.7); }
+      }
+    };
+    // she goes to the table (and waits there, looking at it, if she is to be seen taking it), reaches, takes it, hops
+    // onto the sofa, sits, and plays
+    const toTable = async (q) => {
+      const p = where(q);
+      if (Math.hypot(p.x / S - reachAt[0], p.z / S - reachAt[1]) > 0.15) await crewWalk(q, smooth([reachAt], p), 1, "idle");
+      face(q, -E); clip(q, "idle");
+    };
+    const playGame = async (q, when = () => true) => {
+      await toTable(q);
+      while (!when()) await wait(0.1);
+      await wait(0.4); busyArms.set(q, "pick"); await wait(0.25);
+      gamer = q; carry = 0; carryTo = 1; await wait(0.55);
+      busyArms.set(q, "game"); await wait(0.2);
+      await sitSofa(q, SEAT_B, false);
+      busyArms.set(q, "game"); q.tilt = 0.1; q.playing = true; q.m.showFace("excited", 1.2);
+    };
+    // and when she goes: off the sofa (in leaveAll), to the table, and down it goes where it was
+    const putGame = async (q) => {
+      q.playing = false; q.tilt = 0;
+      const p = where(q);
+      if (Math.hypot(p.x / S - reachAt[0], p.z / S - reachAt[1]) > 0.15) await crewWalk(q, smooth([reachAt], p), 1, "idle");
+      face(q, -E); await wait(0.35);
+      busyArms.set(q, "pick"); carryTo = 0; await wait(0.55);
+      gamer = null; busyArms.delete(q); gamePad.g.position.copy(restP); gamePad.g.quaternion.copy(restQ);
     };
     const SKATER = ["headband_curl", "top_varsity", "shoes_skates"];     // (Divya, 12 Dec: "the wardrobe Curl in a skating costume")
     // the sofa has room for two (12 Dec): the one who watches TV nearer its front end, the skater nearer the hall. She
@@ -1290,8 +1358,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       busyClips.delete(q);
       if (busyArms.get(q) === "stir") wearMitts(q, false);
       if (busyArms.get(q) !== "write") busyArms.delete(q);
-      stopGame(q);
+      const hadGame = gamer === q;
       if (q.onSofa) { q.onSofa = false; clip(q, "idle"); await wait(0.3); await hopOf(q, q.seat === SEAT_A ? NODES.SB : NODES.SB2, 0, 0.8); }
+      if (hadGame) await putGame(q);
       if (q.onTread) { if (q.m) q.m.mixer.timeScale = 1; q.onTread = false; await hopOf(q, NODES.TSW, 0, 0.6); }
       if (q.onStool) { q.onStool = false; await hopOf(q, NODES.WIN, 0, 0.8); }
       await leaveDesk(q);
@@ -1423,10 +1492,12 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     window.__crew = crew;                                                   // (for checking it from the console)
     // (Divya, 12 Dec: "the music Curl in the kitchen; the plain Curl, who was in the kitchen, to the study")
     // (latest: the skater first to the sofa, for her game, then later to her wardrobe)
+    let gameCue = false;
     const IN = [[me, "DESK"], [zip2, "SB2"], [bop2, "COOK"], [dash2, "TS"]];
+    layGame();                                                              // (her game on the coffee table, for later)
     const settle = {                                                      // what each does as she gets there, until the camera comes
       COOK: async (q) => { face(q, E + 0.25); wearMitts(q, true); await wait(0.4); busyArms.set(q, "stir"); },
-      SB2: async (q) => { await sitSofa(q, SEAT_B, false); startGame(q); },
+      SB2: async (q) => { await playGame(q, () => gameCue); },   // (she takes her game when the camera has come to her)
       DESK: async (q) => { await ACTS.write(q); },
       TS: async (q) => { await ACTS.tread(q); },
     };
@@ -1484,7 +1555,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     };
     // (latest: "the wardrobe Curl, before she goes to her wardrobe, sits on the sofa in the living room and plays a video
     // game; then the living room, the study, the bedroom; and when I reach the bedroom she is at her wardrobe, dressing")
-    await glide(zip2, 5.2); await until(() => arrived.has(zip2));
+    await glide(zip2, 5.2); gameCue = true; await until(() => arrived.has(zip2));
     say2("game", "Living room", GAME_LINE);
     await wait(4.8);
     let bedNow = false, zipDressed = false;
@@ -1556,7 +1627,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const LOOKS = [
       { wear: ["hat_bucket", "top_tee"], spot: "stove", go: (q) => ACTS.cook(q) },                                    // (a sun hat and a tee: the kitchen, to cook)
       { wear: ["hat_capback", "top_varsity"], spot: "gym", go: (q, spot) => (spot === "tread" ? ACTS.tread(q) : ACTS.bells(q)) },   // (a cap and her jacket: the gym)
-      { wear: ["hoodie_down"], spot: "seatB", go: async (q) => { await sitSofa(q, SEAT_B, true); startGame(q); } },     // (her hoodie: the sofa, and her game)
+      { wear: ["hoodie_down"], spot: "seatB", go: async (q) => { await go(q, "SB2"); await playGame(q); } },          // (her hoodie: her game from the table, on the sofa)
       { wear: SKATER, spot: "seatB", go: (q) => ACTS.skate(q) },                                                       // (her skates: round the living room, then the sofa)
     ];
     lifeLoop(async (n) => {

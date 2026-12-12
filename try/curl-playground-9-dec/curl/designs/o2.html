@@ -18,7 +18,7 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=72">
+<link rel="modulepreload" href="house.js?v=73">
 <link rel="modulepreload" href="sound.js?v=19">
 <link rel="modulepreload" href="lighter.js?v=3">
 <link rel="modulepreload" href="curlword.js">
@@ -327,7 +327,7 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=72");
+  const { startHouse } = await import("./house.js?v=73");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
     if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her
