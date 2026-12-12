@@ -31,7 +31,8 @@ function vtick(realDt) { VDT = realDt * VSPEED; VNOW += VDT; for (let i = vtimer
 const E = Math.PI / 2;
 
 export async function startHouse({ canvas, onStop, sound = null, theme = "light", intro = false, onPhase = null, fast = 0 }) {
-  const dark = theme === "dark";
+  let dark = theme === "dark";                                            // (option 2: can change while she plays: setTheme)
+  const builtDark = dark;                                                  // (the house is made in the colours it was asked for first)
   globalThis.homeLight = !dark;                                            // (read by the app's house as it loads)
   const glbLoader = new GLTFLoader(); glbLoader.setMeshoptDecoder(MeshoptDecoder);
   const [{ buildHome, S, bp, KEEP }, buf, info, faces, marks] = await Promise.all([
@@ -52,11 +53,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   // sleeping face, the z z z rising from her, her snore), but on her back along her bed: her own sleep move curls her
   // up on her side, so asleep in her bed her body keeps the calm breathing of her standing still, a little slower, and
   // the whole of her is laid down flat (see lieDown, in her story)
+  // (and, 12 Dec, latest: "like this cloud I wanted the study Curl to have": her app's own thought cloud, the two little
+  // bubbles and the cloud of her think move, while she stays sitting at her desk: think_sit, her sitting body with her
+  // think move's face, sounds and cloud; both moves the same length, three seconds)
   if (intro && info.clips.sleep && info.clips.idle) info.clips.sleep_flat = { ...info.clips.sleep, frames: info.clips.idle.frames, then: null, leave: null };
+  if (intro && info.clips.think && info.clips.sit) info.clips.think_sit = { ...info.clips.think, frames: info.clips.sit.frames, then: null, leave: null };
   const flatSleep = (m) => {
-    if (!intro || !m.actions.idle || m.actions.sleep_flat) return;
-    const a = m.mixer.clipAction(m.actions.idle.getClip().clone());
-    a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = 0.7; m.actions.sleep_flat = a;
+    if (!intro) return;
+    const add = (name, from, speed) => { if (m.actions[name] || !m.actions[from]) return; const a = m.mixer.clipAction(m.actions[from].getClip().clone()); a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = speed; m.actions[name] = a; };
+    add("sleep_flat", "idle", 0.7); add("think_sit", "sit", 1);
   };
   flatSleep(c);
   const stage = new Stage(canvas, { background: "navy", controls: false });   // (her own studio light, on both: on the white house she was washed out)
@@ -133,13 +138,14 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   const hopUp = (q, dt) => { if (!q || !(q.bounce > 0)) return 0; q.bounce = Math.max(0, q.bounce - dt / 0.38); return Math.sin((1 - q.bounce) * Math.PI) * 0.1 * H; };   // (a little hop when touched)
   let beltRun = () => false, door = null, hinge = null, opened = 0;
   const TREAD = intro ? [4.95, -8.4] : [4.85, -8.85];                       // (option 2: off the bench, which it stood on)
+  const glassMats = [];                                                   // (the house's panes of glass: their colour follows black or white, see setTheme)
   function fitHouse(got) {
   liven = got.liven; blockers.push(...got.blockers);
   // ----- what is added to the app's house here (Divya, 10 Dec): a wall between the living room and the kitchen, low,
   // with a glass partition over it; and a window in the kitchen's front wall, where she looks out at the rain. In the
   // house's own way of drawing (bp(): a fill and its edges), in metres, inside the house's own group.
   const BOX = (w, h, d, x, y, z, tone = "dim", op = 0.5) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); const o = bp(g, tone, op); house.add(o); return o; };
-  const glass = (w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: dark ? 0x00e5ff : 0x0097ad, transparent: true, opacity: dark ? 0.05 : 0.06, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; house.add(m); return m; };
+  const glass = (w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: dark ? 0x00e5ff : 0x0097ad, transparent: true, opacity: dark ? 0.05 : 0.06, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; house.add(m); glassMats.push(m.material); return m; };
   // (option 2, Divya 11 Dec: no long way round; the partition stops short of the front, leaving a way through from the
   // kitchen to the front door and the living room)
   const PZ1 = intro ? -1.05 : -0.07, PL = PZ1 + 4.93, PC = (-4.93 + PZ1) / 2;
@@ -247,7 +253,51 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   // background, long before it is first seen, and its pictures handed to the screen one a frame: lighter.js, prepper)
   const ahead = intro ? prepper(stage, cam) : null;
   const prep = (obj) => (ahead ? ahead.prep(obj) : Promise.resolve()), upload = (obj) => ahead && ahead.upload(obj);
-  const houseReady = homeP.then(fitHouse).then(() => { if (intro) { joinStill(); prep(house); upload(house); } });
+  // (option 2, latest: "as it is in the app, the dots in the background removed; make it look cool".) The ground's
+  // dotted grid and its crosses, and the stars and lit windows of the town round about, are taken away: her house
+  // stands on the page's own soft light (o2.html, .house), as in her app.
+  function plainGround() {
+    house.traverse((o) => {
+      if (o.material && o.material.uniforms && o.material.uniforms.uDot) o.visible = false;
+      if (o.isPoints && o.material && (o.material.size === 1.8 || o.material.size === 2.2)) o.visible = false;
+    });
+  }
+  // (option 2, latest: "if I turn white to black, I want the screen I am on to become black, not start again from the
+  // first".) The house's own colours (its maker's two sets, white and black: apphome/home.js, PAL) swapped where they
+  // are, each line and fill to its fellow in the other set (and on the black one its lines a little fainter, as there);
+  // what each was is kept, so that back again is exactly as it was. Then the rest of her story's own (setTheme).
+  const PALS = { false: { fill: 0xfbfbf9, floor: 0xf3f3f0, ink: 0x101013, dim: 0x2e2e33, faint: 0x6e6d68, accent: 0x0097ad, sky: 0xf6f6f3 },
+    true: { fill: 0x101010, floor: 0x0d0d0d, ink: 0xd9d8d4, dim: 0x8a8881, faint: 0x514f4a, accent: 0x00e5ff, sky: 0x0a0a0a } };
+  const TONE_OP = { ink: 0.68, dim: 0.55, faint: 0.5, accent: 0.85 };
+  let houseDark = builtDark;
+  function recolourHouse(toDark) {
+    if (!house || toDark === houseDark) return;
+    const from = PALS[houseDark], to = PALS[toDark], gFrom = new THREE.Color(from.accent).multiplyScalar(1.8), gTo = new THREE.Color(to.accent).multiplyScalar(1.8), seen = new Set();
+    const near = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.01;
+    house.traverse((o) => { for (const m of o.material ? [].concat(o.material) : []) {
+      if (seen.has(m) || !m.color) continue; seen.add(m);
+      const u = m.userData.th || (m.userData.th = {});
+      if (!u[houseDark]) u[houseDark] = { c: m.color.clone(), o: m.opacity };
+      if (u[toDark]) { m.color.copy(u[toDark].c); m.opacity = u[toDark].o; continue; }
+      const hex = m.color.getHex(); let key = Object.keys(from).find((k) => from[k] === hex);
+      if (key) m.color.setHex(to[key]); else if (near(m.color, gFrom)) { m.color.copy(gTo); key = "accent"; } else continue;
+      if (m.isLineBasicMaterial && m.transparent) { const base = houseDark ? m.opacity : m.opacity < 0.999 ? m.opacity / 1.45 : TONE_OP[key] || 1; m.opacity = toDark ? base : Math.min(1, base * 1.45); }
+      u[toDark] = { c: m.color.clone(), o: m.opacity };
+    } });
+    houseDark = toDark;
+  }
+  const themeHooks = [];
+  function setTheme(toDark) {
+    if (!intro || toDark === dark) return;
+    dark = toDark; globalThis.homeLight = !dark;
+    recolourHouse(dark);
+    stage.final.uniforms.uHaze.value = dark ? 1 : 0.4;
+    for (const m of glassMats) { m.color.setHex(dark ? 0x00e5ff : 0x0097ad); m.opacity = dark ? 0.05 : 0.06; }
+    if (tvFlat) tvFlat.material.color.setHex(dark ? 0x050608 : 0xf6f6f3);
+    rainM.color.setHex(dark ? 0x6fd6f5 : 0x2f6aa0);
+    for (const f of themeHooks) f(dark);
+  }
+  const houseReady = homeP.then(fitHouse).then(() => { if (intro) { plainGround(); joinStill(); recolourHouse(dark); prep(house); upload(house); } });
   if (!intro) await houseReady;
   cam.near = 0.03; cam.far = 60;
   stage.final.uniforms.uHaze.value = dark ? 1 : 0.4;
@@ -258,6 +308,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   sun.shadow.camera.updateProjectionMatrix();
   const walker = new THREE.Group(), turn = new THREE.Group();
   walker.add(turn); turn.add(c.root); scene.add(walker);
+  if (intro) turn.rotation.order = "YXZ";                                  // (option 2: a tilt is about her own side to side, whichever way she faces: over her desk, back onto her bed)
 
   // the screens that light up: her TV and her desk's screen (planes laid over the app's own TV and screen)
   const glow = (w, h, x, y, z) => {
@@ -558,7 +609,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const LGAP = (canvas.clientWidth || 1) / (canvas.clientHeight || 1) < 1 ? 0.12 : 0.26, WIDE_G = WIDE + 3 * LGAP;
     const LET = LETTERS.map((L) => ({ x: L.x, w: L.w, h: L.h, shapes: L.c.map((c) => new THREE.Shape(Array.from({ length: c.length / 2 }, (_, n) => new THREE.Vector2(c[2 * n], c[2 * n + 1])))) }));
     const EX = { depth: 0.36, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 4, curveSegments: 40 };
-    const ink = dark ? new THREE.MeshStandardMaterial({ color: 0xa9e3f0, roughness: 0.42, metalness: 0.05, emissive: 0x0b3c4a, emissiveIntensity: 0.55 }) : new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.05 });   // (12 Dec, very last: on the black page her name in the same pale aqua as its words, not white)
+    const ink = new THREE.MeshStandardMaterial({ metalness: 0.05 });          // (12 Dec, very last: on the black page her name in the same pale aqua as its words, not white)
+    const inkTo = (d) => { ink.color.setHex(d ? 0xa9e3f0 : 0x0c0d10); ink.roughness = d ? 0.42 : 0.4; ink.emissive.setHex(d ? 0x0b3c4a : 0x000000); ink.emissiveIntensity = d ? 0.55 : 1; };
+    inkTo(dark); themeHooks.push(inkTo);
     for (const [li, L] of LET.entries()) {
       const g = new THREE.Group(), p = new THREE.Group();
       for (const sh of L.shapes) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, EX), ink); m.castShadow = true; m.position.set(-L.w / 2, -L.h / 2, -EX.depth / 2); p.add(m); }
@@ -578,7 +631,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // (12 Dec, very last: "the CURL letters coming as before was cute, and the l coming up from under the plate was my
     // favourite: get back to that". So: she hops onto her plate on the ground, c, u and r rise, the l rises from under her
     // plate and lifts her up; the others still jump out of their letters at their own size.)
-    const TIME = { padOn: 0.62, wave: 0.8, c0: 1.2, u0: 1.62, r0: 2.04, out: 0.5, fly: 0.72, flyZ: 0.9, l0: 2.75, l1: 3.8, love: 4.05 }, WHOLE = 4.9, RISE = 0.62;
+    const TIME = { padOn: 0.62, wave: 0.8, c0: 1.2, u0: 1.62, r0: 2.04, out: 0.5, fly: 0.72, flyZ: 1.75, l0: 2.75, l1: 3.8, love: 4.05 }, WHOLE = 4.9, RISE = 0.62;
     const TOPC = new THREE.Vector3(LC.home.x, LC.home.y + (LC.h / 2 + 0.02) * U, O.z + ZL);
     const SEAT = new THREE.Vector3(LU.home.x, FLOOR + (U_SEAT + 0.04) * U, O.z + ZL + 0.5 * H);
     const RIN = new THREE.Vector3(LR.home.x, FLOOR, O.z + ZL + 1.0 * H), RINK = new THREE.Vector3(LR.home.x - 0.3 * U, FLOOR, O.z + ZL + 1.0 * H);
@@ -600,7 +653,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       m.face.cache = c.face.cache; m.camera = cam;
       if (m.screen) { m.screen.material.envMap = stage.glassSky; m.screen.material.needsUpdate = true; }
       if (faces.faces[C.face]) m.kept = C.face;
-      const g = new THREE.Group(); g.add(m.root); g.visible = false; scene.add(g, m.marks.group);
+      const g = new THREE.Group(); g.add(m.root); g.visible = false; g.rotation.order = "YXZ"; scene.add(g, m.marks.group);
       const w = new Wardrobe(m, new URL("../wear/", import.meta.url).href); await w.show(C.wear.map((id) => ({ id })));
       g.position.set(0, -60 * H, 0);
       prep(g); prep(m.marks.group); if (C.id !== "warm") { upload(g); upload(m.marks.group); }   // (made ready to be drawn, unseen: see prep)
@@ -649,6 +702,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       const seams = [];                                                    // (fine seams down its top, from its deck to its rim)
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, c0 = Math.cos(a), s0 = Math.sin(a); seams.push(new THREE.Vector3(0.41 * R * c0, 0.915 * T + 0.003 * H, 0.41 * R * s0), new THREE.Vector3(0.95 * R * c0, 0.5 * T + 0.003 * H, 0.95 * R * s0)); }
       const seam = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams), new THREE.LineBasicMaterial({ color: dark ? 0x8c96a3 : 0xa9b3be, transparent: true, opacity: 0.8 }));
+      themeHooks.push((d) => { silver.color.setHex(d ? 0xd9e0e8 : 0xeef2f6); seam.material.color.setHex(d ? 0x8c96a3 : 0xa9b3be); });
       PAD.add(body, rim, deck, belly, seam);
       const bt = (() => { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 128; const x = cv.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "rgba(140,236,255,0.32)"); g.addColorStop(1, "rgba(140,236,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
       padBeam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.34, R * 0.6, 1, 48, 1, true), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
@@ -764,6 +818,19 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       q.g.position.set(lerp(bx, to.x, e), lerp(FLOOR, to.y, e) + Math.sin(k * Math.PI) * up, lerp(bz, to.z, e));
       q.g.rotation.set(0, lerp(toYaw + 0.8, toYaw, e), 0); q.g.scale.setScalar(1);
     };
+    // (latest: "the r letter Curl not to jump: she comes from the back to the front, skating, as if she was hidden and
+    // comes out from the r") hidden behind her letter, she glides straight out through it, under the arm of the r (open
+    // below it, and higher than she is: curlword.js, the r's own shape), and curls round to her place in front of it,
+    // turning to us as she comes. [the open part of the r, across its width: from 0.27 of it to its right edge]
+    const skateOut = (q, from, dur, L, to) => {
+      const k = span(from, from + dur), t = io(k), u = 1 - t, G = q.g, gx = L.home.x + 0.28 * H, z = L.home.z;
+      const P0 = new THREE.Vector3(gx, FLOOR, z - 0.95 * H), P1 = new THREE.Vector3(gx, FLOOR, z), P2 = new THREE.Vector3(gx, FLOOR, z + 0.9 * H);
+      const P = new THREE.Vector3().addScaledVector(P0, u * u * u).addScaledVector(P1, 3 * u * u * t).addScaledVector(P2, 3 * u * t * t).addScaledVector(to, t * t * t);
+      const dx = 3 * u * u * (P1.x - P0.x) + 6 * u * t * (P2.x - P1.x) + 3 * t * t * (to.x - P2.x), dz = 3 * u * u * (P1.z - P0.z) + 6 * u * t * (P2.z - P1.z) + 3 * t * t * (to.z - P2.z);
+      let yw = Math.atan2(dx, dz); const late = smooth01((k - 0.72) / 0.28); yw += (-0.15 - yw) * late;
+      G.position.copy(P); G.rotation.set(0.1 * (1 - late), yw, -0.14 * Math.sin(k * Math.PI)); G.scale.setScalar(1);
+      q.px = P.x; q.pz = P.z; q.yw = yw; q.skate = 1;
+    };
     for (const q of crew) { q.g.visible = false; q.g.position.set(0, -60 * H, 0); q.key = ""; }
     await new Promise((done) => {
       introTick = (dt, t) => {
@@ -790,15 +857,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         for (const q of crew) {
           const G = q.g, id = q.C.id, L = id === "dash" ? LC : id === "bop" ? LU : LR, dur = id === "zip" ? TIME.flyZ : TIME.fly;
           const from = (id === "dash" ? TIME.c0 : id === "bop" ? TIME.u0 : TIME.r0) + TIME.out, landed = tau >= from + dur;
-          if (tau < from - 0.3) continue;                                     // (her jump begins a moment before she leaves the ground: down, and up)
+          if (tau < from - (id === "zip" ? 0 : 0.3)) continue;              // (her jump begins a moment before she leaves the ground: down, and up; the skater, hidden, simply sets off)
           G.visible = true;
           let key = "idle";
           if (!landed) {
-            if (tau < from) { G.position.set(L.home.x, FLOOR, L.home.z - 0.62 * H); G.rotation.set(0, (id === "zip" ? -0.15 : q.C.yaw) + 0.8, 0); G.scale.setScalar(1); }
+            if (tau < from) { G.position.set(L.home.x, FLOOR, L.home.z - 0.62 * H); G.rotation.set(0, id === "zip" ? E : q.C.yaw + 0.8, 0); G.scale.setScalar(1); }
             else if (id === "dash") popFrom(q, from, dur, LC, TOPC, q.C.yaw, 0.95 * H);
             else if (id === "bop") popFrom(q, from, dur, LU, SEAT, q.C.yaw, 0.75 * H);
-            else { popFrom(q, from, dur, LR, RINK, -0.15, 1.05 * H); q.px = RINK.x; q.pz = RINK.z; q.yw = -0.15; q.skate = 0; }
-            key = "jump"; q.m.mixer.timeScale = 1.67 / (dur + 0.55);
+            else { skateOut(q, from, dur, LR, RINK); once("zipout", from, () => { if (q.m.sounds) q.m.sounds.play("wee", 0.8); }); }
+            if (id === "zip") key = "idle"; else { key = "jump"; q.m.mixer.timeScale = 1.67 / (dur + 0.55); }
           } else if (id === "dash") {
             G.position.copy(TOPC); G.rotation.set(0, q.C.yaw, 0); key = "nod:b";
           } else if (id === "bop") {
@@ -815,7 +882,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
           if (key !== q.key) { q.key = key; if (key !== "idle") q.m.play(key.split(":")[0]); }
           const B = q.m.bones;
           if (id === "bop" && key === "sit") { q.legs = (q.legs || 0) + dt * 2.6; const a = Math.sin(q.legs) * 0.34; nudge(B.foot_L, "x", -0.3 + a); nudge(B.foot_R, "x", -0.3 - a); }
-          if (id === "zip" && landed) { const st = Math.sin(sec * 2.4), amt = Math.min(1, q.skate || 0); nudge(B.foot_L, "x", st * 0.26 * amt); nudge(B.foot_R, "x", -st * 0.26 * amt); nudge(B.arm_L, "x", -st * 0.22 * amt); nudge(B.arm_R, "x", st * 0.22 * amt); G.rotation.z = st * 0.06 * amt; }
+          if (id === "zip" && tau >= from) { const st = Math.sin(sec * 2.4), amt = Math.min(1, q.skate || 0); nudge(B.foot_L, "x", st * 0.26 * amt); nudge(B.foot_R, "x", -st * 0.26 * amt); nudge(B.arm_L, "x", -st * 0.22 * amt); nudge(B.arm_R, "x", st * 0.22 * amt); G.rotation.z = st * 0.06 * amt; }
         }
         once("dashin", TIME.c0 + TIME.out + TIME.fly, () => { dash.m.kept = "pleased"; dash.m.showFace("joy", 1.2); });
         once("bopin", TIME.u0 + TIME.out + TIME.fly, () => { bop.m.showFace("joy", 1.6); say("yay", 0.8); });
@@ -1091,6 +1158,8 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         if (kind === "stir") { nudge(B.arm_R, "x", -0.9 + Math.sin(sec * 5) * 0.18); nudge(B.arm_R, "z", Math.cos(sec * 5) * 0.18); }
         if (kind === "write") { nudge(B.arm_R, "x", -0.5 + Math.sin(sec * 9) * 0.12); nudge(B.arm_R, "z", Math.sin(sec * 4.5) * 0.08); }
         if (kind === "ponder") { nudge(B.arm_R, "x", -1.15 + Math.sin(sec * 1.6) * 0.05); nudge(B.arm_R, "z", 0.35); }   // (a hand up to her face: thinking)
+        if (kind === "game") { const tap = Math.sin(sec * 15) * 0.05; nudge(B.arm_L, "x", -0.8 + tap); nudge(B.arm_R, "x", -0.8 - tap); nudge(B.arm_L, "z", -0.38); nudge(B.arm_R, "z", 0.38); }   // (both hands round the phone, thumbs going)
+        if (kind === "doze") { nudge(B.arm_L, "x", -1.25); nudge(B.arm_R, "x", -1.25); nudge(B.arm_L, "z", -0.25); nudge(B.arm_R, "z", 0.25); }   // (arms folded forward on her desk, her head down on them)
         if (kind === "skate") { const st = Math.sin(sec * 2.6); nudge(B.foot_L, "x", st * 0.28); nudge(B.foot_R, "x", -st * 0.28); nudge(B.arm_L, "x", -st * 0.24); nudge(B.arm_R, "x", st * 0.24); }
         if (kind === "curls") {
           const a = (Math.sin(sec * 3) * 0.5 + 0.5) * 1.3;
@@ -1100,58 +1169,74 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         }
       }
       if (![...busyArms.values()].includes("curls")) bells.forEach((b) => (b.visible = false));
-      cloudStep(dt);
+      gameStep(dt, sec);
     };
 
     // (Divya, 12 Dec: "don't drop the walls for our view".) Every place where one of them is shown close up was tested with
     // rays from 14 points of her against everything in the house: from 30 degrees round and 50 up, nothing is in the way of
     // any of them (from the house's own view, 39 round and 42 up, the wardrobe, the rug, the stove, the stool and the old
     // dumbbell place were hidden). So the camera comes round to there for the close-ups, and every wall stays up.
-    // (Divya, 12 Dec, last: "not the study Curl looking to the left to think: a neon cloud of thinking, while she sits in
-    // her chair".) A cloud over her, two little bubbles from her up to it, three dots lighting in it one after another;
-    // (12 Dec, very last: "I don't want the bulb symbol, make it cute") then a little star smiles in it, sparkling, a
-    // ping, and it goes. A soft round cloud: white with a sky-blue edge on her white page, deep teal with a glowing edge
-    // on the black one. She stays at her desk.
-    const thinkTex = [0, 1, 2, 3].map((k) => { const cv = document.createElement("canvas"); cv.width = 320; cv.height = 260; const x = cv.getContext("2d");
-      const edge = dark ? "#7ff0ff" : "#8fdcf0", fill = dark ? "rgba(9,40,52,0.94)" : "#ffffff";
-      const puffs = [[106, 124, 38], [156, 98, 46], [210, 106, 41], [246, 136, 29], [84, 148, 28]], base = [84, 122, 166, 52, 26];
-      const blob = (grow) => { x.beginPath(); for (const [cx, cy, r] of puffs) { x.moveTo(cx + r + grow, cy); x.arc(cx, cy, r + grow, 0, Math.PI * 2); }
-        const [bx, by, bw, bh, br] = base; x.roundRect(bx - grow, by - grow, bw + 2 * grow, bh + 2 * grow, br + grow); };
-      const bubbles = (grow) => { x.beginPath(); for (const [cx, cy, r] of [[74, 204, 13], [48, 234, 8]]) { x.moveTo(cx + r + grow, cy); x.arc(cx, cy, r + grow, 0, Math.PI * 2); } };
-      x.save(); x.shadowColor = dark ? "rgba(127,240,255,0.9)" : "rgba(20,60,80,0.16)"; x.shadowBlur = dark ? 22 : 14; x.shadowOffsetY = dark ? 0 : 5;
-      x.fillStyle = edge; blob(5); x.fill("nonzero"); bubbles(4); x.fill("nonzero"); x.restore();   // (its edge, and a soft light or shadow round it)
-      x.fillStyle = fill; blob(0); x.fill("nonzero"); bubbles(0); x.fill("nonzero");
-      const spark = (cx, cy, r, col) => { x.beginPath(); x.moveTo(cx, cy - r); x.quadraticCurveTo(cx, cy, cx + r, cy); x.quadraticCurveTo(cx, cy, cx, cy + r); x.quadraticCurveTo(cx, cy, cx - r, cy); x.quadraticCurveTo(cx, cy, cx, cy - r); x.fillStyle = col; x.fill(); };
-      if (k < 3) {
-        for (let i = 0; i < 3; i++) { const on = i <= k; x.beginPath(); x.arc(118 + i * 44, 134 - (i === k ? 7 : 0), on ? 11 : 9, 0, Math.PI * 2); x.fillStyle = on ? "#19c4ee" : dark ? "rgba(127,240,255,0.28)" : "rgba(25,196,238,0.22)"; x.shadowColor = "#19c4ee"; x.shadowBlur = on && dark ? 14 : 0; x.fill(); }
-        x.shadowBlur = 0;
-      } else {
-        // a little star with a face: round-cornered points, two eyes with a light in each, a smile and pink cheeks
-        const cx = 163, cy = 132, R = 40, r = 20;
-        x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R; x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } x.closePath();
-        x.lineJoin = "round"; x.lineWidth = 9; x.strokeStyle = dark ? "#ffcf3d" : "#f4b42a"; x.fillStyle = "#ffd84d"; x.shadowColor = dark ? "rgba(255,216,77,0.8)" : "rgba(0,0,0,0)"; x.shadowBlur = dark ? 18 : 0; x.stroke(); x.fill(); x.shadowBlur = 0;
-        for (const ex of [cx - 9, cx + 9]) { x.beginPath(); x.ellipse(ex, cy + 1, 3.6, 5.2, 0, 0, Math.PI * 2); x.fillStyle = "#3b2a12"; x.fill(); x.beginPath(); x.arc(ex + 1.2, cy - 1.2, 1.4, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill(); }
-        x.beginPath(); x.arc(cx, cy + 6, 5.5, 0.15 * Math.PI, 0.85 * Math.PI); x.lineWidth = 2.6; x.lineCap = "round"; x.strokeStyle = "#3b2a12"; x.stroke();
-        for (const bx of [cx - 17, cx + 17]) { x.beginPath(); x.ellipse(bx, cy + 8, 5, 3, 0, 0, Math.PI * 2); x.fillStyle = "rgba(255,120,150,0.55)"; x.fill(); }
-        spark(106, 98, 11, "#19c4ee"); spark(224, 92, 9, "#ffcf3d"); spark(240, 162, 7, "#19c4ee"); spark(96, 166, 6, "#ffcf3d");
-      }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; });
-    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: thinkTex[0], transparent: true, depthWrite: false, depthTest: false, toneMapped: false, color: dark ? new THREE.Color(1.25, 1.25, 1.25) : new THREE.Color(1, 1, 1) }));
-    cloud.scale.set(0.001, 0.001, 1); cloud.renderOrder = 10; cloud.position.set(0, -60 * H, 0); scene.add(cloud);   // (drawn from the start, out of sight, so it is ready)
-    let thinking = null;
-    const think = async (q, dur = 2.4) => {
-      busyArms.set(q, "ponder"); const m = q.me ? c : q.m; m.showFace("thinking", dur + 0.6); if (m.sounds) m.sounds.play("hmm", 0.9);
-      thinking = { q, t: 0, dur, pinged: false }; await wait(dur + 1.0); thinking = null; cloud.position.set(0, -60 * H, 0);
-      if (q.atDesk) busyArms.set(q, "write");
+    // (Divya, 12 Dec, last: "not the study Curl looking to the left to think: a cloud of thinking, while she sits in her
+    // chair"; latest: "like this cloud", her app's own.) Sitting at her desk, a hand up to her face, she thinks: her app's
+    // own two little bubbles and cloud rise over her (think_sit, above), with her "hmm"; then back to her writing. (A
+    // move started as it is, without the stand-up her sitting would otherwise ask for first.)
+    const moveNow = (q, name) => { const m = q.me ? c : q.m; if (m.actions[name]) m._start(name); };
+    const think = async (q, dur = 2.6) => {
+      const seated = q.atDesk; busyArms.set(q, "ponder");
+      if (seated) moveNow(q, "think_sit"); else clip(q, "think");
+      await wait(dur);
+      if (seated) { moveNow(q, "sit"); busyArms.set(q, "write"); } else { busyArms.delete(q); clip(q, "idle"); }
     };
-    const cloudStep = (dt) => {
-      if (!thinking) return;
-      const T = (thinking.t += dt), D = thinking.dur, p = where(thinking.q), up = thinking.q.me ? lift : thinking.q.lift;
-      const grow = T < 0.35 ? 1 - Math.exp(-6.5 * T / 0.35) * Math.cos(10 * T / 0.35) : 1, gone = clamp((T - D - 0.6) / 0.3, 0, 1), sc = Math.max(0.001, grow * (1 - gone));
-      cloud.position.set(p.x + 0.42 * H, up + 1.62 * H + Math.sin(T * 2.2) * 0.03 * H, p.z - 0.05 * H); cloud.scale.set(1.0 * H * sc, 0.81 * H * sc, 1);
-      const k = T < D - 0.5 ? Math.floor(T / 0.34) % 3 : 3;
-      if (cloud.material.map !== thinkTex[k]) { cloud.material.map = thinkTex[k]; cloud.material.needsUpdate = true; }
-      if (k === 3 && !thinking.pinged) { thinking.pinged = true; const m = thinking.q.me ? c : thinking.q.m; if (m.sounds) m.sounds.play("ping_2", 0.7); }
+    // (latest: "after that she feels sleepy, lies on her bench, then in a second jumps off and goes to bed".) She yawns,
+    // folds her arms on her desk and lays her head down on them, as on a school bench, eyes shut; with a start she is
+    // awake again, and up
+    const tiltOnly = (q, a1, secs) => { const a0 = q.me ? turn.rotation.x : q.tilt || 0; return tween(secs, (k) => { const a = lerp(a0, a1, io(k)); if (q.me) turn.rotation.x = a; else q.tilt = a; }); };
+    const dozeAtDesk = async (q) => {
+      const m = q.me ? c : q.m;
+      m.showFace("sleepy", 2.2); if (m.sounds) m.sounds.play("yawn", 0.8);
+      await wait(1.2);
+      busyArms.set(q, "doze"); await tiltOnly(q, 0.62, 0.9);
+      m.showFace("asleep", 1.6); await wait(1.4);
+      m.showFace("surprised", 0.9); if (m.sounds) m.sounds.play("boing", 0.7);
+      await tiltOnly(q, 0, 0.3); busyArms.delete(q); await wait(0.4);
+    };
+    // (latest: "before the wardrobe Curl goes to her wardrobe, she can sit on the sofa in the living room and play a video
+    // game, holding it the landscape way".) A little phone held sideways in both hands, its screen tipped up to her, a
+    // game that plays on it: a tiny one of her hopping over blocks, stars counted in the corner; she leans in to it, her
+    // face lights up as she clears one, now and then a "wee!" or a "yay!"
+    const gamePhone = (() => {
+      const g = new THREE.Group(), W = 0.3 * H, HH = 0.15 * H;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(W, HH, 0.022 * H), new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.35, metalness: 0.45 }));
+      const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const x = cv.getContext("2d");
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.92, HH * 0.84), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      screen.position.z = 0.0115 * H; g.add(body, screen); g.visible = false;
+      let last = -1;
+      const draw = (t) => {
+        if (t - last < 0.06) return; last = t;
+        const sky = x.createLinearGradient(0, 0, 0, 128); sky.addColorStop(0, "#0b3446"); sky.addColorStop(1, "#14708a"); x.fillStyle = sky; x.fillRect(0, 0, 256, 128);
+        for (let i = 0; i < 14; i++) { const sx = (i * 53 + 17) % 256, sy = (i * 29 + 9) % 70; x.fillStyle = `rgba(255,255,255,${0.35 + 0.35 * Math.sin(t * 3 + i)})`; x.fillRect(sx, sy, 2, 2); }
+        x.fillStyle = "#0a2733"; x.fillRect(0, 100, 256, 28); x.fillStyle = "#19c4ee"; x.fillRect(0, 100, 256, 3);
+        const SP = 96, gap = 128, run = t * SP, near = [];
+        for (let i = -1; i < 3; i++) { const bx = Math.round(i * gap - (run % gap) + 150); near.push(bx); x.fillStyle = "#ffd84d"; x.fillRect(bx - 9, 82, 18, 18); x.fillStyle = "#f2a92b"; x.fillRect(bx - 9, 96, 18, 4); }
+        const d = Math.min(...near.map((b) => Math.abs(b - 64 - 14) < 60 ? b - 64 : 999)), air = d > -22 && d < 38 ? Math.sin(((38 - d) / 60) * Math.PI) : 0, ry = 100 - air * 42;
+        x.fillStyle = "#ffffff"; x.beginPath(); x.ellipse(64, ry - 13, 11, 13, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = "#0d1418"; x.beginPath(); x.roundRect(57, ry - 20, 14, 10, 3); x.fill(); x.fillStyle = "#4fe3ff"; x.fillRect(60, ry - 17, 2, 3); x.fillRect(66, ry - 17, 2, 3);
+        x.fillStyle = "#ffd84d"; x.font = "bold 15px sans-serif"; x.fillText("★ " + Math.floor(run / gap), 10, 20);
+        tex.needsUpdate = true;
+      };
+      return { g, draw };
+    })();
+    let gamer = null, gameT = 0, gameN = 0;
+    const startGame = (q) => {
+      gamer = q; q.g.add(gamePhone.g); gamePhone.g.position.set(0, 0.4 * H, 0.3 * H); gamePhone.g.rotation.set(-0.95, 0, 0); gamePhone.g.visible = true;
+      busyArms.set(q, "game"); q.tilt = 0.12; q.m.showFace("excited", 1.2);
+    };
+    const stopGame = (q) => { if (gamer !== q) return; gamer = null; gamePhone.g.visible = false; q.g.remove(gamePhone.g); busyArms.delete(q); q.tilt = 0; };
+    const gameStep = (dt, sec) => {
+      if (!gamer) return;
+      gamePhone.draw(sec);
+      if ((gameT -= dt) <= 0) { gameT = 1.6 + Math.random() * 1.4; const m = gamer.m, n = gameN++; m.showFace(["excited", "joy", "wow", "giggle"][n % 4], 1.1); if (m.sounds && n % 2 === 0) m.sounds.play(["wee", "yay", "giggle"][(n / 2) % 3], 0.7); }
     };
     const SKATER = ["headband_curl", "top_varsity", "shoes_skates"];     // (Divya, 12 Dec: "the wardrobe Curl in a skating costume")
     // the sofa has room for two (12 Dec): the one who watches TV nearer its front end, the skater nearer the hall. She
@@ -1176,6 +1261,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       busyClips.delete(q);
       if (busyArms.get(q) === "stir") wearMitts(q, false);
       if (busyArms.get(q) !== "write") busyArms.delete(q);
+      stopGame(q);
       if (q.onSofa) { q.onSofa = false; clip(q, "idle"); await wait(0.3); await hopOf(q, q.seat === SEAT_A ? NODES.SB : NODES.SB2, 0, 0.8); }
       if (q.onTread) { if (q.m) q.m.mixer.timeScale = 1; q.onTread = false; await hopOf(q, NODES.TSW, 0, 0.6); }
       if (q.onStool) { q.onStool = false; await hopOf(q, NODES.WIN, 0, 0.8); }
@@ -1239,11 +1325,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         const SOFA_S = [-0.08, -4.15], CHAIR = [-0.08, -1.4], TVS = [-2.3, -1.4], HALL = [-2.3, -4.15], POSE = [-1.15, -4.15];
         if (where(q).z / S < -5.2) await go(q, "LVB", 1.8, "idle");
         { const p = where(q), bySofa = p.x / S > -0.6 && p.z / S > -3.7;  // (from the sofa: straight on down its side)
-          await crewWalk(q, smooth(bySofa ? [CHAIR, TVS, HALL, POSE] : [SOFA_S, CHAIR, TVS, HALL, POSE], where(q)), 1.8, "idle"); }
+          await crewWalk(q, smooth(bySofa ? [CHAIR, TVS] : [SOFA_S, CHAIR, TVS], where(q)), 1.8, "idle"); }
+        // (latest: "when skating in the living room, she looks towards the TV and laughs")
+        busyArms.delete(q); { const p = where(q); face(q, Math.atan2(-3.1 - p.x / S, -2.5 - p.z / S)); } clip(q, "giggle"); await wait(1.9);
+        busyArms.set(q, "skate");
+        await crewWalk(q, smooth([HALL, POSE], where(q)), 1.8, "idle");
         busyArms.delete(q);
         const y0 = q.yaw; clip(q, "dance");
         await tween(0.9, (k) => { q.yaw = q.wantYaw = y0 + io(k) * Math.PI * 2; });   // a twirl
-        face(q, YAW_IN); clip(q, "giggle");
+        face(q, YAW_IN); clip(q, "excited");
         (async () => {
           await wait(1.6); busyArms.set(q, "skate");
           await crewWalk(q, smooth([SOFA_S, NODES.SB2], where(q)), 1.4, "idle");
@@ -1299,12 +1389,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // while they come and shuts behind the last; and on, each to her own place, where she gets on with her thing quietly.
     // The camera goes with them, closer as they come to the door; then it calls on each in turn, close up.
     const say2 = (k, room, line) => onStop && onStop(k, { room, line });
+    // (the words for her game: Divya's to give, as they are not in the App Store text; till then, the App Store's own)
+    const GAME_LINE = "She has a life of her own.";
     window.__crew = crew;                                                   // (for checking it from the console)
     // (Divya, 12 Dec: "the music Curl in the kitchen; the plain Curl, who was in the kitchen, to the study")
-    const IN = [[me, "DESK"], [zip2, "RUG"], [bop2, "COOK"], [dash2, "TS"]];
+    // (latest: the skater first to the sofa, for her game, then later to her wardrobe)
+    const IN = [[me, "DESK"], [zip2, "SB2"], [bop2, "COOK"], [dash2, "TS"]];
     const settle = {                                                      // what each does as she gets there, until the camera comes
       COOK: async (q) => { face(q, E + 0.25); wearMitts(q, true); await wait(0.4); busyArms.set(q, "stir"); },
-      RUG: async (q) => { face(q, E); clip(q, "look_around"); },
+      SB2: async (q) => { await sitSofa(q, SEAT_B, false); startGame(q); },
       DESK: async (q) => { await ACTS.write(q); },
       TS: async (q) => { await ACTS.tread(q); },
     };
@@ -1317,7 +1410,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     await wait(0.6);
     IN.forEach(([q, node], i) => (async () => {
       await wait(i * 2.0);
-      hearOnly = q.tok; clip(q, "hop"); await wait(0.55);                 // a little hop, and off she goes
+      // (latest: "before it walks every Curl says ha ha: I don't want every Curl to give the same sound") each her own
+      // little move as she sets off, and its own sound: a hello, a boing, a yay, a hup
+      hearOnly = q.tok; clip(q, q === me ? "hello" : q === zip2 ? "boing" : q === bop2 ? "excited" : "hop"); await wait(0.55);
       // (Divya, 12 Dec: "the shortest way, not a box"): straight along the lawn, past her name lying there, and on a slant to
       // the garden gate (those nearer the gate have already gone, so the way along the line is clear)
       const z0 = where(q).z / S, pts = [[-1.6, z0], [2.1, 9.4], [2.1, 7.6], [2.1, 5.0], NODES.OUT, NODES.STEPN, NODES.D1, NODES.D2, ...route("D3", node)];
@@ -1347,33 +1442,51 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     })();
     while (IN.some(([q]) => !arrived.has(q) && atOrOut(q))) await wait(0.1);   // (until the last of them is in at the door)
     directing = false;
-    // 5. the close-ups, one at a time; while the camera is with one, she alone is heard, and the others keep quiet at theirs
-    const closeUp = (q, z) => { focus = where(q); viewTo.copy(VIEW_IN); zoomTo = z * H; hearOnly = q.tok; for (const [o] of busyClips) if (o !== q) busyClips.delete(o); };
+    // 5. the close-ups, one at a time; while the camera is with one, she alone is heard, and the others keep quiet at theirs.
+    // (latest: "the camera from the living room to the study must be smooth, not a drastic shift".) The camera glides from
+    // one to the next: where it looks, how close, and from what angle, all eased together, slow to start and slow to stop
     const until = async (ok) => { while (!ok()) await wait(0.1); };
-    // the study (the plain one): she writes, she stops to think, a hand up to her face, and turns round on her chair to us
-    // with a smile; then, her studying done, she goes to her bed and sleeps (Divya, 12 Dec)
-    closeUp(me, 6.0); await until(() => arrived.has(me)); zoomTo = 5.4 * H;
+    const glide = async (q, z, secs = 2.8) => {
+      hearOnly = q.tok; for (const [o] of busyClips) if (o !== q) busyClips.delete(o);
+      const from = target.clone(), z0 = tall, v0 = view.clone(), mover = new THREE.Vector3();
+      focus = mover;
+      await tween(secs, (k) => { const e = io(k), p = where(q); mover.set(lerp(from.x, p.x, e), 0, lerp(from.z, p.z, e)); zoomTo = lerp(z0, z * H, e); viewTo.lerpVectors(v0, VIEW_IN, e).normalize(); });
+      focus = where(q); viewTo.copy(VIEW_IN);
+    };
+    // (latest: "the wardrobe Curl, before she goes to her wardrobe, sits on the sofa in the living room and plays a video
+    // game; then the living room, the study, the bedroom; and when I reach the bedroom she is at her wardrobe, dressing")
+    await glide(zip2, 5.2); await until(() => arrived.has(zip2));
+    say2("game", "Living room", GAME_LINE);
+    await wait(4.8);
+    let bedNow = false, zipDressed = false;
+    (async () => {                                                          // off to her wardrobe while the camera goes to the study; she starts to change as the study one lies down in her bed
+      await leaveAll(zip2); await go(zip2, "RUG"); face(zip2, E); clip(zip2, "look_around");
+      await until(() => bedNow); await ACTS.dress(zip2); zipDressed = true;
+    })().catch((e) => console.warn(e));
+    // the study (the plain one): she writes, she thinks (her app's own cloud), she grows sleepy and lays her head down on
+    // her desk; with a start she is up, and off to her bed, where she lies down and sleeps (Divya, 12 Dec)
+    await glide(me, 5.6); await until(() => arrived.has(me)); zoomTo = 5.4 * H;
     say2("desk", "Study", "Tell her about your day, your people and your plans, and she keeps it.");
-    await wait(1.4);
-    await think(me, 2.4);                                                   // a neon cloud of thinking over her, at her desk (12 Dec, last)
     await wait(1.2);
+    await think(me, 2.6);
+    await dozeAtDesk(me);
     await leaveDesk(me);
-    zoomTo = 6.0 * H; await ACTS.sleep(me);
+    zoomTo = 6.0 * H; await ACTS.sleep(me); bedNow = true;
     say2("bed", "Bedroom", "She wanders her house, watches TV and sleeps at night.");
-    zoomTo = 5.4 * H; await wait(2.6);
-    // her wardrobe: in the middle of the round mat, turning round as she changes, her skating things last; then off on
-    // her skates to the living room, round the coffee table, and a twirl for us
-    closeUp(zip2, 5.4); await until(() => arrived.has(zip2));
+    await wait(2.2);
+    // her wardrobe, next door, where the skater is changing already: turning round on her round mat into each new look,
+    // her skating things last; then off on her skates to the living room, a laugh at the TV on the way, and a twirl
+    await glide(zip2, 5.4);
     say2("dress", "Dressing room", "She has a life of her own.");
-    await ACTS.dress(zip2);
+    await until(() => zipDressed);
     zoomTo = 6.2 * H; say2("skate", "Living room", "She has a life of her own.");
     await ACTS.skate(zip2); await wait(1.0);
     // the gym: the treadmill, then over to the dumbbells, lifting them
-    closeUp(dash2, 5.8); await until(() => arrived.has(dash2));
+    await glide(dash2, 5.8); await until(() => arrived.has(dash2));
     say2("gym", "Gym", "Switch on Apple Health and she notices your sleep, steps, resting heart rate and workouts.");
     await wait(2.4); await ACTS.bells(dash2); await wait(2.6);
     // the kitchen (the one with her music), her oven gloves on, and then its window
-    closeUp(bop2, 5.2); await until(() => arrived.has(bop2));
+    await glide(bop2, 5.2); await until(() => arrived.has(bop2));
     keepBusy(bop2, ["talk", "nod", "tail_wag", "talk"], 2.4);
     say2("kitchen", "Kitchen", "Next time you talk, she picks up right where you left off.");
     await wait(4.0);
@@ -1400,8 +1513,9 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     lifeLoop(async () => {
       await wait(9 + Math.random() * 5);
       letGo(me); take("desk", me); await ACTS.study(me);
-      for (let k = 0; k < 2; k++) { await wait(6 + Math.random() * 3); await think(me, 2.2); }
-      await wait(4); letGo(me); take("bed", me); await ACTS.sleep(me);
+      await wait(6 + Math.random() * 3); await think(me, 2.6);
+      await wait(2); await dozeAtDesk(me);                                  // (sleepy: her head down on her desk, a start, and off to bed)
+      letGo(me); take("bed", me); await ACTS.sleep(me);
     });
     // the one in the cap: her treadmill, then her dumbbells, unless the skater has them
     lifeLoop(async () => {
@@ -1413,7 +1527,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     const LOOKS = [
       { wear: ["hat_bucket", "top_tee"], spot: "stove", go: (q) => ACTS.cook(q) },                                    // (a sun hat and a tee: the kitchen, to cook)
       { wear: ["hat_capback", "top_varsity"], spot: "gym", go: (q, spot) => (spot === "tread" ? ACTS.tread(q) : ACTS.bells(q)) },   // (a cap and her jacket: the gym)
-      { wear: ["hoodie_down"], spot: "seatB", go: (q) => sitSofa(q, SEAT_B, true) },                                    // (her hoodie: the sofa and the TV)
+      { wear: ["hoodie_down"], spot: "seatB", go: async (q) => { await sitSofa(q, SEAT_B, true); startGame(q); } },     // (her hoodie: the sofa, and her game)
       { wear: SKATER, spot: "seatB", go: (q) => ACTS.skate(q) },                                                       // (her skates: round the living room, then the sofa)
     ];
     lifeLoop(async (n) => {
@@ -1444,6 +1558,6 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     phoneMode = false; follow = true; lookTo = null; viewTo.copy(ISO); clipOn = false; clipUntil = performance.now() + 2600;   // (the phone opening out: see clipStep)
     houseAt.set(0.3 * S, 0.5 * H, -5.4 * S); focus = houseAt; zoomTo = 12 * H;
   }
-  return { c, stage, speed: (v) => { VWANT = Math.max(1, Math.min(fast || 2.5, v)); if (!intro) VSPEED = VWANT; }, stop: () => { halted = true; },
+  return { c, stage, theme: (d) => setTheme(!!d), speed: (v) => { VWANT = Math.max(1, Math.min(fast || 2.5, v)); if (!intro) VSPEED = VWANT; }, stop: () => { halted = true; },
     resume: () => { if (halted) { halted = false; last = performance.now(); } }, phone: (box) => fitPhone(box), home: () => fitHome() };   // (at most two and a half times as fast: Divya saw her jerk at three)
 }

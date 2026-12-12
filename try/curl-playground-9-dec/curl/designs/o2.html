@@ -18,7 +18,7 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=70">
+<link rel="modulepreload" href="house.js?v=71">
 <link rel="modulepreload" href="sound.js?v=19">
 <link rel="modulepreload" href="lighter.js?v=3">
 <link rel="modulepreload" href="curlword.js">
@@ -65,7 +65,7 @@ body{background:#F6F6F3}
 .now>*{transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
 .now.out>*{opacity:0;transform:translateY(10px)}
 .enter{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:10px}
-.dots{position:fixed;right:var(--pad);bottom:24px;z-index:20;width:128px;height:44px}
+.dots{position:fixed;right:var(--pad);bottom:24px;z-index:20;width:144px;height:44px}
 .dots svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .dots svg polyline{fill:none;stroke:#D6D6D0;stroke-width:1}
 .dots i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#CFCFC9;transition:background .3s,transform .3s}
@@ -206,7 +206,7 @@ html.app{overscroll-behavior-y:contain;scroll-behavior:auto}
 </header>
 <div class="intro"><h1>Curl lives in a little house on your phone.</h1><p>A tiny companion with a big memory. Watch her for a moment.</p></div>
 <div class="now out" id="now" aria-live="polite"><span class="room" id="room"></span><p id="line"></p></div>
-<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="dots" id="dots" aria-hidden="true"><svg><polyline id="dotline"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="enter"><a class="pill go" id="meet" href="#talk">Meet Curl <span aria-hidden="true">→</span></a></div>
 <div class="meter" aria-hidden="true"><i id="meter"></i></div>
 <span class="count" id="count"></span>
@@ -217,11 +217,25 @@ html.app{overscroll-behavior-y:contain;scroll-behavior:auto}
 import { STORE } from "./content.js?v=5";
 const theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 if (theme === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name=theme-color]').content = "#050608"; }
-{ const t = document.getElementById("thm"), dk = theme === "dark", to = dk ? "White" : "Black"; t.href = "o2.html?theme=" + (dk ? "light" : "dark"); t.setAttribute("aria-label", to); t.title = to; }
+// (12 Dec, latest: "if I turn white to black, I want the screen I am on to become black, not start again from the
+// first") the switch changes the page where it is, her house too (house.js, setTheme), and the address remembers it
+const thm = document.getElementById("thm");
+const markTheme = () => { const dk = document.documentElement.classList.contains("dark"), to = dk ? "White" : "Black", q = new URLSearchParams(location.search); q.set("theme", dk ? "light" : "dark"); thm.href = "o2.html?" + q; thm.setAttribute("aria-label", to); thm.title = to; };
+markTheme();
+thm.addEventListener("click", (e) => {
+  e.preventDefault();
+  const dk = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", dk);
+  document.querySelector('meta[name=theme-color]').content = dk ? "#050608" : "#F6F6F3";
+  if (house && house.theme) house.theme(dk);
+  const q = new URLSearchParams(location.search); q.set("theme", dk ? "dark" : "light");
+  history.replaceState(history.state, "", location.pathname + "?" + q + location.hash);
+  markTheme();
+});
 import { makeSound } from "./sound.js?v=19";
 document.getElementById("store").href = STORE;
 const now = document.getElementById("now"), room = document.getElementById("room"), line = document.getElementById("line"), dots = [...document.querySelectorAll("#dots i")];
-const ORDER = ["desk", "bed", "dress", "skate", "gym", "kitchen", "rain", "phone"];   // (option 2: "word" and "home" come first, with no dot; one at a time, Divya 11 Dec; the bedroom and the living room since 12 Dec)
+const ORDER = ["game", "desk", "bed", "dress", "skate", "gym", "kitchen", "rain", "phone"];   // (option 2: "word" and "home" come first, with no dot; one at a time, Divya 11 Dec; the bedroom and the living room since 12 Dec)
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0, storyDone = false, busyUntil = 0;
 // her app's part of the page: made ready while her name stands still, shown as her house's phone opens out into it
@@ -313,7 +327,7 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=70");
+  const { startHouse } = await import("./house.js?v=71");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
     if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her
