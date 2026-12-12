@@ -477,11 +477,12 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
   // treadmill or lifting, "hup!"; cooking, "mm!"; on the sofa, a giggle; at the window, "oh!"; walking, "oh!"; sitting,
   // "aww". Standing, the move for where you touched her (her curl, an arm, a foot), its own sound in it.
   const ANSWER = { sleep: ["sleepy", "yawn"], desk: ["curious", "huh"], skate: ["excited", "wee"], tread: ["excited", "hup"], lift: ["excited", "hup"],
-    cook: ["joy", "mm"], sofa: ["giggle", "giggle"], window: ["wow", "oh"], walk: ["surprised", "oh"], sit: ["love", "aww"] };
+    cook: ["joy", "mm"], sofa: ["giggle", "giggle"], window: ["wow", "oh"], walk: ["surprised", "oh"], sit: ["love", "aww"],
+    cap: ["excited", "yay"], pad: ["joy", "heh"], stand: ["pleased", "boop"] };   // (on her name: the one in the cap, and she on her saucer; and anywhere else, standing)
   function touch({ who, hit }) {
     const m = who.m, n = touches++;
     touched.set(who.tok, performance.now() + 1800);
-    if (intro) { who.bounce = 1; const a = ANSWER[touchHow ? touchHow(who) : ""]; if (a) { m.showFace(a[0], 1.5); if (m.sounds) m.sounds.play(a[1], 0.9); return; } }
+    if (intro) { who.bounce = 1; const a = ANSWER[touchHow ? touchHow(who) : ""] || ANSWER.stand; m.showFace(a[0], 1.5); if (m.sounds) m.sounds.play(a[1], 0.9); return; }   // (option 2: always the hop, a face and its sound, together)
     const free = !["walk", "sit", "sleep", "jump", "sit_down", "sleep_down"].includes(m.current) && !who.onTread && !who.locked;
     if (free && m.tap(hit)) return;
     m.showFace(["joy", "giggle", "surprised", "pleased"][n % 4], 1.4);
@@ -526,7 +527,10 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     }
     for (const q of crew) {
       if (q.mv) { let d = q.wantYaw - q.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; q.yaw += d * (1 - Math.exp(-dt * 7)); q.g.position.set(q.pos.x, q.lift, q.pos.z); q.g.rotation.set(q.tilt || 0, q.yaw, 0); }   // (tilt: laid flat in her bed)
-      if (q.bounce > 0) q.g.position.y += hopUp(q, dt);
+      // (latest: "if I click the U letter Curl it floats in the air, and the r skater too".) The hop of a touch was added
+      // every frame to one standing still on her letter, where nothing set her height again, so she rose and stayed up;
+      // now only its change is added there (and where she is placed afresh each frame, the hop itself)
+      { const off = hopUp(q, dt); if (q.mv) q.g.position.y += off; else q.g.position.y += off - (q.hopOff || 0); q.hopOff = off; }
       q.w.step(dt); q.m.update(dt);
     }
     sun.position.set(target.x - 2 * H, 12 * H, target.z + 4 * H); sun.target.position.copy(target); sun.target.updateMatrixWorld();
@@ -661,7 +665,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     };
     let dash = null, bop = null, zip = null, crewP = null;
     const startCrew = () => { crewP = crewP || (async () => {                // (the one in the cap first, then her house begins to load, then the other two)
-      dash = await make(CAST[0]); crew.push(dash);
+      dash = await make(CAST[0]); crew.push(dash); window.__crew = crew;  // (for checking it from the console)
       startHome();
       const [b2, z2] = await Promise.all(CAST.slice(1).map(make)); crew.push(b2, z2); bop = b2; zip = z2;
     })(); return crewP; };
@@ -801,6 +805,10 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       }; }); }
     await startCrew();
 
+    // (latest: "on the CURL letters, the Curls' sound and reaction are not in sync".) On her name each answers a touch as
+    // they do in her house: a hop, a face and a sound, together and at once (touch, above): the one in the cap a "yay",
+    // the one in the u an "aww", the skater a "wee", and she on her saucer a "heh"
+    touchHow = (who) => (who.me ? "pad" : { dash: "cap", bop: "sit", zip: "skate" }[who.C.id] || "");
     // 2. her name rises (see TIME above)
     let tau = 0;
     const fired = {}, once = (name, when, fn) => { if (tau >= when && !fired[name]) { fired[name] = true; fn(); } };
@@ -879,6 +887,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
             G.position.set(q.px, FLOOR, q.pz); G.rotation.set(0.08 * clamp(sp / 1.5, 0, 1), q.yw, 0);
           }
           if (landed && key !== "jump") q.m.mixer.timeScale = 1;
+          G.position.y += q.hopOff || 0;                                     // (a touch's hop, on top of where she is put: see frame)
           if (key !== q.key) { q.key = key; if (key !== "idle") q.m.play(key.split(":")[0]); }
           const B = q.m.bones;
           if (id === "bop" && key === "sit") { q.legs = (q.legs || 0) + dt * 2.6; const a = Math.sin(q.legs) * 0.34; nudge(B.foot_L, "x", -0.3 + a); nudge(B.foot_R, "x", -0.3 - a); }
@@ -1158,7 +1167,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         if (kind === "stir") { nudge(B.arm_R, "x", -0.9 + Math.sin(sec * 5) * 0.18); nudge(B.arm_R, "z", Math.cos(sec * 5) * 0.18); }
         if (kind === "write") { nudge(B.arm_R, "x", -0.5 + Math.sin(sec * 9) * 0.12); nudge(B.arm_R, "z", Math.sin(sec * 4.5) * 0.08); }
         if (kind === "ponder") { nudge(B.arm_R, "x", -1.15 + Math.sin(sec * 1.6) * 0.05); nudge(B.arm_R, "z", 0.35); }   // (a hand up to her face: thinking)
-        if (kind === "game") { const tap = Math.sin(sec * 15) * 0.05; nudge(B.arm_L, "x", -0.8 + tap); nudge(B.arm_R, "x", -0.8 - tap); nudge(B.arm_L, "z", -0.38); nudge(B.arm_R, "z", 0.38); }   // (both hands round the phone, thumbs going)
+        if (kind === "game") { const tap = Math.sin(sec * 15) * 0.05; nudge(B.arm_L, "x", -1.15 + tap); nudge(B.arm_R, "x", -1.15 - tap); nudge(B.arm_L, "z", -0.22); nudge(B.arm_R, "z", 0.22); }   // (both hands round the phone, thumbs going)
         if (kind === "doze") { nudge(B.arm_L, "x", -1.25); nudge(B.arm_R, "x", -1.25); nudge(B.arm_L, "z", -0.25); nudge(B.arm_R, "z", 0.25); }   // (arms folded forward on her desk, her head down on them)
         if (kind === "skate") { const st = Math.sin(sec * 2.6); nudge(B.foot_L, "x", st * 0.28); nudge(B.foot_R, "x", -st * 0.28); nudge(B.arm_L, "x", -st * 0.24); nudge(B.arm_R, "x", st * 0.24); }
         if (kind === "curls") {
@@ -1228,14 +1237,34 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       return { g, draw };
     })();
     let gamer = null, gameT = 0, gameN = 0;
+    // (latest: "make it like Curl holding it in her hand; it needs to be in sync".) The phone is put, every frame, right
+    // between her two hands, where they are just then, along the line from one to the other, its screen turned up to her
+    // face: so it is in her hands, and goes wherever they go, her thumbs tapping and all
     const startGame = (q) => {
-      gamer = q; q.g.add(gamePhone.g); gamePhone.g.position.set(0, 0.4 * H, 0.3 * H); gamePhone.g.rotation.set(-0.95, 0, 0); gamePhone.g.visible = true;
+      gamer = q; scene.add(gamePhone.g); gamePhone.g.visible = true;
       busyArms.set(q, "game"); q.tilt = 0.12; q.m.showFace("excited", 1.2);
+      face(q, YAW_IN);                                                     // (curled up sideways on the sofa, towards us: her game in her hands, in sight)
     };
-    const stopGame = (q) => { if (gamer !== q) return; gamer = null; gamePhone.g.visible = false; q.g.remove(gamePhone.g); busyArms.delete(q); q.tilt = 0; };
+    const stopGame = (q) => { if (gamer !== q) return; gamer = null; gamePhone.g.visible = false; scene.remove(gamePhone.g); busyArms.delete(q); q.tilt = 0; };
+    const hL = new THREE.Vector3(), hR = new THREE.Vector3(), gX = new THREE.Vector3(), gY = new THREE.Vector3(), gN = new THREE.Vector3(), gF = new THREE.Vector3(), gM = new THREE.Matrix4();
+    const holdPhone = (q) => {
+      const B = q.m.bones; if (!B.arm_L || !B.arm_R) return;
+      q.g.updateMatrixWorld(true);
+      B.arm_L.localToWorld(hL.set(0, ARM * 0.9, 0)); B.arm_R.localToWorld(hR.set(0, ARM * 0.9, 0));
+      gX.subVectors(hR, hL).normalize();                                     // (across, from her left hand to her right)
+      gF.set(Math.sin(q.yaw), 0, Math.cos(q.yaw));                           // (the way she faces)
+      gN.set(0, 0.85, 0).addScaledVector(gF, -0.55); gN.addScaledVector(gX, -gN.dot(gX)).normalize();   // (its screen: up, and back towards her face)
+      gY.crossVectors(gN, gX).normalize();
+      gM.makeBasis(gX, gY, gN); gamePhone.g.quaternion.setFromRotationMatrix(gM);
+      // (as wide as from one hand to the other, a hand at each end; and just in front of her tummy, which is round and
+      // wider than her little arms are long, so that it is never inside her)
+      const gap = hL.distanceTo(hR); gamePhone.g.scale.set(gap * 1.08 / (0.3 * H), gap * 1.08 / (0.3 * H), 1);
+      B.body.getWorldPosition(gY); const mid = gamePhone.g.position.addVectors(hL, hR).multiplyScalar(0.5);
+      const ahead = gF.dot(gX.subVectors(mid, gY)); if (ahead < 0.36 * H) mid.addScaledVector(gF, 0.36 * H - ahead);
+    };
     const gameStep = (dt, sec) => {
       if (!gamer) return;
-      gamePhone.draw(sec);
+      holdPhone(gamer); gamePhone.draw(sec);
       if ((gameT -= dt) <= 0) { gameT = 1.6 + Math.random() * 1.4; const m = gamer.m, n = gameN++; m.showFace(["excited", "joy", "wow", "giggle"][n % 4], 1.1); if (m.sounds && n % 2 === 0) m.sounds.play(["wee", "yay", "giggle"][(n / 2) % 3], 0.7); }
     };
     const SKATER = ["headband_curl", "top_varsity", "shoes_skates"];     // (Divya, 12 Dec: "the wardrobe Curl in a skating costume")
