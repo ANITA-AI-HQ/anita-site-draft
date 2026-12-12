@@ -17,19 +17,22 @@ export async function startApp({ canvas, sound = null }) {
   // a tap)
   const WHO = `<section class="part hero" id="who" data-kind="hero"><div class="hwrap"><div class="htop"><h1>${TOP.h1}</h1><p class="hsub">${TOP.also} <b>${TOP.say}</b></p></div>
 <div class="hbot"><p class="hlead">${TOP.more}</p><div class="acts">${TOP.acts.map(btn).join("")}</div><ul class="speaks">${TOP.speaks.map(([a, b]) => `<li>${a}<small>${b}</small></li>`).join("")}</ul></div></div></section>`;
-  let html = "", n = 0;
+  const html = []; let n = 0;
   PARTS.forEach((p, i) => {
     const head = `<p class="kicker">0${i + 1} · ${p.nav}</p><h2>${p.h}</h2><p class="lead">${p.lead}</p>${rowsHTML(p)}${stepsHTML(p)}`;
     const lines = p.shots.some((s) => s.cap) ? `<div class="lines">${p.shots.map((s, k) => `<button type="button" data-n="${n + k}"><span>${s.cap}</span></button>`).join("")}</div>` : "";
-    html += `<section class="part" id="${p.id}" data-kind="part" style="--tall:105vh"><div class="panel">${head}${lines}${smallHTML(p)}</div></section>`;
+    html.push(`<section class="part" id="${p.id}" data-kind="part" style="--tall:105vh"><div class="panel">${head}${lines}${smallHTML(p)}</div></section>`);
     n += p.shots.length;
   });
-  html += WHO;
+  html.push(WHO);
   // her memory: Nenai (Divya, 11 Dec), and since 12 Dec (later) Curl and Nenai shaking hands, a character each, joined
-  html += `<section class="part npair" id="nenai" data-kind="nenai"><div class="nwrap">${nenaiHTML()}</div></section>`;
-  html += `<section class="part" id="know" data-kind="know"><div class="panel"><h2>${KNOW.h}</h2>${knowHTML()}</div></section>
-<section class="part" id="last" data-kind="last"><div class="panel"><h2>${LAST.h}</h2><p class="lead">${LAST.p}</p><div class="acts">${LAST.acts.map(btn).join("")}</div></div></section>`;
-  main.innerHTML = html;
+  html.push(`<section class="part npair" id="nenai" data-kind="nenai"><div class="nwrap">${nenaiHTML()}</div></section>`);
+  html.push(`<section class="part" id="know" data-kind="know"><div class="panel"><h2>${KNOW.h}</h2>${knowHTML()}</div></section>`);
+  html.push(`<section class="part" id="last" data-kind="last"><div class="panel"><h2>${LAST.h}</h2><p class="lead">${LAST.p}</p><div class="acts">${LAST.acts.map(btn).join("")}</div></div></section>`);
+  // (12 Dec, very last: "some lag".) Put in a part a frame, not all at once: all at once, working out where everything
+  // on it goes held her house still for a moment, while her name stood
+  main.innerHTML = "";
+  for (const h of html) { main.insertAdjacentHTML("beforeend", h); await new Promise((r) => requestAnimationFrame(() => r())); }
   foot.innerHTML = footHTML();
 
   const sections = [...main.querySelectorAll(".part")].map((el) => ({ id: el.id, el, kind: el.dataset.kind }));
@@ -45,7 +48,7 @@ export async function startApp({ canvas, sound = null }) {
   const open = zoomer();
   const film = document.createElement("video");                          // (no film now; the room is handed an empty one)
   let shown = -1;
-  const { startScene } = await import("./scene.js?v=40");
+  const { startScene } = await import("./scene.js?v=41");
   const scene = await startScene({ canvas, sections, shots, parts: PARTS.map((p) => p.id), film, gallery: "slide", sound, skip: true, foot, easeScroll: true, mark: { path: NENAI_MARK_PATH, beads: NENAI_MARK_BEADS }, paused: () => !document.documentElement.classList.contains("app"), onLanded: () => {}, onPhone: (i) => open(shots[i]),
     onShot(i) { if (i === shown) return; shown = i; count.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b> / ${shots.length}`; } });
   for (const b of main.querySelectorAll(".lines button")) { b.addEventListener("pointerenter", () => scene.hot(+b.dataset.n)); b.addEventListener("pointerleave", () => scene.hot(null)); b.addEventListener("click", () => open(shots[+b.dataset.n])); }

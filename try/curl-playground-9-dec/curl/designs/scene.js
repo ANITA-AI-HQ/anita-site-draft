@@ -16,7 +16,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Companion, Stage } from "../3d/curl/companion.js";
 import { Wardrobe } from "../wear/wear.js";
 import { LETTERS, SEAT as U_SEAT, WIDE as WORD_W } from "./curlword.js";   // her name in DM Sans Bold (Divya, 11 Dec)
-import { lighten } from "./lighter.js?v=2";
+import { lighten, prepper, floats } from "./lighter.js?v=3";
 
 const FOLDER = new URL("../3d/curl/", import.meta.url).href, WEAR = new URL("../wear/", import.meta.url).href;
 const rad = (d) => (d * Math.PI) / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -43,11 +43,23 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   const [buf, info, faces, marks] = await Promise.all([fetch(FOLDER + "companion.glb").then((r) => r.arrayBuffer()), json(FOLDER + "companion.json"), json(FOLDER + "faces.json"), json(FOLDER + "marks.json")]);
   const make = async (voice = null) => new Companion(await loader.parseAsync(buf.slice(0), FOLDER), info, faces, marks, voice, FOLDER);
   const QUIET = ["servo_up", "servo_down", "servo_tick", "snore"];
+  // (option 2, 12 Dec, very last: "some lag". This part is made ready while her house plays: its heavy first steps one
+  // to a frame, so none of them holds her house still for long; and, as there, a new surface's first drawing does not
+  // stop to ask the graphics chip for its notes on it, which it waited for)
+  const beat = () => new Promise((r) => requestAnimationFrame(() => r()));
   const c = await make(sound && sound.voice(1, QUIET));
+  if (easeScroll) await beat();
   const stage = new Stage(canvas, { background: "white", controls: false });
+  if (easeScroll) { stage.renderer.debug.checkShaderErrors = false; stage.renderer.capabilities.getMaxAnisotropy(); }   // (asked once now, while nothing else is waiting on it)
   stage._place = () => {};
+  if (easeScroll) await beat();
   stage.add(c);
+  if (easeScroll) await beat();
   const H = c.height, cam = stage.camera, scene = stage.scene;
+  const ahead = easeScroll ? prepper(stage, cam) : null;                   // (option 2: each surface worked out ahead, its pictures handed over one a frame: lighter.js)
+  const passesP = ahead ? ahead.prepPasses() : null;
+  let preps = 0;                                                          // (option 2: how many are being worked out just now, which, while this part is out of sight, it waits for before drawing)
+  const prepNow = (o) => { if (!ahead) return; preps++; ahead.prep(o).then(() => { preps--; }); };
   cam.fov = 30; cam.far = 90 * H; cam.near = 0.2 * H;
   stage.final.uniforms.uHaze.value = 0.2;
   const walker = new THREE.Group(), turn = new THREE.Group();
@@ -158,6 +170,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         { const u = m.body && m.body.material.userData.uniforms; if (u && u.uRim) u.uRim.value.set(u.uRim.value.x * 1.7, u.uRim.value.y * 0.5); }
         const lift = 0;                                                  // (the pair drawn here, skates(), is not used: Divya, 10 Dec, "the old skating shoes were good")
         if (C.id === "zip") g.rotation.order = "YXZ";                   // her lean and her sway are her own, whichever way she is turned
+        if (ahead) { await Promise.all([ahead.prep(g), ahead.prep(m.marks.group)]); ahead.upload(g); }   // (option 2: worked out before she is first drawn: see ready, below)
         cast.push({ m, g, w, C, n: 0, key: "", pulse: 0, lift });
       } catch (e) { console.warn("one of the three stays away:", e); }
     }
@@ -175,6 +188,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     balloon.add(b, knot, string); walker.add(balloon);
     for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03 * H, 8, 6), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x8ff2ff : 0xffffff })); m.visible = false; const a = (i / 14) * Math.PI * 2 + ((i * 37) % 10) * 0.04; m.userData.v = new THREE.Vector3(Math.cos(a), Math.sin(a), ((i % 5) - 2) * 0.2).multiplyScalar(H * (0.9 + ((i * 53) % 8) * 0.09)); scene.add(m); bits.push(m); } }
 
+  if (easeScroll) await beat();
   // ---------------------------------------------------------------- the film's screen
   const FX = 13 * H, FW = 5.0 * H, FH = (FW * 9) / 16, FY = FH / 2 + 0.22 * H;
   const filmG = new THREE.Group();
@@ -201,7 +215,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   const phones = shots.map((s, i) => {
     const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, gallery === "slide" ? shell.clone() : shell);   // (option 2: its own, so it can fade)
     body.castShadow = true;
-    const map = tex.load(s.src, () => { if (gallery === "slide" && ++screensIn === shots.length) setTimeout(() => { if (paused && paused()) warmPhones(); }, 300); }); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;   // (once all have come: each drawn once, unseen; see warmPhones)
+    const map = tex.load(s.src, () => { if (ahead) ahead.uploadTexture(map); if (gallery === "slide" && ++screensIn === shots.length) setTimeout(() => { if (paused && paused()) { if (easeScroll) warmWanted = true; else warmPhones(); } }, 300); }); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;   // (once all have come: each drawn once, unseen; see warmPhones)
     const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map, toneMapped: false }));
     screen.position.z = PD / 2 + PD * 0.3 + 0.0006;
     g.add(body, screen); g.visible = false;
@@ -217,6 +231,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   let stepMesh = null;
   if (gallery !== "deck") { const st = stepMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * H, 0.66 * H, 0.06 * H, 64), white); st.position.set(SPOT.x, -0.03 * H + 0.001, SPOT.z); st.castShadow = true; scene.add(st); stage.floor.position.y = -0.06 * H; }
 
+  if (easeScroll) await beat();
   // ---------------------------------------------------------------- where the camera stands for each part of the page
   const hasFilm = sections.some((q) => q.kind === "film");
   const gi0 = sections.findIndex((s) => s.kind === "shot" || s.kind === "part"), gN = sections.filter((s) => s.kind === "shot" || s.kind === "part").length;
@@ -244,6 +259,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   };
   makeStops(); addEventListener("resize", makeStops);
 
+  if (easeScroll) await beat();
   // ---------------------------------------------------------------- option 2's last pages (Divya, 12 Dec, later)
   // Her first words: the whole window, she in the middle with a soft light behind her, turning to follow you. Nenai:
   // "show Curl and Nenai shaking hands, a character each". Nenai is a little filing cabinet with eyes, as ANITA's drawing
@@ -497,7 +513,8 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   function dress(part) {                                                 // a quick turn about, and she has other clothes on
     if (part === worn) return;
     worn = part; spin = 1;
-    wardrobe.show((WEARS[part] || []).map((id) => ({ id })));
+    const on = wardrobe.show((WEARS[part] || []).map((id) => ({ id })));
+    if (ahead && on && on.then) on.then(() => prepNow(c.root));            // (option 2: see ready, below)
   }
   function arrive(i) {
     now = i;
@@ -515,10 +532,16 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
 
   const camNow = { x: 0, y: 0, d: 10, az: 0, el: 0, sh: 0, w: 9, vy: 0 }, tmp = new THREE.Vector3();
   let last = performance.now(), first = true, yaw = 0, lean = 0;
-  let drawn = 0;
+  let drawn = 0, warmWanted = false, warmUntil = 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    if (document.hidden || (paused && drawn > 2 && paused())) { last = t; return; }   // (made ready, then still until it is shown: never two 3D scenes drawn at once)
+    if (ahead) { ahead.step(); floats(c.root); for (const q of cast) floats(q.g); }   // (and clothes just put on, before they are first drawn: lighter.js, floats)
+    if ((!ready || preps > 0) && paused && paused()) { last = t; return; }   // (option 2: not drawn at all until its surfaces have been worked out: see ready, below)
+    if (warmWanted && !ahead.waiting && !preps) { warmWanted = false; warmPhones(); }   // (option 2: once every picture that has come is on the screen: see warmPhones)
+    if (document.hidden || (paused && drawn > 2 && paused())) {          // (made ready, then still until it is shown: never two 3D scenes drawn at once)
+      if (!document.hidden && performance.now() < warmUntil) stage.render(0);   // (option 2: except for a moment, unseen, just before it is first shown: see warm)
+      last = t; return;
+    }
     drawn++;
     if (pace) pace(Math.min((t - last) / 1000, 0.1));
     const dt = Math.min((t - last) / 1000, 0.1);
@@ -674,7 +697,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         // in from a little to the right; never small, never over her words or her
         const dk = pi - pos, ad = Math.abs(dk), SLIDE = 3 * (PW + 0.16 * H) + 1.4 * H, fade = (a, b, v) => { const q = clamp((v - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
         const op = dk >= 0 ? 1 - fade(0.05, 0.6, dk) : 1 - fade(0.05, 0.45, -dk);
-        P.visible = op > 0.01;
+        P.visible = op > 0.01 && !it.held;                                  // (held: the page's own phone is on its way to stand in for it)
         P.position.set(GX + 0.85 * H + off + (dk >= 0 ? dk * 0.55 * SLIDE : dk * 0.22 * SLIDE), PY + bob + it.hot * 0.06 * H, -Math.abs(off) * 0.16 - Math.min(1, ad) * 0.4 * H + it.hot * 0.4 * H);
         P.rotation.set(-0.03, lerp(-off * 0.16 / H, 0, it.hot) - clamp(dk, -1, 1) * 0.25, 0);
         P.scale.setScalar(1 - 0.05 * Math.min(1, ad));
@@ -767,7 +790,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     wardrobe.step(dt);
     lastPages(dt, t, f);
     stage.render(dt);
-    if (gallery === "slide" && drawn === 2) warmPhones();
+    if (gallery === "slide" && drawn === 2) { if (easeScroll) warmWanted = true; else warmPhones(); }
   }
   // (option 2: every phone drawn once, plain and see-through, while her app's part is still out of sight: as it is first
   // made ready, and again once all the screens' pictures have come. The first time a part's phones came into view,
@@ -783,9 +806,39 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     phones.forEach((it, k) => { const [v, b, sc] = keep[k]; it.g.visible = v; it.body.frustumCulled = it.screen.frustumCulled = true; [[it.body.material, b], [it.screen.material, sc]].forEach(([m, w]) => { m.opacity = w[0]; m.transparent = w[1]; m.depthWrite = w[2]; }); });
     stage.render(0);
   }
+  // (option 2, Divya 12 Dec, very last: "some lag".) This part is made ready while her house plays. The first time a
+  // surface is drawn the computer must work out how to draw it, and the page stood still while it did; so every one of
+  // them is worked out first, in the background (the browser can do that alongside), and nothing of this part is drawn
+  // until that is done (lighter.js, prepper; as in her house). Her three friends here likewise, as each is made.
+  let ready = !easeScroll;
+  if (ahead) Promise.all([ahead.prep(scene), passesP]).then(() => { ready = true; warmClothes().catch(() => {}); });
+  // (and her clothes for each part, worked out likewise, in the background, on a fifth of her who is never drawn, so
+  // that changing clothes as the page goes by never stops it: as in her house)
+  async function warmClothes() {
+    const m = await make(null), g = new THREE.Group(); g.add(m.root); g.visible = false; scene.add(g);
+    const w = new Wardrobe(m, WEAR);
+    for (const look of Object.values(WEARS)) if (look.length) { await w.show(look.map((id) => ({ id }))); await ahead.prep(g); }
+    scene.remove(g);
+  }
   requestAnimationFrame(frame);
   return {
     again() { showT = 0; landed = false; speak = null; mainSaid = false; popped = -1; for (const q of cast) q.key = ""; for (const k in fired) delete fired[k]; },   // her name is brought in once more
     hot(i) { hotShot = i == null ? -1 : i; },
+    // (option 2, 12 Dec, very last: her house's phone becomes this one: where a phone is in the window, and keeping one
+    // out of sight while the page's own phone is on its way to its place)
+    rectOf(i) {
+      const it = phones[i]; if (!it) return null;
+      it.g.updateMatrixWorld(true); cam.updateMatrixWorld();
+      const b = new THREE.Box3().setFromObject(it.body), v = new THREE.Vector3(), rc = canvas.getBoundingClientRect();
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      return { left: rc.left + ((x0 + 1) / 2) * rc.width, right: rc.left + ((x1 + 1) / 2) * rc.width, top: rc.top + ((1 - y1) / 2) * rc.height, bottom: rc.top + ((1 - y0) / 2) * rc.height };
+    },
+    hold(i, on) { if (phones[i]) phones[i].held = !!on; },
+    // (option 2, 12 Dec, very last: "some lag".) The first time this part was shown, as her house's phone became its
+    // first screen, the page stood still for a third of a second, the browser putting this part's picture on the
+    // screen for the first time; the second time, never. So it is drawn, unseen (o2.html: appwarm), for a moment
+    // before it is first shown, while the phone stands still: as it was, nothing in it moving on, and not a sound.
+    warm(ms) { warmUntil = performance.now() + ms; },
   };
 }

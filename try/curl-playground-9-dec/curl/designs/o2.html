@@ -18,9 +18,9 @@
 <link rel="modulepreload" href="../3d/three/three.module.min.js">
 <link rel="modulepreload" href="../3d/three/three.core.min.js">
 <link rel="modulepreload" href="../3d/curl/companion.js">
-<link rel="modulepreload" href="house.js?v=68">
+<link rel="modulepreload" href="house.js?v=69">
 <link rel="modulepreload" href="sound.js?v=19">
-<link rel="modulepreload" href="lighter.js?v=2">
+<link rel="modulepreload" href="lighter.js?v=3">
 <link rel="modulepreload" href="curlword.js">
 <link rel="modulepreload" href="../wear/wear.js">
 <link rel="modulepreload" href="../3d/three/examples/jsm/loaders/GLTFLoader.js">
@@ -39,6 +39,7 @@ html:not(.app),html:not(.app) body{height:100%;overflow:hidden}
 /* out of her TV: by then its light fills the window in the page's own colour, so her house simply gives way to it; her
    app's part rises in out of that light, its words a moment after (Divya, 11 Dec: one smooth surface, no second window) */
 .approom{opacity:0;transform:scale(1.04);transition:opacity .25s,transform 1.4s cubic-bezier(.2,.8,.2,1)}   /* (it lies under her house: ready behind it, it is her house that gives way to it) */
+html.appwarm .approom{opacity:.004}                                     /* (12 Dec, very last: drawn unseen a moment before it is first shown: scene.js, warm) */
 html.app .approom{opacity:1;transform:none}
 html.app .house{opacity:0;pointer-events:none;transition:opacity .6s .15s}
 main,#foot,.meter{transition:opacity .8s .7s}
@@ -122,18 +123,19 @@ html.phone .phoneframe{top:calc(var(--pt) - 12px);bottom:calc(var(--pt) - 12px);
 html.dark .phoneframe{border-color:#2a2e36}html.dark .phoneframe::before{background:#2a2e36}
 html.phone .intro,html.phone .dots,html.phone .more{opacity:0!important;transition:opacity .5s}
 html.app .phoneframe{opacity:0;transition:opacity .35s}
-/* (Divya, 12 Dec, late: "this screen to that one, smooth".) Into the phone: its screen opens out to the whole window, her
-   house in it coming closer as it does, the frame going out past the window's edges; and only then, the window one
-   picture again, her house gives way to her app's part, which settles in under it. Never the two at once. */
-html.dive .house{clip-path:inset(0px 0px 0px 0px round 0px);transition:clip-path .8s cubic-bezier(.6,0,.2,1),opacity .6s .3s}
-html.dive .house canvas{transform:scale(1.16);transition:transform 1.2s cubic-bezier(.45,0,.2,1),opacity .25s}
-html.dive .phoneframe{top:-48px;bottom:-48px;left:-48px;right:-48px;border-radius:0;opacity:0;box-shadow:none;transition:top .8s cubic-bezier(.6,0,.2,1),bottom .8s cubic-bezier(.6,0,.2,1),left .8s cubic-bezier(.6,0,.2,1),right .8s cubic-bezier(.6,0,.2,1),border-radius .8s,opacity .45s .25s}
-html.dive .appui{opacity:0!important;transition:opacity .25s}
-html.dive.app .house{opacity:0;transition:clip-path .8s cubic-bezier(.6,0,.2,1),opacity .6s .3s}
+/* (Divya, 12 Dec: "this screen to that one, smooth"; and later: "house, then the phone, then her app's part", not back to
+   her house in between.) The phone her house sits on goes, getting smaller, to where her app's first screen (her house,
+   in the app) stands, and becomes it: her app's part comes in round it as it goes; its words a moment after. */
+html.morph .house,html.morph .phoneframe{opacity:1!important;transition:transform .95s cubic-bezier(.55,0,.15,1),opacity .35s}
+html.morph main,html.morph #foot,html.morph .meter,html.morph .count{opacity:0!important;transition:none}
+html.morphed .house,html.morphed .phoneframe{opacity:0!important}
 /* her app's own screen on the phone: comes up once the phone has formed round her house (sized to the phone: cqw/cqh) */
 .phoneframe{container-type:size}
-.appui{position:absolute;inset:0;opacity:0;pointer-events:none;color:#0d0e11;transition:opacity .4s;border-radius:44px;overflow:hidden}
-html.phone:not(.app) .appui{opacity:1;transition:opacity .8s 1.6s}
+/* (12 Dec, very last: "some lag". Sized to the phone, all of it was worked out and drawn again every frame while the
+   phone shrank round her house, even unseen: it held the page to 30 frames a second. Now it is not worked out at all
+   until the phone has formed, two seconds, and then comes up.) */
+.appui{position:absolute;inset:0;opacity:0;pointer-events:none;color:#0d0e11;transition:opacity .4s,content-visibility .4s allow-discrete;border-radius:44px;overflow:hidden;content-visibility:hidden}
+html.phone:not(.app) .appui{opacity:1;content-visibility:visible;transition:opacity .8s 2s,content-visibility 0s 2s allow-discrete}
 .au-status{position:absolute;top:2.4cqh;left:9cqw;right:8cqw;display:flex;justify-content:space-between;align-items:center;font:600 3.9cqw/1 var(--text)}
 .au-status svg{display:block;width:11cqw;fill:currentColor}
 .au-top{position:absolute;top:7.6cqh;left:5.5cqw;right:5.5cqw;display:flex;align-items:center;justify-content:space-between}
@@ -218,7 +220,7 @@ const ORDER = ["desk", "bed", "dress", "skate", "gym", "kitchen", "rain", "phone
 const root = document.documentElement;
 let house = null, app = null, appOn = false, holdUntil = 0, storyDone = false, busyUntil = 0;
 // her app's part of the page: made ready while her name stands still, shown as her house's phone opens out into it
-const ensureApp = () => app || (app = import("./app.js?v=12").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
+const ensureApp = () => app || (app = import("./app.js?v=13").then(({ startApp }) => startApp({ canvas: document.getElementById("appworld"), sound })));
 // where the phone's screen is at the end (centred; small enough on a narrow window to leave room for its words below)
 const phoneBox = () => {
   const narrow = innerWidth <= 760, ph = narrow ? Math.min(innerHeight * 0.56, 600) : Math.min(innerHeight * 0.74, 760), pw = Math.min(ph * 0.47, innerWidth * 0.86);
@@ -228,28 +230,52 @@ const phoneBox = () => {
 async function goApp() {
   if (appOn) return; appOn = true; busyUntil = performance.now() + 1600;
   const inPhone = root.classList.contains("phone");
-  root.classList.add("tvin"); if (inPhone) root.classList.add("dive");   // (from her house on the phone: into its screen first)
-  try { await ensureApp(); } catch (e) { console.warn(e); }
-  if (inPhone) await new Promise((r) => setTimeout(r, 450));            // (the screen has nearly filled the window)
+  root.classList.add("tvin");
+  let sc = null; try { sc = await ensureApp(); } catch (e) { console.warn(e); }
   if (!appOn) return;                                                   // (back again while it was getting ready)
   holdUntil = performance.now() + 1400;                                  // (a scroll still going from the story does not run on down the page)
-  scrollTo(0, 0); root.classList.add("app");
+  if (inPhone && sc && sc.rectOf) {                                     // (from her house on the phone: the phone becomes her app's first screen)
+    const frame = document.querySelector(".phoneframe"), houseEl = document.getElementById("house"), fr = frame.getBoundingClientRect();
+    root.classList.add("morph"); sc.hold(0, true);
+    scrollTo(0, 0); root.classList.add("app");
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const r = sc.rectOf(0);
+    if (r && fr.height > 0) {
+      const cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2, k = (r.bottom - r.top) / fr.height, tf = `translate(${((r.left + r.right) / 2 - cx).toFixed(1)}px,${((r.top + r.bottom) / 2 - cy).toFixed(1)}px) scale(${k.toFixed(4)})`;
+      houseEl.style.transformOrigin = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`; houseEl.style.transform = tf; frame.style.transform = tf;
+    }
+    await new Promise((res) => setTimeout(res, 950));
+    sc.hold(0, false); root.classList.add("morphed");
+    await new Promise((res) => setTimeout(res, 420));
+    root.classList.remove("morph", "morphed"); houseEl.style.transform = frame.style.transform = houseEl.style.transformOrigin = "";
+  } else { scrollTo(0, 0); root.classList.add("app"); }
   if (!(history.state && history.state.meet)) history.pushState({ meet: 1 }, "", "#meet");
-  setTimeout(() => { if (appOn && house) house.stop(); if (appOn) root.classList.remove("dive"); }, 1300);
+  setTimeout(() => { if (appOn && house) house.stop(); }, 1300);
+}
+// (12 Dec, very last: "some lag".) Her app's part drawn, unseen, for a moment while the phone stands formed, before it
+// first comes in: the first time it was put on the screen the page stood still for a third of a second, in the
+// middle of the phone becoming its first screen (scene.js, warm)
+let warmed = false;
+function warmApp() {
+  if (warmed || appOn || !app) return;
+  warmed = true;
+  app.then((sc) => { if (appOn || !sc || !sc.warm) return; root.classList.add("appwarm"); sc.warm(1400); setTimeout(() => root.classList.remove("appwarm"), 1500); }).catch(() => {});
 }
 // from her house, onto its phone, and out into her app's part (once her story has played: "Meet Curl", or a scroll)
 function toApp() {
   if (appOn || performance.now() < busyUntil) return;
   if (!house || !storyDone) { goApp(); return; }
   busyUntil = performance.now() + 2200;
+  const formed = root.classList.contains("phone");
   house.phone(phoneBox()); root.classList.add("phone");
+  if (formed) warmApp();
   setTimeout(goApp, 2000);                                               // (the phone formed round her house, then into it)
 }
 // back to the front of the page: her house, alive, out of its phone again (the way she came, the other way round)
 function goHome(viaHistory) {
   if (!appOn) return;
   if (!viaHistory && history.state && history.state.meet) { history.back(); return; }   // (the browser's Back brings it here)
-  appOn = false; busyUntil = performance.now() + 1800; root.classList.remove("dive");
+  appOn = false; busyUntil = performance.now() + 1800;
   if (house) house.resume();
   phoneBox(); root.classList.add("phone"); root.classList.remove("app", "tvin");
   scrollTo(0, 0);
@@ -282,12 +308,12 @@ sound = makeSound("../sounds/", names, { clean: true }); const snd = document.ge
 if (!sound) snd.hidden = true;
 else { const mark = () => snd.setAttribute("aria-pressed", sound.heard ? "true" : "false"); snd.addEventListener("click", () => { sound.set(!sound.heard); setTimeout(mark, 150); }); addEventListener("pointerdown", () => setTimeout(mark, 200)); mark(); }
 try {
-  const { startHouse } = await import("./house.js?v=68");
+  const { startHouse } = await import("./house.js?v=69");
   const FAST = +(new URLSearchParams(location.search).get("fast") || 0);   // (for checking it: ?fast=6 runs her story six times as fast)
   house = await startHouse({ canvas: document.getElementById("world"), onStop, sound, theme, intro: true, fast: FAST, onPhase: (p, arg) => {
     if (p === "lights") root.classList.remove("opening");                // she has landed: the page comes in round her
     if (p === "house") root.classList.add("housed");
-    if (p === "phone") { const box = phoneBox(); root.classList.add("phone"); return box; }   // her house comes to sit on a phone's screen
+    if (p === "phone") { const box = phoneBox(); root.classList.add("phone"); setTimeout(warmApp, 2200); return box; }   // her house comes to sit on a phone's screen
     if (p === "film") { storyDone = true; if (!appOn) goApp(); }          // and out of it, her app's part of the same page
   } });
   document.getElementById("house").classList.add("live");
