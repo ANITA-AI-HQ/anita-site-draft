@@ -37,7 +37,7 @@ const box = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lin
 const arc = (cx, cy, ro, ri, a0, a1) => { const s = new THREE.Shape(); s.absarc(cx, cy, ro, a0, a1, false); s.absarc(cx, cy, ri, a1, a0, true); s.closePath(); return s; };
 const flatUV = (geo, w, h) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return geo; };
 
-export async function startScene({ canvas, sections, shots, parts, film, gallery = "ring", onPhone, onShot, sound = null, foot = null, onLanded = null, skip = false, easeScroll = false, paused = null }) {
+export async function startScene({ canvas, sections, shots, parts, film, gallery = "ring", onPhone, onShot, sound = null, foot = null, onLanded = null, skip = false, easeScroll = false, paused = null, mark = null }) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const [buf, info, faces, marks] = await Promise.all([fetch(FOLDER + "companion.glb").then((r) => r.arrayBuffer()), json(FOLDER + "companion.json"), json(FOLDER + "faces.json"), json(FOLDER + "marks.json")]);
@@ -197,10 +197,11 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   bodyGeo.translate(0, 0, -PD / 2);
   const SW = PW * 0.95, SH = PH * 0.976;
   const screenGeo = flatUV(new THREE.ShapeGeometry(rounded(SW, SH, PR * 0.8), 16), SW, SH);
+  let screensIn = 0;                                                    // (option 2: how many of the screens' pictures have come)
   const phones = shots.map((s, i) => {
     const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, gallery === "slide" ? shell.clone() : shell);   // (option 2: its own, so it can fade)
     body.castShadow = true;
-    const map = tex.load(s.src); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const map = tex.load(s.src, () => { if (gallery === "slide" && ++screensIn === shots.length) setTimeout(() => { if (paused && paused()) warmPhones(); }, 300); }); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;   // (once all have come: each drawn once, unseen; see warmPhones)
     const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map, toneMapped: false }));
     screen.position.z = PD / 2 + PD * 0.3 + 0.0006;
     g.add(body, screen); g.visible = false;
@@ -220,15 +221,145 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   const hasFilm = sections.some((q) => q.kind === "film");
   const gi0 = sections.findIndex((s) => s.kind === "shot" || s.kind === "part"), gN = sections.filter((s) => s.kind === "shot" || s.kind === "part").length;
   const GCAM = { ring: [GX + 0.75 * H, 1.06 * H, 5.9, 0.15], deck: [GX + 0.55 * H, 1.06 * H, 6.0, 0.15], flip: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13], slide: [GX + 0.2 * H, 1.04 * H, 6.9, 0.13] }[gallery];
-  const stops = sections.map((s, i) => {
-    if (s.kind === "top") return [0, 1.62 * H, 11.8, 10, 6, 0];
-    if (s.kind === "who") return [RINK.x + 0.2 * H, 0.66 * H, 5.6, 16, 6, 0.24];
-    if (s.kind === "film") return [FX + 0.15 * H, 1.78 * H, 9.6, 7, 3, 0.12];
-    if (s.kind === "know") return [SPOT.x, 0.6 * H, 4.8, 18, 5, 0.22];
-    if (s.kind === "about") return [SPOT.x, 0.6 * H, 4.8, -18, 5, 0.22];   // (from option 2: her first words, after the screens)
-    if (s.kind === "last") return [SPOT.x, 0.8 * H, 4.0, -10, 2, 0.3];
-    return [GCAM[0], GCAM[1], GCAM[2], ((i - gi0) % 2 ? 4 : -4), 4, GCAM[3]];
-  });
+  // (each: where the camera looks, how high, how far, round, up, how far right the scene sits in the window; and since
+  // 12 Dec, how wide a thing it must hold, in her heights (as before: what a window 1.7 times as wide as high holds), and
+  // how far down the window the scene sits. Made again when the window changes shape.)
+  const NEN_X = SPOT.x + 1.55 * H;                                       // (option 2: where Nenai stands, on her page, beside her)
+  let stops = [];
+  const makeStops = () => {
+    const ph = (canvas.clientWidth || 1) / (canvas.clientHeight || 1) < 1;
+    stops = sections.map((s, i) => {
+      const st = (x, y, d, az, el, sh, w = 0, vy = 0) => [x, y, d, az, el, sh, w || 0.911 * d, vy];
+      if (s.kind === "top") return st(0, 1.62 * H, 11.8, 10, 6, 0);
+      if (s.kind === "who") return st(RINK.x + 0.2 * H, 0.66 * H, 5.6, 16, 6, 0.24);
+      if (s.kind === "film") return st(FX + 0.15 * H, 1.78 * H, 9.6, 7, 3, 0.12);
+      if (s.kind === "know") return st(SPOT.x, 0.6 * H, 4.8, 18, 5, 0.22);
+      if (s.kind === "about") return st(SPOT.x, 0.6 * H, 4.8, -18, 5, 0.22);   // (from option 2: her first words, after the screens)
+      if (s.kind === "hero") return st(SPOT.x, 0.56 * H, 5.9, 0, 4, 0, 1.9, ph ? 0.02 : -0.03);   // (option 2, 12 Dec: straight on her, in the middle)
+      if (s.kind === "nenai") return st((SPOT.x + NEN_X) / 2, 0.58 * H, 6.6, 0, 5, 0, 3.5, ph ? 0.2 : 0.155);   // (the two of them, below the words)
+      if (s.kind === "last") return st(SPOT.x, 0.8 * H, 4.0, -10, 2, 0.3);
+      return st(GCAM[0], GCAM[1], GCAM[2], ((i - gi0) % 2 ? 4 : -4), 4, GCAM[3]);
+    });
+  };
+  makeStops(); addEventListener("resize", makeStops);
+
+  // ---------------------------------------------------------------- option 2's last pages (Divya, 12 Dec, later)
+  // Her first words: the whole window, she in the middle with a soft light behind her, turning to follow you. Nenai:
+  // "show Curl and Nenai shaking hands, a character each". Nenai is a little filing cabinet with eyes, as ANITA's drawing
+  // of Nenai has it: dark, its front edged in a light line, Nenai's mark on its brow, a drawer of memory cards, stubby
+  // arms and feet. It stands beside her on its page only: it waves to her, opens its drawer and sends her a card, and she
+  // catches it, hearts for eyes (as the page comes, and at a tap on either of them). A line joins them, a link on it.
+  const heroAt = sections.findIndex((q) => q.kind === "hero"), nenAt = sections.findIndex((q) => q.kind === "nenai");
+  let heroW = 0, nenW = 0, nenHover = false, hs = -1, hsSaid = false, heroIdle = 0;
+  const canvasTex = (w, h, draw) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const SPECTRUM = [[0, "#FFB15C"], [0.3, "#FF4F9A"], [0.68, "#8A6CFF"], [1, "#3FE0FF"]];
+  let halo = null;
+  if (heroAt >= 0) {
+    const tex = canvasTex(256, 256, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(0,167,214,0.34)"); g.addColorStop(0.5, "rgba(0,167,214,0.13)"); g.addColorStop(1, "rgba(0,167,214,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    halo = new THREE.Mesh(new THREE.PlaneGeometry(3.1 * H, 3.1 * H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    halo.position.set(SPOT.x, 0.55 * H, SPOT.z - 0.85 * H); halo.renderOrder = -1; halo.visible = false; scene.add(halo);
+  }
+  let nen = null;
+  if (nenAt >= 0) {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.visible = false; scene.add(g);
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a21, roughness: 0.36, metalness: 0.12 }), deep = new THREE.MeshStandardMaterial({ color: 0x0d0d11, roughness: 0.6 });
+    const plate = new THREE.MeshStandardMaterial({ color: 0x24242d, roughness: 0.4, metalness: 0.1 }), light = new THREE.MeshStandardMaterial({ color: 0xcfcdd8, roughness: 0.35 });
+    const edge = new THREE.LineBasicMaterial({ color: 0xb9b8c4 });
+    const Wc = 0.66 * H, Hc = 0.72 * H, Dc = 0.5 * H, Rc = 0.11 * H, base = 0.07 * H, bev = 0.035 * H, front = Dc / 2;
+    const rr = (w, h, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
+    const loop = (w, h, r, x, y, z) => { const L = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rr(w, h, r).getPoints(10).map((p) => new THREE.Vector3(p.x + x, p.y + y, z))), edge); return L; };
+    const cabG = new THREE.ExtrudeGeometry(rr(Wc - 2 * bev, Hc - 2 * bev, Rc - bev), { depth: Dc - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 10 });
+    cabG.translate(0, base + Hc / 2, -(Dc - 2 * bev) / 2);
+    const cab = new THREE.Mesh(cabG, dark); cab.castShadow = true; body.add(cab);
+    body.add(loop(Wc - 2 * bev, Hc - 2 * bev, Rc - bev, 0, base + Hc / 2, front + 0.002 * H));   // (its front, edged in a light line)
+    // its brow: Nenai's mark and name
+    const markT = canvasTex(512, 160, (x) => {
+      const bd = (mark && mark.beads) || [], gr = x.createLinearGradient(20, 10, 150, 150); gr.addColorStop(0, "#FFB15C"); gr.addColorStop(1, "#FF4F9A");
+      x.save(); x.translate(4, -4); x.scale(0.95, 0.95); x.fillStyle = gr;
+      for (const [cx, cy, r] of bd) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+      if (mark && mark.path) x.fill(new Path2D(mark.path));
+      x.restore(); x.fillStyle = "#E4E3EA"; x.font = "600 96px 'DM Sans', 'Avenir Next', Helvetica, Arial, sans-serif"; x.textBaseline = "middle"; x.fillText("nenai", 168, 84);
+    });
+    const brow = new THREE.Mesh(new THREE.PlaneGeometry(0.36 * H, 0.1125 * H), new THREE.MeshBasicMaterial({ map: markT, transparent: true, toneMapped: false }));
+    brow.position.set(0, base + Hc * 0.855, front + 0.004 * H); body.add(brow);
+    // its face: a dark pane with two eyes
+    const pane = new THREE.Mesh(new THREE.ShapeGeometry(rr(0.46 * H, 0.2 * H, 0.06 * H), 6), deep); pane.position.set(0, base + Hc * 0.63, front + 0.003 * H); body.add(pane);
+    body.add(loop(0.46 * H, 0.2 * H, 0.06 * H, 0, base + Hc * 0.63, front + 0.005 * H));
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xf4f3ee, toneMapped: false }), eyes = [-1, 1].map((sd) => { const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.03 * H, 0.04 * H, 4, 10), eyeM); e.position.set(sd * 0.095 * H, base + Hc * 0.63, front + 0.03 * H); body.add(e); return e; });
+    // its drawer, with three memory cards standing in it, in Nenai's colours
+    const dr = new THREE.Group(); dr.position.set(0, base + Hc * 0.25, front - 0.02 * H); body.add(dr);
+    const df = new THREE.Mesh(new THREE.BoxGeometry(0.5 * H, 0.2 * H, 0.04 * H), plate); df.castShadow = true; dr.add(df);
+    dr.add(loop(0.5 * H, 0.2 * H, 0.03 * H, 0, 0, 0.021 * H));
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.13 * H, 0.024 * H, 0.03 * H), light); handle.position.set(0, 0.035 * H, 0.03 * H); dr.add(handle);
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.46 * H, 0.02 * H, 0.34 * H), deep); tray.position.set(0, -0.09 * H, -0.19 * H); dr.add(tray);
+    const cardT = canvasTex(256, 96, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, 0); SPECTRUM.forEach(([o, cc]) => gr.addColorStop(o, cc)); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = "rgba(10,10,12,.55)"; for (let k = 0; k < 3; k++) x.fillRect(18, 22 + k * 20, w * (0.75 - k * 0.18), 7); });
+    const cardM = new THREE.MeshBasicMaterial({ map: cardT, side: THREE.DoubleSide, toneMapped: false });
+    const cards = [-0.06, -0.12, -0.18].map((z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.36 * H, 0.135 * H), cardM); m.position.set((k - 1) * 0.012 * H, 0.0, z * H); m.rotation.x = -0.08; dr.add(m); return m; });
+    const fly = new THREE.Mesh(new THREE.PlaneGeometry(0.24 * H, 0.09 * H), cardM); fly.visible = false; scene.add(fly);
+    // stubby arms and feet
+    const arms = [-1, 1].map((sd) => { const pv = new THREE.Group(); pv.position.set(sd * (Wc / 2 + 0.012 * H), base + Hc * 0.56, 0); const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.05 * H, 0.12 * H, 4, 10), dark); a.position.y = -0.1 * H; a.castShadow = true; pv.add(a); body.add(pv); return pv; });
+    [-1, 1].forEach((sd) => { const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * H, 0.08 * H, base, 20), deep); ft.position.set(sd * 0.16 * H, base / 2, 0.03 * H); ft.castShadow = true; g.add(ft); });
+    g.position.set(NEN_X, 0, SPOT.z); g.rotation.y = -0.38;
+    nen = { g, body, eyes, dr, cards, arms, fly, front, base, Hc, appear: 0, blink: 2.5, open: 0 };
+  }
+  const arcSvg = nenAt >= 0 ? sections[nenAt].el.querySelector(".narc") : null, arcLn = arcSvg && arcSvg.querySelector(".ln"), arcE = arcSvg ? [arcSvg.querySelector(".e1"), arcSvg.querySelector(".e2")] : [], arcLink = nenAt >= 0 ? sections[nenAt].el.querySelector(".nlink") : null;
+  const rowsEl = nenAt >= 0 ? sections[nenAt].el.querySelector(".nrows") : null;
+  const handshake = () => { if (!nen || (hs >= 0 && hs < 2.7)) return; hs = 0; hsSaid = false; act(c, "hello"); };
+  const pv = new THREE.Vector3(), pv2 = new THREE.Vector3(), bz = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const toPx = (v) => { v.project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * Hh]; };
+  // (each frame, while either page is near: the light behind her, Nenai, the handshake, and the line between them)
+  function lastPages(dt, t, f) {
+    heroW = heroAt >= 0 ? clamp(1 - Math.abs(f - heroAt), 0, 1) : 0; nenW = nenAt >= 0 ? clamp(1 - Math.abs(f - nenAt), 0, 1) : 0;
+    if (halo) { halo.material.opacity += (heroW * 0.95 - halo.material.opacity) * (1 - Math.exp(-dt * 5)); halo.visible = halo.material.opacity > 0.01; }
+    if (!nen) return;
+    const sec = t / 1000, wantIn = nenW > 0.5 ? 1 : 0;
+    nen.appear += (wantIn - nen.appear) * (1 - Math.exp(-dt * (wantIn ? 5 : 9)));
+    nen.g.visible = nen.appear > 0.01;
+    if (!nen.g.visible) { nen.fly.visible = false; return; }
+    const ap = nen.appear, back = 1 + 2.2 * Math.pow(ap - 1, 3) + 1.2 * Math.pow(ap - 1, 2);   // (it pops up, a little past its size and back)
+    nen.g.scale.setScalar(Math.max(0.001, back));
+    // a breath, a blink, its eyes to you; its drawer peeps open when you come over it
+    nen.body.position.y = Math.sin(sec * 2.1) * 0.008 * H;
+    if ((nen.blink -= dt) < 0) nen.blink = 2.4 + Math.random() * 2.6;
+    const bl = nen.blink < 0.12 ? 0.15 : 1;
+    nen.eyes.forEach((e) => { e.scale.set(1, bl * (nenHover ? 1.25 : 1), 1); e.position.x = Math.sign(e.position.x) * 0.095 * H + clamp(mouse.x, -0.5, 0.5) * 0.05 * H; });
+    let arm = 0, open = nenHover ? 0.3 : 0, hop = 0;
+    if (hs >= 0) {
+      hs += dt;
+      const kin = smooth(clamp(hs / 0.45, 0, 1)), kout = 1 - smooth(clamp((hs - 2.0) / 0.5, 0, 1));
+      arm = kin * kout; hop = Math.sin(clamp(hs / 0.55, 0, 1) * Math.PI);
+      open = Math.max(open, smooth(clamp((hs - 0.35) / 0.35, 0, 1)) * (1 - smooth(clamp((hs - 1.9) / 0.4, 0, 1))));
+      if (hs > 0.5 && !nen.dinged) { nen.dinged = true; if (sound) sound.one("ding", 0.5); }
+      const kf = (hs - 0.8) / 0.95;
+      if (kf > 0 && kf < 1) {                                             // the card, from its drawer over to her
+        const e = kf < 0.5 ? 2 * kf * kf : 1 - Math.pow(-2 * kf + 2, 2) / 2;
+        nen.dr.localToWorld(bz[0].set(0, 0.16 * H, 0.05 * H)); walker.getWorldPosition(bz[2]).add(pv.set(0.12 * H, 0.52 * H, 0.32 * H));
+        bz[1].lerpVectors(bz[0], bz[2], 0.5).y += 0.75 * H;
+        const a = 1 - e; nen.fly.position.set(0, 0, 0).addScaledVector(bz[0], a * a).addScaledVector(bz[1], 2 * a * e).addScaledVector(bz[2], e * e);
+        nen.fly.rotation.set(0, sec * 5, Math.sin(sec * 9) * 0.25); nen.fly.scale.setScalar(1 - 0.35 * e); nen.fly.visible = true;
+      } else nen.fly.visible = false;
+      if (hs > 1.75 && !hsSaid) { hsSaid = true; c.showFace("love", 1.8); say("main", "Aww.", "aww"); }
+      if (hs > 2.7) { hs = -1; nen.dinged = false; }
+    }
+    if (nenAt >= 0) sections[nenAt].el.classList.toggle("lit", hs > 0.55 && hs < 2.1);
+    nen.open += (open - nen.open) * (1 - Math.exp(-dt * 10));
+    nen.dr.position.z = nen.front - 0.02 * H + nen.open * 0.22 * H;
+    nen.cards.forEach((m, k) => { m.position.y = nen.open * (0.07 + k * 0.012) * H; });
+    nen.arms[0].rotation.z = -2.3 * arm + Math.sin(sec * 13) * 0.22 * arm + Math.sin(sec * 1.7) * 0.06 * (1 - arm);   // (its arm on her side: up, and a wave)
+    nen.arms[1].rotation.z = 0.12 + Math.sin(sec * 1.7 + 1) * 0.06;
+    nen.body.position.y += hop * 0.07 * H; nen.body.rotation.z = 0.06 * arm;
+    nen.g.rotation.y = -0.38 + clamp(mouse.x, -0.5, 0.5) * 0.2;
+    // the line between their heads, arched, with the link at its top
+    if (arcLn && nenW > 0.05) {
+      walker.getWorldPosition(pv).y += 1.1 * H; nen.g.localToWorld(pv2.set(0, nen.base + nen.Hc + 0.14 * H, 0));
+      const [ax, ay] = toPx(pv), [bx, by] = toPx(pv2), mx = (ax + bx) / 2, top = rowsEl ? rowsEl.getBoundingClientRect().bottom + 26 : 0;
+      const my = Math.min(Math.min(ay, by) - 12, Math.max(top, Math.min(ay, by) - 0.3 * Math.abs(bx - ax)));   // (arched, but never up over the rows)
+      arcSvg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+      arcLn.setAttribute("d", `M${ax.toFixed(1)},${ay.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`);
+      arcE[0].setAttribute("cx", ax.toFixed(1)); arcE[0].setAttribute("cy", ay.toFixed(1)); arcE[1].setAttribute("cx", bx.toFixed(1)); arcE[1].setAttribute("cy", by.toFixed(1));
+      if (arcLink) arcLink.style.transform = `translate(${((ax + 2 * mx + bx) / 4).toFixed(1)}px,${((ay + 2 * my + by) / 4).toFixed(1)}px)${hs > 0.55 && hs < 2.1 ? " scale(1.18)" : ""}`;
+    }
+  }
 
   // ---------------------------------------------------------------- the window, the mouse, the scroll
   let W = 1, Hh = 1;
@@ -245,53 +376,88 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   let sy = scrollY;
   const easeTo = (dt) => { const d = scrollY - sy; sy = !easeScroll || Math.abs(d) < 0.2 ? scrollY : sy + d * (1 - Math.exp(-dt * 1000 / 80)); };
   // (option 2, Divya 12 Dec: "if I scroll, the next one straight away, not a small or half-way useless state, whether I
-  // scroll fully or half".) One turn of the wheel, one swipe or one key press: the next part (or the one before), the page
-  // gliding to it in 0.65 s; the rest of that same turn of the wheel is let go. The foot of the page is the last stop.
+  // scroll fully or half"; and later that day: "smooth cursor scroll flow: download whatever it needs; it is very tight".)
+  // Lenis (vendor/lenis, kept in the site: nothing is loaded from elsewhere) moves the page. A turn of the wheel moves it
+  // with your hand, smoothly, but never further than the next part; once the wheel stops, it glides on to that part
+  // (or back, for a twitch), slowing gently as it comes, so it never rests half-way. A swipe, a key, or a link to a part
+  // glides there the same way. The foot of the page is the last stop.
   if (easeScroll) {
     const active = () => !(paused && paused());
     const stopsY = () => { const foot = document.documentElement.scrollHeight - innerHeight, ys = centres.map((c, i) => (i === 0 ? 0 : clamp(c - innerHeight / 2, 0, foot))); ys.push(foot); return ys; };
-    const nowAt = (ys) => { let b = 0; for (let i = 1; i < ys.length; i++) if (Math.abs(ys[i] - scrollY) < Math.abs(ys[b] - scrollY)) b = i; return b; };
-    let glide = null, lastWheel = 0, ty0 = null, tx0 = 0, swiped = false, scroller = null, atTop = true, atEnd = true, sideways = false, axis = "";
+    const nowAt = (ys, y = scrollY) => { let b = 0; for (let i = 1; i < ys.length; i++) if (Math.abs(ys[i] - y) < Math.abs(ys[b] - y)) b = i; return b; };
+    const ease = (k) => 1 - Math.pow(1 - k, 4);
+    let lenis = null, snapping = false, lastWheel = 0, from = 0, settle = 0, ty0 = null, tx0 = 0, swiped = false, scroller = null, atTop = true, atEnd = true, sideways = false, axis = "";
     const glideTo = (y) => {
-      const y0 = scrollY, t0 = performance.now(), ms = 650;
-      glide = { y };
-      const step = (t) => { if (!glide) return; const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo({ top: y0 + (y - y0) * e, behavior: "instant" }); if (k < 1) requestAnimationFrame(step); else glide = null; };   // ("instant": the page's own smooth scrolling, set for the whole site, would otherwise start again from wherever it was, every frame, and stutter: Divya, 12 Dec, "the scrolling is not smooth")
+      snapping = true; clearTimeout(settle);
+      const done = () => { snapping = false; };
+      if (lenis) { lenis.scrollTo(y, { duration: 0.95, easing: ease, lock: true, force: true, onComplete: done }); return; }
+      const y0 = scrollY, t0 = performance.now(), ms = 900;              // (until Lenis has come: the same glide, by hand)
+      const step = (t) => { const k = Math.min(1, (t - t0) / ms); scrollTo({ top: y0 + (y - y0) * ease(k), behavior: "instant" }); if (k < 1) requestAnimationFrame(step); else done(); };
       requestAnimationFrame(step);
     };
     const turn = (dir) => { const ys = stopsY(), i = nowAt(ys), j = clamp(i + dir, 0, ys.length - 1); if (j !== i) glideTo(ys[j]); };
-    addEventListener("wheel", (e) => {
-      if (!active() || e.ctrlKey) return;
+    const settleNow = () => {                                             // the wheel has stopped: on to the next part, or back
+      if (snapping || !lenis) return;
+      const ys = stopsY(), here = ys[from], d = lenis.targetScroll - here;
+      if (Math.abs(d) < 1) return;
+      const next = ys[clamp(from + Math.sign(d), 0, ys.length - 1)];
+      glideTo(Math.abs(d) / Math.max(1, Math.abs(next - here)) > 0.04 ? next : here);
+    };
+    import("../vendor/lenis/lenis.mjs").then(({ default: Lenis }) => {
+      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true, syncTouch: false, autoRaf: false, anchors: false,
+        prevent: (node) => !!(node.classList && node.classList.contains("panel") && node.scrollHeight > node.clientHeight + 4),   // (a card whose words scroll keeps its own scrolling)
+        virtualScroll: (v) => {
+          if (!active() || v.event.ctrlKey || !v.event.type.includes("wheel")) return false;   // (touch: the swipes, below)
+          const now = performance.now(), fresh = now - lastWheel > 260; lastWheel = now;
+          if (snapping) return false;                                       // (on its way to a part: the rest of that turn of the wheel is let go)
+          const ys = stopsY();
+          if (fresh) from = nowAt(ys, lenis.targetScroll);
+          v.deltaY = clamp(lenis.targetScroll + v.deltaY, ys[Math.max(0, from - 1)], ys[Math.min(ys.length - 1, from + 1)]) - lenis.targetScroll;   // (never past the next part)
+          clearTimeout(settle); settle = setTimeout(settleNow, 150);
+          return true;
+        } });
+      const tick = (t) => { lenis.raf(t); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }).catch((e) => console.warn(e));
+    addEventListener("wheel", (e) => {                                    // (only until Lenis has come)
+      if (lenis || !active() || e.ctrlKey) return;
       e.preventDefault();
       const now = performance.now(), fresh = now - lastWheel > 220; lastWheel = now;
-      if (glide || !fresh || Math.abs(e.deltaY) < 2) return;
+      if (snapping || !fresh || Math.abs(e.deltaY) < 2) return;
       turn(e.deltaY > 0 ? 1 : -1);
     }, { passive: false });
-    // (a card or a page whose words are longer than the screen scrolls them first, and a swipe at its end goes on to the
-    // next part; Nenai's drawing, on a phone, is moved sideways with a finger, 12 Dec)
+    // (a card whose words are longer than the screen scrolls them first, and a swipe at its end goes on to the next part)
     addEventListener("touchstart", (e) => {
-      const t = e.target.closest ? e.target : null, sc = t && t.closest(".panel, .nsheet");
+      const t = e.target.closest ? e.target : null, sc = t && t.closest(".panel");
       scroller = sc && sc.scrollHeight > sc.clientHeight + 4 ? sc : null;
       atTop = !scroller || scroller.scrollTop <= 1; atEnd = !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-      sideways = !!(t && t.closest(".nfig")); axis = "";
+      sideways = false; axis = "";
       ty0 = active() ? e.touches[0].clientY : null; tx0 = e.touches[0].clientX; swiped = false;
     }, { passive: true });
     addEventListener("touchmove", (e) => {
       if (ty0 === null || !active()) return;
       const dy = ty0 - e.touches[0].clientY, dx = tx0 - e.touches[0].clientX;
       if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (sideways && axis !== "y") return;                                 // (the drawing slides along)
+      if (sideways && axis !== "y") return;
       if (scroller && !((dy > 0 && atEnd) || (dy < 0 && atTop))) return;   // (its own words scroll)
       e.preventDefault();
-      if (!swiped && !glide && Math.abs(dy) > 40) { swiped = true; turn(dy > 0 ? 1 : -1); }
+      if (!swiped && !snapping && Math.abs(dy) > 40) { swiped = true; turn(dy > 0 ? 1 : -1); }
     }, { passive: false });
     addEventListener("touchend", () => { ty0 = null; }, { passive: true });
     addEventListener("keydown", (e) => {
       if (!active() || e.altKey || e.ctrlKey || e.metaKey) return;
       const k = e.key;
-      if (["ArrowDown", "PageDown", " "].includes(k)) { e.preventDefault(); if (!glide) turn(1); }
-      else if (["ArrowUp", "PageUp"].includes(k)) { e.preventDefault(); if (!glide) turn(-1); }
+      if (["ArrowDown", "PageDown", " "].includes(k)) { e.preventDefault(); if (!snapping) turn(1); }
+      else if (["ArrowUp", "PageUp"].includes(k)) { e.preventDefault(); if (!snapping) turn(-1); }
       else if (k === "Home") { e.preventDefault(); glideTo(0); }
       else if (k === "End") { e.preventDefault(); glideTo(stopsY().pop()); }
+    });
+    // a link to one of the parts ("See what she keeps", "How to talk to her"): a glide there, not a jump
+    document.addEventListener("click", (e) => {
+      const a = active() && e.target.closest && e.target.closest('a[href^="#"]'), el = a && a.getAttribute("href").length > 1 && document.getElementById(a.getAttribute("href").slice(1));
+      const k = el ? sections.findIndex((q) => q.el === el) : -1;
+      if (k < 0) return;
+      e.preventDefault(); glideTo(stopsY()[k]);
     });
   }
   function where() {
@@ -333,6 +499,8 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
   canvas.addEventListener("click", (e) => {
     if (!landed) return;
     const r = aimRay(e.clientX, e.clientY);
+    if (nen && nen.g.visible && r.intersectObject(nen.g, true).length) { handshake(); return; }
+    if (nenW > 0.6 && curlAt(r)) setTimeout(handshake, 500);
     const hit = r.intersectObjects(seen(), false)[0];
     if (hit) return onPhone && onPhone(hit.object.userData.item.i);
     if (balloon.visible && popped < 0 && walker.visible) {               // her balloon, popped: a click on it, or just beside it
@@ -356,7 +524,8 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     const t = performance.now();
     if (t - lastLook < 110) return;
     lastLook = t;
-    const who = curlAt(aimRay(e.clientX, e.clientY));
+    const ray0 = aimRay(e.clientX, e.clientY), who = curlAt(ray0);
+    nenHover = !!(nen && nen.g.visible && ray0.intersectObject(nen.g, true).length);
     const m = who ? who.m : null;
     if (m && m !== overCurl && performance.now() > reactUntil) m.showFace("wow", 0.9);
     overCurl = m;
@@ -367,6 +536,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     const dash = cast.find((q) => q.C.id === "dash");
     if (turnOf++ % 2 && dash) perform(dash); else if (place === "front") act(c, ["hello", "look_around", "nod"][turnOf % 3]);
   }, 5200);
+  setInterval(() => { if (document.hidden || heroW < 0.9 || !free(2600)) return; act(c, ["look_around", "giggle", "hello", "idea"][heroIdle++ % 4]); }, 6500);
   Promise.race([castReady, new Promise((r) => setTimeout(r, 12000))]).then(() => {
     for (const q of cast) { q.g.position.set(0, -60 * H, 0); q.g.visible = true; }
     setTimeout(() => { T0 = 1; showT = skip ? WHOLE + 0.6 : 0; }, skip ? 300 : 900);   // (skip: from option 2, where her name was built already)
@@ -391,9 +561,11 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     } else if (!film.paused) film.pause();
     if (kind === "know") { act(c, "nod"); setTimeout(() => say("main", "Ask me!", "heh"), 500); }
     if (kind === "last") { c.showFace("love", 2.2); setTimeout(() => say("main", "Aww.", "aww"), 600); }
+    if (kind === "hero") { act(c, "hello"); say("main", "Hello!"); }       // (option 2: her own page, and she says hello)
+    if (kind === "nenai") setTimeout(() => { if (sections[now] && sections[now].kind === "nenai") handshake(); }, 750);
   }
 
-  const camNow = { x: 0, y: 0, d: 10, az: 0, el: 0, sh: 0 }, tmp = new THREE.Vector3();
+  const camNow = { x: 0, y: 0, d: 10, az: 0, el: 0, sh: 0, w: 9, vy: 0 }, tmp = new THREE.Vector3();
   let last = performance.now(), first = true, yaw = 0, lean = 0;
   let drawn = 0;
   function frame(t) {
@@ -410,18 +582,18 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     if (!landed && tau >= WHOLE) { landed = true; if (onLanded) onLanded(); }                            // seconds since her name began to arrive
     const intro = (1 - smooth(clamp(tau / WHOLE, 0, 1))) * (1 - clamp(f * 2.5, 0, 1));
     const far = Math.sin(Math.PI * u) * Math.min(2, (Math.abs(b[0] - a[0]) / H) * 0.2);
-    const want = { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), d: lerp(a[2], b[2], u) + far, az: lerp(a[3], b[3], u), el: lerp(a[4], b[4], u), sh: lerp(a[5], b[5], u) };
+    const want = { x: lerp(a[0], b[0], u), y: lerp(a[1], b[1], u), d: lerp(a[2], b[2], u) + far, az: lerp(a[3], b[3], u), el: lerp(a[4], b[4], u), sh: lerp(a[5], b[5], u), w: lerp(a[6], b[6], u), vy: lerp(a[7], b[7], u) };
     const k = first ? 1 : 1 - Math.exp(-dt * 3.4);
     for (const key in want) camNow[key] += (want[key] - camNow[key]) * k;
     first = false;
-    const narrow = W / Hh < 1.7 ? 1.7 / (W / Hh) : 1;
+    const narrow = Math.max(1, camNow.w / (2 * Math.tan(rad(15)) * camNow.d * (W / Hh)));   // (far enough out for all it must hold: as before, unless a part asks for more)
     const az = rad(camNow.az - 8 * intro) + mouse.x * 0.14, el = rad(camNow.el) - mouse.y * 0.06, d = camNow.d * H * narrow;
     camNow.x += 0;
     const lookX = camNow.x;
     cam.position.set(lookX + Math.sin(az) * Math.cos(el) * d, camNow.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
     cam.lookAt(tmp.set(lookX, camNow.y, 0));
     const cover = foot ? Math.max(0, innerHeight - foot.getBoundingClientRect().top) : 0;   // as the foot of the page comes up over the room, the room moves up with it, so she still looks over its edge
-    cam.setViewOffset(W, Hh, -camNow.sh * W, cover * 0.62, W, Hh);
+    cam.setViewOffset(W, Hh, -camNow.sh * W, cover * 0.62 - camNow.vy * Hh, W, Hh);
     cam.updateMatrixWorld();
     sun.position.set(camNow.x - 0.6 * H, 6 * H, 1.6 * H); sun.target.position.set(camNow.x, 0, 0); sun.target.updateMatrixWorld();
     stage.floor.position.x = camNow.x;
@@ -520,7 +692,7 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     else { pos = clamp(g, -0.6, gN - 1 + 1.2); shotNow = clamp(Math.round(pos), 0, shots.length - 1); part = partOf[shotNow]; }
     let hover = null;
     if (mouse.in && inG) { const hit = aimRay(mouse.cx, mouse.cy).intersectObjects(seen(), false)[0]; if (hit) hover = hit.object.userData.item; }
-    canvas.style.cursor = hover ? "zoom-in" : overCurl ? "pointer" : "";
+    canvas.style.cursor = hover ? "zoom-in" : overCurl || nenHover ? "pointer" : "";
     for (const it of phones) {
       const i = it.i, P = it.g;
       it.front = false;
@@ -607,7 +779,9 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
         popY += ((end ? 1 : 0) - popY) * (1 - Math.exp(-dt * (end ? 5 : 9)));
         walker.position.set(SPOT.x, SPOT.y - (end ? lerp(1.5, -0.02, Math.min(1, popY * 1.08)) : popY * 0.1) * H, SPOT.z);
         if (stepMesh) stepMesh.visible = popY < 0.5 && !end;
-        if (end) { wantLean = 0.2; face += -0.5; } else face += 0.45;
+        if (end) { wantLean = 0.2; face += -0.5; }
+        else face += 0.45 * clamp(1 - heroW - nenW, 0, 1) + heroW * mouse.x * 0.85 + nenW * (0.5 + (hs >= 0 ? 0.3 : 0));   // (on her own page she turns to follow you; on Nenai's, to Nenai)
+        wantLean -= heroW * mouse.x * 0.1;
         if (inG && !after) dress(part);
       }
       if (inG && !after && wornWant !== shotNow + ":" + part && (gallery !== "deck" || out > 0.9)) { wornWant = shotNow + ":" + part; const dd = shotNow === firstOf[part] ? DOES[part] : ["nod"]; act(c, dd[0], dd[1]); if (shotNow === firstOf[part] && WORDS[part]) setTimeout(() => say("main", WORDS[part][0], WORDS[part][1]), 450); }
@@ -621,7 +795,23 @@ export async function startScene({ canvas, sections, shots, parts, film, gallery
     lean += (wantLean - lean) * Math.min(1, dt * 7);
     turn.rotation.y = yaw; walker.rotation.z = lean;
     wardrobe.step(dt);
+    lastPages(dt, t, f);
     stage.render(dt);
+    if (gallery === "slide" && drawn === 2) warmPhones();
+  }
+  // (option 2: every phone drawn once, plain and see-through, while her app's part is still out of sight: as it is first
+  // made ready, and again once all the screens' pictures have come. The first time a part's phones came into view,
+  // mid-glide, the drawing caught for a tenth of a second (Divya, 12 Dec: "the scroll is not smooth"). Then the window
+  // is drawn as it was.)
+  function warmPhones() {
+    const keep = phones.map((it) => [it.g.visible, ...[it.body.material, it.screen.material].map((m) => [m.opacity, m.transparent, m.depthWrite])]);
+    for (const it of phones) it.body.frustumCulled = it.screen.frustumCulled = false;   // (drawn even where they wait, out of view)
+    for (const see of [false, true]) {
+      for (const it of phones) { it.g.visible = true; for (const m of [it.body.material, it.screen.material]) { m.transparent = see; m.opacity = see ? 0.5 : 1; m.depthWrite = !see; } }
+      stage.render(0);
+    }
+    phones.forEach((it, k) => { const [v, b, sc] = keep[k]; it.g.visible = v; it.body.frustumCulled = it.screen.frustumCulled = true; [[it.body.material, b], [it.screen.material, sc]].forEach(([m, w]) => { m.opacity = w[0]; m.transparent = w[1]; m.depthWrite = w[2]; }); });
+    stage.render(0);
   }
   requestAnimationFrame(frame);
   return {

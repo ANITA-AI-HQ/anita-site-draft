@@ -33,8 +33,7 @@ main{position:relative;z-index:2;pointer-events:none}
 #top .panel{top:auto;bottom:84px;transform:none;width:auto;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 #top:not(.here) .panel{transform:translateY(14px)}
 #top .tag{font:600 clamp(18px,1.6vw,23px)/1.2 var(--display);letter-spacing:-.015em;margin:0}
-#who .panel{padding:24px 26px;margin-left:-26px;border-radius:24px;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px -30px rgba(12,13,16,.35);width:min(400px,32vw)}
-#who{--tall:92vh}#film{--tall:110vh}#know,#last{--tall:100vh}
+#film{--tall:110vh}#know,#last{--tall:100vh}
 #know .panel{width:min(520px,40vw)}
 #know .qa div{padding:10px 0}#know .qa dt{font-size:14.5px}#know .qa dd{font-size:13.5px}
 .again{position:fixed;right:22px;bottom:18px;z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:rgba(255,255,255,.85);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:opacity .4s,transform .2s}
@@ -51,62 +50,67 @@ main{position:relative;z-index:2;pointer-events:none}
 .say-bubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:11px;height:11px;margin-left:-5.5px;background:#fff;transform:rotate(45deg);box-shadow:1px 1px 0 0 var(--rule)}
 .say-bubble.on{opacity:1;transform:translate(-50%,calc(-100% - 12px)) scale(1)}
 
-/* her memory: Nenai (Divya, 11-12 Dec), two pages of the whole window, centred: not a card at the side, as her app's
-   parts are. Over the 3D, which waits behind; the bar at the top stays over it. Its marks: Curl's blue, as on ANITA's
-   board (a full square: works today; half: a draft) */
-.part.npage{--tall:100vh}
-.nsheet{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:clamp(84px,12vh,120px) var(--pad) clamp(56px,9vh,92px);background:rgba(255,255,255,.965);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
-.part.npage.here .nsheet{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s .08s,visibility 0s}
-.nin{width:min(1180px,100%);margin:auto;text-align:center;transform:translateY(12px);transition:transform .7s .08s cubic-bezier(.2,.7,.2,1)}
-.part.npage.here .nin{transform:none}
-.nk{display:inline-flex;align-items:center;gap:9px;font:600 11.5px/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:0 0 16px}
-.nk i{width:8px;height:8px;transform:rotate(45deg);background:var(--blue)}
-.nin h2{font:700 clamp(28px,3.3vw,48px)/1.06 var(--display);letter-spacing:-.032em;margin:0 auto;max-width:17em;text-wrap:balance}
-.nlead{max-width:44em;margin:16px auto 0;font-size:clamp(15px,1.15vw,17.5px);line-height:1.55;color:var(--soft);text-wrap:pretty}
-.nfig{margin:clamp(22px,4vh,40px) auto 0;width:min(1180px,100%)}
-.nfig img{width:100%;height:auto}
-.nacts{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:clamp(14px,3vh,26px)}
-.nacts .pill{height:42px;padding:0 20px;font-size:14px}
-.ntag{font:600 11px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);background:var(--blue-wash);padding:6px 9px;border-radius:99px}
-.ncols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.2vw,28px);max-width:980px;margin:clamp(24px,4.5vh,40px) auto 0;text-align:left}
-.ncol{display:flex;flex-direction:column;gap:14px;padding:clamp(18px,2vw,26px);border-radius:26px;background:var(--mist);border:1px solid var(--rule)}
-.nl{font:600 11px/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.ncard{border-radius:18px;padding:16px 16px 13px;box-shadow:0 18px 40px -24px rgba(12,13,16,.45)}
-.nchat{background:#fff;border:1px solid var(--rule);display:grid;gap:8px}
-.nchat .nlab{font:600 10.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
-.nchat p{margin:0;font-size:14px;line-height:1.4;padding:8px 12px;border-radius:14px;max-width:92%}
-.nchat .me{justify-self:end;background:var(--ink);color:#fff}
-.nchat .it{justify-self:start;background:var(--blue-wash);color:var(--ink)}
-.nchat .used{padding:9px 0 0;border-radius:0;max-width:none;border-top:1px dashed var(--rule);font:600 10.5px/1.4 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
-.nchat .used i{display:inline-block;width:6px;height:6px;margin-right:8px;transform:rotate(45deg);background:var(--blue);vertical-align:1px}
-.nmem{background:#0F0F13;color:#F2F0EA;font-family:var(--text)}
-.nmem .when{display:flex;justify-content:space-between;align-items:center;gap:8px;font:500 11px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#8A8896;white-space:nowrap}
-.nmem .when span{overflow:hidden;text-overflow:ellipsis}
-.nmem .when em{font-style:normal;font-weight:700;color:#0A0A0C;background:linear-gradient(100deg,#FFB15C,#FF4F9A 38%,#8A6CFF 72%,#3FE0FF);padding:2px 7px;letter-spacing:.06em}
-.nmem .words{margin:12px 0 12px;font:400 19px/1.3 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.01em}
-.nmem .date{font:500 11.5px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#A9A7B4;border-top:1px solid #24242C;padding-top:9px}
-.nsay{margin:2px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
-.nsay b{color:var(--ink);font-weight:650}
-.nst{margin:auto 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding-top:12px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--soft)}
-.nst i{width:8px;height:8px;flex:none}
-.nst.ok i{background:var(--blue)}
-.nst.half i{background:linear-gradient(90deg,var(--blue) 50%,transparent 50%);box-shadow:inset 0 0 0 1.2px var(--blue)}
-.nst b{margin-left:auto;font:600 11px/1 var(--text);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-body:has(.part.npage.here) .count{opacity:0}
-html.dark .nsheet{background:rgba(6,7,10,.965)}html.dark .nlead,html.dark .nsay,html.dark .nst{color:#9BA2B0}html.dark .nk,html.dark .nl{color:#7d8492}
-html.dark .ncol{background:#101218;border-color:#22252d}html.dark .nchat{background:#171a21;border-color:#262a33}
-html.dark .nchat .it{background:#0d2a33;color:#F1F3F7}html.dark .nchat .me{background:#fff;color:#0C0D10}
-html.dark .nst{border-color:#22252d}html.dark .nst b{color:#F1F3F7}html.dark .nsay b{color:#F1F3F7}
-html.dark .nacts .pill.plain{background:#14161c;border-color:#2a2e36;color:#F1F3F7}
-/* (on a phone: the drawing at a size it can be read, moved along with a finger; the page's words above it, smaller) */
+/* her first words (Divya, 12 Dec, later: "in the middle, like the main thing; Curl interactive, as she is the main one;
+   set apart from the parts above"): the whole window, her words centred above and below her, she in the middle (3D) */
+.part.hero{--tall:100vh}
+.hwrap,.nwrap{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:clamp(84px,12vh,112px) var(--pad) clamp(18px,3.6vh,36px);pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.part.here .hwrap,.part.here .nwrap{opacity:1;transform:none;transition-delay:.12s}
+.hwrap{text-align:center}
+.hwrap h1{font:700 clamp(30px,3.5vw,52px)/1.04 var(--display);letter-spacing:-.035em;max-width:15em;margin:0 auto;text-wrap:balance}
+.hsub{margin:12px 0 0;font:600 clamp(16px,1.3vw,19px)/1.4 var(--display);letter-spacing:-.01em}
+.hsub b{display:block;color:var(--blue);font-weight:600}
+.hbot{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:760px}
+.hlead{margin:0;font-size:15.5px;line-height:1.5;color:var(--soft);text-wrap:balance}
+.hwrap .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
+.hwrap .acts .pill{height:42px;padding:0 18px;font-size:14px}
+.hwrap .speaks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 30px;list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--rule);font:600 14.5px/1.25 var(--display)}
+.hwrap .speaks small{display:block;font:450 12.5px/1.3 var(--text);color:var(--faint)}
+
+/* her memory: Nenai (Divya, 12 Dec, later: "show Curl and Nenai shaking hands, a character each, like this"): a line, a
+   row for each, and the two of them below (3D, scene.js), joined by a line with a link on it (drawn by scene.js) */
+.part.npair{--tall:100vh}
+.ntop{width:min(560px,100%)}
+.nk{display:flex;align-items:center;gap:9px;font:600 11.5px/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:0 0 14px}
+.nk i{width:8px;height:8px;transform:rotate(45deg);background:linear-gradient(135deg,#FFB15C,#FF4F9A)}
+.ntop h2{font:300 clamp(30px,3.4vw,50px)/1.06 var(--display);letter-spacing:-.035em;margin:0}
+.ntop h2 b{display:block;font-weight:700}
+.nrows{display:grid;gap:10px;margin-top:clamp(16px,3vh,26px);pointer-events:auto}
+.nrow{display:flex;align-items:center;gap:16px;padding:12px 14px 12px 16px;border-radius:18px;background:rgba(255,255,255,.92);border:1px solid var(--rule);text-decoration:none;color:inherit;box-shadow:0 10px 26px -22px rgba(12,13,16,.5);transition:transform .2s,border-color .2s}
+a.nrow:hover{transform:translateY(-2px);border-color:#d6d6d0}
+.nic{width:40px;height:40px;flex:none;border-radius:11px}
+.nmark{display:grid;place-items:center;background:#0F0F13}.nmark svg{width:26px;height:26px}
+.nname{display:grid;gap:3px;margin-right:auto}
+.nname b{font:600 16px/1.1 var(--display)}
+.nname small{font:600 10.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.nend{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;margin-left:8px;position:relative}
+.nend::before{content:"";position:absolute;left:-14px;top:-6px;bottom:-6px;width:1px;background:var(--rule)}
+.nend svg{width:18px;height:18px}
+.nend.ok{background:var(--blue-wash);color:var(--blue)}.nend.go{color:var(--faint)}
+.narc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.narc .ln{fill:none;stroke:#9DD9EE;stroke-width:1.6;transition:stroke-width .3s}
+.narc circle{fill:#9DD9EE}
+.npair.lit .narc .ln{stroke:url(#narcg);stroke-width:2.4;stroke-dasharray:6 7;animation:narc 1s linear infinite}
+.npair.lit .narc circle{fill:#FF4F9A}
+@keyframes narc{to{stroke-dashoffset:-26}}
+.nlink{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;display:grid;place-items:center;border-radius:50%;background:#fff;border:1px solid #CDEBF5;color:#4DB8DC;box-shadow:0 8px 20px -12px rgba(12,13,16,.4);transition:transform .3s cubic-bezier(.3,1.6,.5,1),color .3s,border-color .3s}
+.nlink svg{width:17px;height:17px}
+.npair.lit .nlink{color:#FF4F9A;border-color:#FFC7DD;transform:scale(1.18)}
+.nbot{display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+.nbot .pill{height:46px;padding:0 26px;font-size:14.5px}
+.ntag{margin:0;font-size:12.5px;color:var(--faint)}
+body:has(.part.npair.here) .count,body:has(.part.hero.here) .count{opacity:0}
+html.dark .hwrap .speaks{border-color:#2a2e36}html.dark .hlead{color:#9BA2B0}
+html.dark .nrow{background:rgba(20,22,28,.9);border-color:#2a2e36}html.dark .nend::before{background:#2a2e36}html.dark .nend.ok{background:#0d2a33}
+html.dark .nlink{background:#14161c;border-color:#1f4a59}
 @media (max-width:760px){
-  .nsheet{align-items:flex-start;padding:128px 18px calc(28px + env(safe-area-inset-bottom))}
-  .nin{text-align:left}.nin h2{font-size:26px;margin:0}.nlead{margin-left:0;font-size:15px}
-  .nfig{overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;-webkit-overflow-scrolling:touch}.nfig::-webkit-scrollbar{display:none}
-  .nfig img{width:900px;max-width:none}
-  .nacts{justify-content:flex-start}
-  .ncols{grid-template-columns:minmax(0,1fr);margin-top:20px}
-  .nmem .words{font-size:17px}
+  .hwrap,.nwrap{padding:112px 18px calc(14px + env(safe-area-inset-bottom))}
+  .hwrap h1{font-size:27px}.hsub{font-size:15px;margin-top:8px}
+  .hlead{display:none}.hbot{gap:10px}
+  .hwrap .acts .pill{height:38px;padding:0 14px;font-size:13px}
+  .hwrap .speaks{gap:2px 16px;padding-top:8px;font-size:13px}.hwrap .speaks small{font-size:11px}
+  .ntop h2{font-size:26px}.nk{margin-bottom:10px}
+  .nrow{padding:9px 10px 9px 12px;gap:12px;border-radius:15px}.nic{width:34px;height:34px}.nname b{font-size:15px}
+  .nbot .pill{height:42px}
 }
 
 /* phones and narrow windows: each part's words in a card along the foot of the screen, her 3D above it */

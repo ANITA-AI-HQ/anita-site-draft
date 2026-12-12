@@ -719,28 +719,46 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // they hop down off her name, which stays where it is, outside the fence (Divya, 11 Dec)
     for (const q of crew) q.m.play("jump");
     c.play("jump");
-    // (Divya, 11-12 Dec: they land in one straight line in front of her name, evenly apart, facing us, and the camera comes
-    // in close on them, tiny as they are; her name lies down behind them, turned to us, so that it reads C U R L)
-    const RVI = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO).normalize(), FWI = new THREE.Vector3(ISO.x, 0, ISO.z).normalize();
-    const YAWI = Math.atan2(FWI.x, FWI.z), WBASE = new THREE.Vector3(O.x, FLOOR, O.z + ZL), LCEN = WBASE.clone().addScaledVector(FWI, 2.8 * S);
-    const LINEP = [-1.425, -0.475, 0.475, 1.425].map((d) => LCEN.clone().addScaledVector(RVI, d * S));   // C, U, R, L
-    { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone();
-      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], LINEP[i], e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, YAWI, e); }); pos.lerpVectors(mp0, LINEP[3], e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = YAWI; }); }
-    // (in close on the four of them, her name just behind them; on a wide window a little right of the middle, clear of the
-    // words at the top left; on a phone, far enough out for the whole line)
-    const lineView = () => {
-      const a = (canvas.clientWidth || 1) / (canvas.clientHeight || 1), z = Math.max(5.0 * H, (4.4 * H) / (a * (a < 1 ? 1.3 : 1)));
-      const f = LCEN.clone(); if (a > 1.2) f.addScaledVector(RVI, -0.13 * z * a);
-      focus = f; zoomTo = z;
+    // (Divya, 11 Dec: they land in one straight line in front of her name, evenly apart, and then dance, each her own
+    // way, until it is her turn to walk in)
+    const LINEZ = O.z + ZL + 1.75 * S, LINEX = [-1.425, -0.475, 0.475, 1.425].map((d) => O.x + d * S);   // (closer: Divya, 11 Dec)   // C, U, R, L
+    // her name lies down flat on the grass outside the fence, face up, so it reads CURL from above (Divya, 11 Dec; 12 Dec:
+    // "I liked the previous angle", so as it was, not turned): each letter tips over backwards on its bottom edge, and the
+    // word settles a little smaller and a step forward. lieAt: where a letter is, e of the way down (1: flat)
+    const SMALL = 0.75, FWD = 0.9 * S, WBASE = new THREE.Vector3(O.x, FLOOR, O.z + ZL), H0 = LET.map((L) => L.g.position.clone());
+    const lieAt = (L, i, e) => {
+      const f = lerp(1, SMALL, e), a = e * Math.PI / 2, half = (L.h / 2) * U * f, dd = (EX.depth / 2) * U * f, z0 = WBASE.z + FWD * e;
+      L.g.scale.setScalar(U * f); L.g.rotation.set(-a, 0, 0);
+      L.g.position.set(WBASE.x + (H0[i].x - WBASE.x) * f, FLOOR + half * Math.cos(a) + dd * Math.sin(a), z0 - dd - half * Math.sin(a) + dd * Math.cos(a));
     };
-    lineView();
+    // (12 Dec: "each letter clearly visible from the top", which it was not as the house came: her name lay half off the
+    // left of the window, under "scroll to move on".) So the camera comes straight onto her name lying there and the four
+    // in front of it, all of it in the middle of the window, clear of the words at the top left and at the foot
+    const wordView = () => {
+      const R = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO).normalize(), Uv = new THREE.Vector3().crossVectors(ISO, R).normalize();
+      let r0 = 1e9, r1 = -1e9, u0 = 1e9, u1 = -1e9;
+      const v = new THREE.Vector3(), box = new THREE.Box3(), take = (q) => { const r = q.dot(R), u = q.dot(Uv); r0 = Math.min(r0, r); r1 = Math.max(r1, r); u0 = Math.min(u0, u); u1 = Math.max(u1, u); };
+      const keep = LET.map((L) => [L.g.position.clone(), L.g.rotation.clone(), L.g.scale.clone()]);
+      LET.forEach((L, i) => { lieAt(L, i, 1); L.g.updateMatrixWorld(true); box.setFromObject(L.g); for (let k = 0; k < 8; k++) take(v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z)); });
+      LET.forEach((L, i) => { L.g.position.copy(keep[i][0]); L.g.rotation.copy(keep[i][1]); L.g.scale.copy(keep[i][2]); L.g.updateMatrixWorld(true); });
+      for (const x of LINEX) for (const y of [0, H]) for (const dx of [-0.4 * H, 0.4 * H]) for (const dz of [-0.4 * H, 0.4 * H]) take(v.set(x + dx, y, LINEZ + dz));
+      const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, a = w / h, k = a < 1 ? 1.3 : 1;
+      const T = Math.max((u1 - u0) / (a < 1 ? 0.5 : 0.56), (r1 - r0) / (a * (a < 1 ? 0.88 : 0.6)));   // (how much of the window it has: its middle, not under the words)
+      const dx = a > 1.2 ? 0.06 * T * a : 0, dy = 0.05 * T;                 // (a little right of the middle on a wide window, a little above it)
+      const mid = R.clone().multiplyScalar((r0 + r1) / 2 - dx).addScaledVector(Uv, (u0 + u1) / 2 - dy);
+      focus = mid.addScaledVector(ISO, (0.5 * H - mid.y) / ISO.y); zoomTo = T / k;
+    };
+    { const l0 = crew.map((q) => q.lift), p0 = crew.map((q) => q.pos.clone()), m0 = lift, mp0 = pos.clone();
+      const spot = (i) => new THREE.Vector3(LINEX[i], 0, LINEZ);
+      wordView();
+      await tween(0.8, (k) => { const e = io(k); crew.forEach((q, i) => { q.pos.lerpVectors(p0[i], spot(i), e); q.lift = l0[i] * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; q.wantYaw = lerp(q.yaw, 0.35, e); }); pos.lerpVectors(mp0, spot(3), e); lift = wantLift = m0 * (1 - e) + Math.sin(k * Math.PI) * 0.25 * H; wantYaw = 0.35; }); }
     crew.forEach((q) => { q.lift = 0; }); lift = wantLift = 0;
     // each then keeps on being who she was on her name, until it is her turn to walk in (Divya, 11 Dec: not all the same
     // dance): the one in the cap, who jumped down onto the C, keeps hopping; the one in headphones, who sat in the U
     // swinging her legs, dances to her music; the skater skates little rounds on the spot; and she, with the balloon,
     // who said hello from the l, waves to us
     const party = new Set([...crew, "me"]);
-    { const SKATE = { c: LINEP[2].clone().addScaledVector(FWI, 0.45 * S), r: 0.16 * S, th: -Math.PI / 2 };   // (a small round, clear of the two beside her)
+    { const SKATE = { c: new THREE.Vector3(LINEX[2], 0, LINEZ + 0.45 * S), r: 0.16 * S, th: -Math.PI / 2 };   // (a small round, clear of the two beside her)
       const plays = { dash: ["hop", "excited", "hop", "idea"], bop: ["dance"], me: ["hello", "love", "giggle", "love"] }, every = { dash: 1.3, bop: 2.4, me: 2.0 };
       const next = { dash: 0, bop: 0.3, me: 0.6 }, n = { dash: 0, bop: 0, me: 0 };
       bop.m.showFace("joy", 3);
@@ -753,7 +771,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
           const q = id === "me" ? "me" : crew.find((x) => x.C.id === id); if (!party.has(q)) continue;
           if ((next[id] -= dt) > 0) continue;
           next[id] = every[id]; const mv = plays[id][n[id]++ % plays[id].length];
-          if (q === "me") { c.play(mv); wantYaw = YAWI; } else { q.m.play(mv); q.wantYaw = YAWI; }
+          if (q === "me") { c.play(mv); wantYaw = 0.35; } else { q.m.play(mv); q.wantYaw = 0.35; }
         }
         if (party.has(zip)) {
           SKATE.th += dt * 1.7; const x = SKATE.c.x + SKATE.r * Math.cos(SKATE.th), z = SKATE.c.z + SKATE.r * Math.sin(SKATE.th);
@@ -764,19 +782,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       };
       zip.m.play("idle"); zip.m.showFace("giggle", 2);
       requestAnimationFrame(run); }
-    // her name lies down flat on the grass outside the fence, face up and turning to us as it goes down, so that from the
-    // camera it reads C U R L straight across (Divya, 11-12 Dec): each letter tips over backwards on its bottom edge, and
-    // the word settles a little smaller and a step forward
-    { const SMALL = 0.62, base = WBASE, fwd = 1.1 * S, h0 = LET.map((L) => L.g.position.clone()), PHI = Math.atan2(-RVI.z, RVI.x);
-      await tween(1.6, (k) => {
-        const e = io(k), f = lerp(1, SMALL, e), a = e * Math.PI / 2, ph = PHI * e, cs = Math.cos(ph), sn = Math.sin(ph);
-        LET.forEach((L, i) => {
-          const half = (L.h / 2) * U * f, dd = (EX.depth / 2) * U * f;
-          const lx = (h0[i].x - base.x) * f, ly = FLOOR + half * Math.cos(a) + dd * Math.sin(a), lz = fwd * e - dd - half * Math.sin(a) + dd * Math.cos(a);
-          L.g.scale.setScalar(U * f); L.g.rotation.order = "YXZ"; L.g.rotation.set(-a, ph, 0);
-          L.g.position.set(base.x + lx * cs + lz * sn, ly, base.z - lx * sn + lz * cs);
-        });
-      });
+    { await tween(1.6, (k) => { const e = io(k); LET.forEach((L, i) => lieAt(L, i, e)); });
       if (sound) sound.note(392, 0.6); }
     await wait(0.6);
 
@@ -788,7 +794,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // walks through a wall, a door, a sofa or anybody.
     const NODES = {
       OUT: [2.1, 2.5], STEPN: [2.1, 1.4], D1: [2.1, 0.8], D2: [2.1, 0.2], D3: [2.1, -0.45],
-      LC1: [2.15, -2.0], LC2: [2.15, -4.3], LVB: [0.0, -4.3], LV: [-0.1, -3.6], SB: [-0.13, -2.6], LV2: [-0.6, -4.6], HW2: [-2.6, -5.5], HC: [0, -6.0],
+      LC1: [2.15, -2.0], LC2: [2.15, -4.3], LVB: [0.0, -4.3], LV: [-0.1, -3.6], SB: [-0.13, -2.6], SB2: [-0.1, -3.2], LV2: [-0.6, -4.6], HW2: [-2.6, -5.5], HC: [0, -6.0],
       HW: [-5.0, -5.9], S1: [-5.8, -5.2], S2: [-5.8, -4.3], S3: [-5.8, -3.3], DESK: [-5.85, -2.6],
       B1: [-4.0, -6.0], B2: [-4.4, -7.0], B3: [-4.4, -7.8], BED,
       DR1: [1.0, -6.0], DR2: [-0.6, -6.2], DR3: [-1.0, -7.0], DRESS, WARD: [-0.8, -10.75], RAIL: [-0.45, -9.3], RUG: [-1.0, -9.3],
@@ -796,7 +802,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         // (DB: where the camera sees her whole, Divya 12 Dec)
       KG: [3.0, -0.5], KA: [3.7, -0.55], K0: [4.3, -1.3], KM: [5.8, -1.6], COOK: [6.3, -2.75], K2: [5.95, -4.1], K1: [5.6, -5.0], WIN: [5.0, -1.25], STOOL: [5.0, -0.55],
     };
-    const EDGES = ("OUT-STEPN STEPN-D1 D1-D2 D2-D3 D3-LC1 LC1-LC2 LC2-LVB LVB-LV LV-SB LVB-LV2 LV2-HW2 LVB-HC HW2-HC HW2-HW HW-S1 S1-S2 S2-S3 S3-DESK " +
+    const EDGES = ("OUT-STEPN STEPN-D1 D1-D2 D2-D3 D3-LC1 LC1-LC2 LC2-LVB LVB-LV LV-SB LV-SB2 SB2-SB LVB-LV2 LV2-HW2 LVB-HC HW2-HC HW2-HW HW-S1 S1-S2 S2-S3 S3-DESK " +
       "HW2-B1 HW-B2 B1-B2 B2-B3 B3-BED HC-DR1 DR1-DR2 HC-DR2 DR2-DR3 DR3-DRESS DRESS-WARD DRESS-RUG RUG-RAIL RUG-WARD LC2-HM HM-HC HM-HE HE-G1 G1-G2 G2-TS TS-GE GE-GYMB GYMB-GYMC GYMC-GYMD GYMD-DB " +
       "HE-K1 K1-K2 K2-COOK COOK-KM KM-WIN KM-K0 K0-KA KA-KG KG-D3").split(" ").map((e) => e.split("-"));
     window.__nodes = { NODES, EDGES };
@@ -929,6 +935,21 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     // any of them (from the house's own view, 39 round and 42 up, the wardrobe, the rug, the stove, the stool and the old
     // dumbbell place were hidden). So the camera comes round to there for the close-ups, and every wall stays up.
     const SKATER = ["headband_curl", "top_varsity", "shoes_skates"];     // (Divya, 12 Dec: "the wardrobe Curl in a skating costume")
+    // the sofa has room for two (12 Dec): the one who watches TV nearer its front end, the skater nearer the hall. She
+    // stands clear of it, at its side (SB for the first seat, SB2 for the second), faces it, and hops up and across
+    // onto its seat, never into it
+    const SEAT_A = [0.64, -2.0], SEAT_B = [0.64, -3.0];
+    const sitSofa = async (q, seat, walk) => {
+      const stand = seat === SEAT_A ? "SB" : "SB2";
+      if (walk) await go(q, stand);
+      face(q, E); await wait(0.35);
+      clip(q, "jump"); busyClips.delete(q);
+      const from = q.me ? pos.clone() : q.pos.clone(), dest = M(seat[0], seat[1]), up = 0.42 * S;
+      await tween(0.9, (k) => { const h = io(clamp((k - 0.2) / 0.8, 0, 1)), l = up * io(Math.min(1, k / 0.6)) + Math.sin(k * Math.PI) * 0.22 * S;
+        if (q.me) { pos.lerpVectors(from, dest, h); lift = wantLift = l; } else { q.pos.lerpVectors(from, dest, h); q.lift = l; } });
+      if (q.me) lift = wantLift = up; else q.lift = up;
+      face(q, -E + 0.95); clip(q, "sit"); tvOn = 1; q.onSofa = true;
+    };
     const VIEW_IN = new THREE.Vector3(Math.sin(rad(15)) * Math.cos(rad(55)), Math.sin(rad(55)), Math.cos(rad(15)) * Math.cos(rad(55))), YAW_IN = rad(15);   // (12 Dec: 15 round and 55 up, clear also at the hanger and the round mat)
     // her places, and what she does at each
     const ACTS = {
@@ -952,17 +973,26 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
       },
       // (Divya, 12 Dec: the skater "comes to the living room to show us"): on her skates out of the dressing room, across the
       // hall, once round the coffee table in the living room (by the sofa, by the armchair, by the TV, by the hall), and a
-      // twirl for us behind the table on the hall side, where nothing tall is in front of her and nobody else comes (the
-      // one who watches TV gets onto the sofa from its other side). The lanes keep 0.4 m from everything, wider than she is.
+      // twirl for us behind the table on the hall side, where nothing tall is in front of her. The lanes keep 0.4 m from
+      // everything, wider than she is. (12 Dec, later: "the skater skates, or sits with the other Curl": never just
+      // standing.) Then off to the sofa, to sit by the one who watches TV; from there, now and then, up for another lap.
+      // It hands back after the twirl; the way back to the sofa goes on by itself.
       skate: async (q) => {
+        if (q.onSofa) { q.onSofa = false; clip(q, "idle"); await wait(0.3); await hopOf(q, NODES.SB2, 0, 0.8); }
         busyArms.set(q, "skate");
         const SOFA_S = [-0.08, -4.15], CHAIR = [-0.08, -1.4], TVS = [-2.3, -1.4], HALL = [-2.3, -4.15], POSE = [-1.15, -4.15];
         if (where(q).z / S < -5.2) await go(q, "LVB", 1.8, "idle");
-        await crewWalk(q, smooth([SOFA_S, CHAIR, TVS, HALL, POSE], where(q)), 1.8, "idle");
+        { const p = where(q), bySofa = p.x / S > -0.6 && p.z / S > -3.7;  // (from the sofa: straight on down its side)
+          await crewWalk(q, smooth(bySofa ? [CHAIR, TVS, HALL, POSE] : [SOFA_S, CHAIR, TVS, HALL, POSE], where(q)), 1.8, "idle"); }
         busyArms.delete(q);
         const y0 = q.yaw; clip(q, "dance");
         await tween(0.9, (k) => { q.yaw = q.wantYaw = y0 + io(k) * Math.PI * 2; });   // a twirl
         face(q, YAW_IN); clip(q, "giggle");
+        (async () => {
+          await wait(1.6); busyArms.set(q, "skate");
+          await crewWalk(q, smooth([SOFA_S, NODES.SB2], where(q)), 1.4, "idle");
+          busyArms.delete(q); await sitSofa(q, SEAT_B, false);
+        })().catch(() => {});
       },
       // (on the treadmill she runs towards its console, east, so she is seen from the front and a little from the side)
       tread: async (q) => { busyArms.delete(q); if (Math.hypot(q.pos.x / S - NODES.TS[0], q.pos.z / S - NODES.TS[1]) > 0.3) await go(q, "TS", 1.3); await hopOf(q, TREAD, 0.19, 0.6); face(q, E); q.m.play("walk"); q.m.mixer.timeScale = 1.9; q.onTread = true; },
@@ -979,13 +1009,7 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
         face(q, YAW_IN); rainWant = 1; viewTo.copy(VIEW_IN); zoomTo = 4.4 * H;   // (over the low wall, through the glass, her whole face)
         clip(q, "listen"); keepBusy(q, ["love", "listen", "idle", "giggle"], 2.6); },
       // (she stops clear of the sofa, faces it, and hops up first and then across onto its seat, never into it)
-      tv: async (q) => { rainWant = 0; busyClips.delete(q); if (q.onStool) { q.onStool = false; face(q, Math.PI); await hopOf(q, NODES.WIN, 0, 0.8); } await go(q, "SB"); face(q, E); await wait(0.35);
-        clip(q, "jump"); busyClips.delete(q);
-        const from = q.me ? pos.clone() : q.pos.clone(), dest = M(SOFA[0], SOFA[1]), up = 0.42 * S;
-        await tween(0.9, (k) => { const h = io(clamp((k - 0.2) / 0.8, 0, 1)), l = up * io(Math.min(1, k / 0.6)) + Math.sin(k * Math.PI) * 0.22 * S;
-          if (q.me) { pos.lerpVectors(from, dest, h); lift = wantLift = l; } else { q.pos.lerpVectors(from, dest, h); q.lift = l; } });
-        if (q.me) lift = wantLift = up; else q.lift = up;
-        face(q, -E + 0.95); clip(q, "sit"); tvOn = 1; },
+      tv: async (q) => { rainWant = 0; busyClips.delete(q); if (q.onStool) { q.onStool = false; face(q, Math.PI); await hopOf(q, NODES.WIN, 0, 0.8); } await sitSofa(q, SEAT_A, true); },
     };
     const [dash2, bop2, zip2] = crew;
     // 4b. (Divya, 12 Dec: "all the Curls move one after another, instead of one done and then the next goes"; "show the
@@ -1009,15 +1033,15 @@ export async function startHouse({ canvas, onStop, sound = null, theme = "light"
     doorWho = () => { for (const q of [me, ...crew]) { if (!q.doorway) continue; const p = where(q), x = p.x / S, z = p.z / S; if (Math.abs(x - 2.1) < 1.0 && z < 3.4 && z > -1.5) return true; } return false; };
     const arrived = new Set(), crowd = new THREE.Vector3();
     party.clear();
-    for (const [q] of IN) { face(q, Math.atan2(RVI.x, RVI.z)); clip(q, "idle"); }   // all turn to the way they will go
-    lineView(); hearOnly = null;                                            // (still in close on them)
+    for (const [q] of IN) { face(q, E); clip(q, "idle"); }                // all turn to the path
+    wordView(); hearOnly = null;
     await wait(0.6);
     IN.forEach(([q, node], i) => (async () => {
       await wait(i * 2.0);
       hearOnly = q.tok; clip(q, "hop"); await wait(0.55);                 // a little hop, and off she goes
       // (Divya, 12 Dec: "the shortest way, not a box"): straight along the lawn, past her name lying there, and on a slant to
       // the garden gate (those nearer the gate have already gone, so the way along the line is clear)
-      const OUTP = LINEP[3].clone().addScaledVector(RVI, 0.9 * S), pts = [[OUTP.x / S, OUTP.z / S], [2.1, 9.4], [2.1, 7.6], [2.1, 5.0], NODES.OUT, NODES.STEPN, NODES.D1, NODES.D2, ...route("D3", node)];
+      const z0 = where(q).z / S, pts = [[-1.6, z0], [2.1, 9.4], [2.1, 7.6], [2.1, 5.0], NODES.OUT, NODES.STEPN, NODES.D1, NODES.D2, ...route("D3", node)];
       q.doorway = true;
       await walkOf(q, smooth(pts, q.pos), 1.45);
       q.doorway = false;

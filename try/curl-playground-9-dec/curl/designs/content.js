@@ -62,41 +62,29 @@ export const KNOW = { id: "know", nav: "Good to know", h: "Good to know.", qa: [
 // Her memory: Nenai (Divya, 11 Dec: "talk about Curl using Nenai, and Nenai's specification"). Every word but the first
 // line and the kicker is the ANITA site's own Nenai part, word for word (anita-website, options/flythrough-d.html,
 // #nenai). FOR DEE: the first line, "Curl remembers with Nenai.", is new words on Curl's site; Divya says it is true.
-// Nenai, in two pages of their own after her first words (Divya, 12 Dec: "how Curl uses Nenai, what Nenai does, its
-// features; not the same layout as the app's features"). Every line here is one the ANITA site already says in public
-// (anita-website index.html, 9 Dec): its Nenai section, its Nenai and Curl cards, and its board of what works today.
-// Nothing from Nenai's own site, which is not to go online yet, and no test scores or ranks (Dee's rules). The two
-// small labels "In Curl" and "In Nenai", and "Her memory · Nenai", are ours: for Dee to look at.
-export const NEN = {
-  kicker: "Her memory · Nenai",
-  h: "Nenai, the memory under Curl, for any AI app.",
-  lead: "An AI app usually starts every conversation from nothing. Nenai keeps what each of your users says, in their own words and with the day they said it, finds the lines that answer a question, and forgets when they ask.",
-  fig: { src: "../img/nenai-memory.svg", w: 1280, h: 356, alt: "What a person says comes in on a ribbon, in their own words and with the day. The ribbon winds into a roll in the order it was said, a card for each thing said is filed in that person’s drawer, and a question pulls the right cards back out." },
-  visit: ["Visit Nenai", "https://nenai.ai/"], tag: "Private beta",
-  h2: "What works today, and what is still the plan.",
-  curl: { label: "In Curl", chat: { me: "What should I get Amma for her birthday?", it: "Her birthday’s on 12 January. In March you said she’d love a good filter-coffee set.", used: "2 things she remembered" },
-    b: "She remembers.", p: "Names, dates, plans, and the small things you mention once, and where she learned each.", st: ["ok", "The memory engine that runs Curl", "Works today"] },
-  nenai: { label: "In Nenai", card: { when: "[9:00 am on 1 November, 2026] user", rank: "RANK 1", words: "I signed the lease for a flat in Baner yesterday.", date: "happened on 2026-10-31 (Sat)" },
-    b: "The memory under Curl, for any AI app.", p: "It keeps what each person says, with the day they said it.", st: ["half", "Nenai for developers", "Draft, not open yet"] },
-};
-// the first page: what Nenai does, as the ANITA site shows it (its drawing across the whole width); the second: the same
-// memory as you meet it in Curl and as Nenai keeps it, side by side, each with where it stands today
-export const nenaiPagesHTML = () => {
-  const st = ([k, a, b]) => `<p class="nst ${k}"><i></i><span>${a}</span><b>${b}</b></p>`;
-  const one = `<p class="nk"><i></i>${NEN.kicker}</p><h2>${NEN.h}</h2><p class="nlead">${NEN.lead}</p>
-<figure class="nfig"><img src="${NEN.fig.src}" width="${NEN.fig.w}" height="${NEN.fig.h}" alt="${NEN.fig.alt}" loading="lazy" decoding="async"></figure>
-<div class="nacts"><a class="pill plain" href="${NEN.visit[1]}">${NEN.visit[0]}</a><span class="ntag">${NEN.tag}</span></div>`;
-  const c = NEN.curl, n = NEN.nenai;
-  const two = `<p class="nk"><i></i>${NEN.kicker}</p><h2>${NEN.h2}</h2>
-<div class="ncols">
-  <div class="ncol"><span class="nl">${c.label}</span>
-    <div class="ncard nchat"><span class="nlab">Curl</span><p class="me">${c.chat.me}</p><p class="it">${c.chat.it}</p><p class="used"><i></i>${c.chat.used}</p></div>
-    <p class="nsay"><b>${c.b}</b> ${c.p}</p>${st(c.st)}</div>
-  <div class="ncol"><span class="nl">${n.label}</span>
-    <div class="ncard nmem"><div class="when"><span>${n.card.when}</span><em>${n.card.rank}</em></div><p class="words">${n.card.words}</p><div class="date">${n.card.date}</div></div>
-    <p class="nsay"><b>${n.b}</b> ${n.p}</p>${st(n.st)}</div>
-</div>`;
-  return [one, two];
+// Nenai (Divya, 12 Dec, later: "a Curl site, like any AI app's, does not explain the memory under it in full: show
+// Curl and Nenai shaking hands, a character each", with a picture of two clay figures joined by a link). One page: a
+// line, a row for each of them, and the two of them side by side, joined (scene.js draws Nenai as a little filing
+// cabinet with eyes, as ANITA's drawing of Nenai has it). Every word is one the ANITA site already says in public: its
+// Nenai heading, its labels "For people" and "For developers", "Visit Nenai" and "Private beta". "Her memory · Nenai"
+// is ours: for Dee. Nothing from Nenai's own site, which is not to go online yet, and no scores or ranks.
+export const NEN = { kicker: "Her memory · Nenai", h: ["Nenai, the memory under Curl,", "for any AI app."], curl: ["Curl", "For people"], nenai: ["Nenai", "For developers"],
+  visit: ["Visit Nenai", "https://nenai.ai/"], tag: "Private beta" };
+// Nenai's mark, as on its cabinet in ANITA's drawing of Nenai (img/nenai-memory.svg, from the ANITA site): six beads in
+// a curl, in Nenai's orange to pink
+export const NENAI_MARK_PATH = "M111.11,119.10C106.96,131.67 98.88,133.58 89.79,128.89A17,17 0 1 0 97.63,150.68C101.65,141.27 109.09,137.59 120.30,144.63ZM81.72,127.00C68.95,127.22 64.39,120.37 65.86,109.96A14,14 0 1 0 51.43,121.99C61.93,122.42 67.84,128.14 65.33,140.66ZM63.62,100.19C57.11,90.51 60.32,83.84 68.63,79.98A11,11 0 1 0 54.48,75.51C59.06,83.44 57.86,90.75 46.98,94.93ZM73.98,74.63C78.09,65.77 84.34,65.01 90.98,69.47A9,9 0 1 0 88.06,57.77C84.30,64.83 78.43,67.10 70.62,61.22ZM95.05,70.95C102.83,71.77 104.82,76.31 103.24,82.18A7,7 0 1 0 111.22,77.11C105.23,76.05 101.96,72.32 104.51,64.93Z";
+export const NENAI_MARK_BEADS = [[132, 126, 22], [82, 144, 17], [52, 108, 14], [64, 70, 11], [96, 62, 9], [110, 84, 7]];
+const nenMark = () => `<svg viewBox="34 38 124 128" aria-hidden="true"><defs><linearGradient id="nmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB15C"/><stop offset="1" stop-color="#FF4F9A"/></linearGradient></defs><g fill="url(#nmg)">${NENAI_MARK_BEADS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}<path d="${NENAI_MARK_PATH}"/></g></svg>`;
+export const nenaiHTML = () => {
+  const tick = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>`;
+  const more = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>`;
+  const link = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>`;
+  return `<div class="ntop"><p class="nk"><i></i>${NEN.kicker}</p><h2><span>${NEN.h[0]}</span> <b>${NEN.h[1]}</b></h2>
+<div class="nrows"><div class="nrow"><img class="nic" src="../img/icon-128.png" alt="" width="40" height="40"><div class="nname"><b>${NEN.curl[0]}</b><small>${NEN.curl[1]}</small></div><span class="nend ok" aria-hidden="true">${tick}</span></div>
+<a class="nrow" href="${NEN.visit[1]}"><span class="nic nmark">${nenMark()}</span><div class="nname"><b>${NEN.nenai[0]}</b><small>${NEN.nenai[1]}</small></div><span class="nend go" aria-hidden="true">${more}</span></a></div></div>
+<svg class="narc" aria-hidden="true"><defs><linearGradient id="narcg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB15C"/><stop offset=".3" stop-color="#FF4F9A"/><stop offset=".68" stop-color="#8A6CFF"/><stop offset="1" stop-color="#3FE0FF"/></linearGradient></defs><path class="ln"/><circle class="e1" r="3.5"/><circle class="e2" r="3.5"/></svg>
+<span class="nlink" aria-hidden="true">${link}</span>
+<div class="nbot"><a class="pill go" href="${NEN.visit[1]}">${NEN.visit[0]} <span aria-hidden="true">&rarr;</span></a><p class="ntag">${NEN.tag}</p></div>`;
 };
 
 export const LAST = { h: "No starting over. No explaining yourself again.", p: "Meet Curl, who remembers you. Free on the App Store for iPhone. The app’s pictures use made-up names.", acts: [["Free on the App Store", STORE], ["Made by ANITA", "https://aneeta.ai/"]] };
